@@ -3,13 +3,13 @@
     "name": "anddea"
   },
   {
-    "user": "revanced",
-    "repo": "revanced-cli",
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
     "tag": "latest"
   },
   {
     "user": "anddea",
     "repo": "revanced-patches",
-    "tag": ""
+    "tag": "latest"
   }
 ]
