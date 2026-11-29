@@ -22,8 +22,6 @@ Builds are published to the rolling [**latest release**](https://github.com/ZiTL
 
 ### Add apps to Obtainium
 
-<badge></badge>
-
 Use the bulk-import link on an Android device with [Obtainium](https://github.com/ImranR98/Obtainium) installed:
 
 **[➕ Import all configured apps into Obtainium](obtainium://apps/%5B%7B%22id%22%3A%22com.google.android.youtube%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22com.google.android.apps.youtube.music%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20Music%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-music-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22cn.wps.moffice_eng%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22WPS%20Office%20(GinaArena)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Ewps-office-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22Google%20Photos%20(Akash-Sriram)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Egoogle-photos-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%5D)**
