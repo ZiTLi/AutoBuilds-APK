@@ -36,11 +36,11 @@ A sophisticated, automated pipeline that assembles installable Android applicati
 
 ## ⚡ At a Glance
 
-> **Note:** This repository hosts **no downloadable files**. Builds are produced automatically every day at 06:00 UTC for personal use. See the [Disclaimer](#️-disclaimer--legal) below.
+> **Note:** APK builds are published as assets in this repository's GitHub [latest release](../../releases/tag/latest). Builds are produced automatically every day at 06:00 UTC for personal use. See the [Disclaimer](#️-disclaimer--legal) below.
 
 ### 📱 Supported Apps & Architectures
 
-The full list of supported apps lives in [`patch-config.json`](patch-config.json) (100 apps and growing). Each app can target `arm64-v8a`, `armeabi-v7a`, and/or `universal` builds, configured in [`arch-config.json`](arch-config.json).
+The full list of supported apps lives in [`patch-config.json`](patch-config.json). Each app can target `arm64-v8a`, `armeabi-v7a`, and/or `universal` builds, configured in [`arch-config.json`](arch-config.json).
 
 *( Legend: ✅ = Available / ❌ = Not configured )*
 
@@ -158,19 +158,15 @@ Apps with a pinned `version` in their app config are never rebuilt by store
 changes. The version-agnostic flag is written by the first build after this
 change and carried forward in `manifest.json` from then on.
 
-### GitLab release updates
+### GitHub Releases publication
 
-[`scripts/gitlab_publish_release.py`](scripts/gitlab_publish_release.py) updates
-the GitLab `latest` release incrementally:
+[`scripts/github_publish_release.py`](scripts/github_publish_release.py) maintains this repository's rolling `latest` GitHub Release:
 
-* the `latest` tag is **never moved or deleted** during a publish — in GitLab
-  that deletes the release and every asset link on it;
-* only the rebuilt APKs' links are added or replaced; other apps stay untouched;
-* links lost by an earlier failed run are repaired from the package registry;
-* superseded versions of the *same* app/architecture/patch build are pruned, and
-  duplicate package-registry entries are collapsed;
-* the post-publish check fails if any registry APK has no release link or if the
-  manifest references an APK that no longer exists.
+* newly built APKs and `manifest.json` are uploaded directly to GitHub Releases;
+* APKs still referenced by the merged manifest are retained between incremental runs;
+* superseded or unreferenced APK assets are removed only after new uploads succeed;
+* the publisher verifies that the uploaded APKs and manifest are present before the workflow succeeds;
+* authentication uses the workflow's built-in `GITHUB_TOKEN` with `contents: write` permission — no GitLab account or token is required.
 
 ### Uptodown downloads (mobile API)
 
@@ -364,7 +360,7 @@ Contributions to improve the toolchain or add support for new apps are welcome.
 
 > **Important:** This repository is a build-automation toolkit. It contains **no APK files, no binaries, and no copyrighted media** of any kind. Nothing here is a downloadable app.
 
-* **No binaries hosted:** All build outputs are produced locally or in CI and are never committed to this repository.
+* **No binaries committed to Git:** APK build outputs are published as GitHub Release assets; they are not stored in the repository's Git history.
 * **Educational purpose:** The workflows and scripts are provided for educational and research purposes, to demonstrate automated Android build pipelines.
 * **Affiliation:** This project is **not** affiliated with the Morphe Team or with any app publisher whose software it can process.
 * **Your responsibility:** You are responsible for complying with the licenses and terms of service of the apps and build sources you choose to use. Do not redistribute builds in ways that violate those terms.
