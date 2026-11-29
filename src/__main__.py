@@ -479,7 +479,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             # Keep RVX APKs distinct by architecture and put the app version
             # last so record_build.py can parse it reliably.
             signed_apk = Path(
-                f"{app_name}-rvx-{arch}-patches-{patch_version}-v{version}.apk"
+                f"{app_name}-{arch}-rvx-patches-{patch_version}-v{version}.apk"
             )
         else:
             signed_apk = Path(
