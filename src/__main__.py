@@ -396,13 +396,8 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             logging.error(f"APK for {app_name} v{version} is corrupt and could not be repaired; trying next version")
             continue
 
-        # Include the RVX source in its output filename so parallel builds
-        # of the same app (e.g. Anddea + RVX) cannot overwrite each other
-        # when artifacts are collected into one GitHub Release.
-        if source == "rvx":
-            output_apk = Path(f"{app_name}-{arch}-rvx-v{version}.apk")
-        else:
-            output_apk = Path(f"{app_name}-{arch}-patch-v{version}.apk")
+        # Include architecture in output filename
+        output_apk = Path(f"{app_name}-{arch}-patch-v{version}.apk")
 
         cli_output = None
         try:
@@ -480,9 +475,16 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 f"Could not detect patch version from: {patches}"
             )
 
-        signed_apk = Path(
-            f"{app_name}-v{version}-{source}-v{patch_version}.apk"
-        )
+        if source == "rvx":
+            # Keep RVX APKs distinct by architecture and put the app version
+            # last so record_build.py can parse it reliably.
+            signed_apk = Path(
+                f"{app_name}-rvx-{arch}-patches-{patch_version}-v{version}.apk"
+            )
+        else:
+            signed_apk = Path(
+                f"{app_name}-v{version}-{source}-v{patch_version}.apk"
+            )
 
         apksigner = utils.find_apksigner()
         if not apksigner:
