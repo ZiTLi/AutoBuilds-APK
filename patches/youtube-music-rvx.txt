@@ -1,0 +1,2 @@
+-Patches update notice
++Disable music video in album
