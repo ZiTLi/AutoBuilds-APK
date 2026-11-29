@@ -460,7 +460,19 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
 
-        signed_apk = Path(f"{app_name}-{arch}-{name}-v{version}.apk")
+        patch_version = "unknown"
+
+if patches:
+    match = re.search(
+        r'patches-(.+?)\.mpp$',
+        Path(patches).name,
+        re.IGNORECASE
+    )
+    if match:
+        patch_version = match.group(1)
+
+signed_apk = Path(
+    f"{app_name}-v{version}-{source}-v{patch_version}.apk")
 
         apksigner = utils.find_apksigner()
         if not apksigner:
