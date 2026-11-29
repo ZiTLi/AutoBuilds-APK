@@ -452,7 +452,8 @@ def fetch_json(url: str, headers: dict | None = None) -> dict | list:
 
 def normalize_source_entry(entry: dict) -> dict:
     provider = (entry.get("provider") or "github").lower().strip()
-    tag = (entry.get("tag") or "latest").strip() or "latest"
+    raw_tag = entry.get("tag")
+    tag = "latest" if raw_tag is None else str(raw_tag).strip()
 
     if provider in ("github", "codeberg"):
         user = (entry.get("user") or "").strip()
@@ -479,7 +480,6 @@ def normalize_source_entry(entry: dict) -> dict:
         }
 
     raise ValueError(f"Unsupported source provider: {provider}")
-
 
 def normalize_release(tag_name: str, published_at: str, assets: list[dict]) -> dict:
     return {
