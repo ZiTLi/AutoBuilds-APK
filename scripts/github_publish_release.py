@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -105,8 +106,28 @@ def manifest_apk_names(manifest_path: Path) -> set[str]:
     return names
 
 
-def update_release_notes(tag: str, repo: str, apk_names: list[str]) -> None:
+def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_path: Path) -> None:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    build_times: dict[str, str] = {}
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        entries = payload.get("entries", {})
+        values = entries.values() if isinstance(entries, dict) else entries if isinstance(entries, list) else []
+        for entry in values:
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("apk") or "").strip()
+            stamp = str(entry.get("built_at") or "").strip()
+            if name and stamp:
+                try:
+                    local_time = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Kyiv"))
+                    build_times[name] = local_time.strftime("%Y.%d.%m-%H:%M")
+                except (ValueError, TypeError):
+                    log.warning("Invalid build timestamp for %s: %r", name, stamp)
+
+    except Exception as exc:
+        log.warning("Could not read per-APK build timestamps: %s", exc)
+
     lines = [
         "# Automatically Built APKs",
         "",
@@ -117,13 +138,17 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str]) -> None:
         "## Downloads",
         "",
     ]
-    lines.extend(f"- {name}" for name in sorted(apk_names))
+    lines.extend(
+        f"- {name} [{build_times[name]}]" if name in build_times else f"- {name} [время сборки не записано]"
+        for name in sorted(apk_names)
+    )
     lines.extend([
         "",
         "---",
         "",
-        "This timestamp reflects the latest successful APK publication, not the release creation date shown by GitHub.",
-        "GitHub keeps the original publication date unchanged when assets are updated.",
+        "Per-file timestamps show the time each APK was built (Europe/Kyiv).",
+        "The overall timestamp above shows the latest successful APK publication (UTC).",
+        "GitHub keeps the original release publication date unchanged when assets are updated.",
         "The accompanying `manifest.json` tracks the current app/source/architecture builds."
     ])
     gh(["release", "edit", tag, "--repo", repo, "--title", "AutoBuilds APKs",
@@ -175,7 +200,7 @@ def publish(apks_dir: Path, tag: str) -> int:
         raise RuntimeError("GitHub Release is missing manifest.json after upload")
 
     final_apks = sorted(name for name in final_assets if name.lower().endswith(".apk"))
-    update_release_notes(tag, repo, final_apks)
+    update_release_notes(tag, repo, final_apks, manifest)
     log.info("GitHub Release %r verified: %d APK asset(s)", tag, len(final_apks))
     return 0
 
