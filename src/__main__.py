@@ -1,4 +1,3 @@
-
 import json
 import logging
 import re
@@ -15,7 +14,6 @@ from src import (
     downloader
 )
 
-
 def _should_retry_with_older_version(output: str | None) -> bool:
     """Detect common patterns that indicate the chosen app version is not
     actually compatible with the selected patches (fingerprint mismatch, etc.)."""
@@ -29,14 +27,12 @@ def _should_retry_with_older_version(output: str | None) -> bool:
         or "patching aborted" in t
     )
 
-
 _APPLYING_ZERO_PATCHES = re.compile(r"applying\s+0\s+patches\b", re.IGNORECASE)
 _FILTERING_PATCHES = re.compile(
     r"Filtering patches for\s+(\S+)\s+v(\S+(?:\s+build\s+\d+|\s*\(\d+\))?)",
     re.IGNORECASE,
 )
 _BUILD_SUFFIX = re.compile(r"(?:\s+build\s+\d+|\s*\(\d+\))\s*$", re.IGNORECASE)
-
 
 def _version_without_build(version: str) -> str:
     """Drop a trailing `` build <digits>`` or parenthetical build number."""
@@ -57,9 +53,9 @@ def _should_force_build_suffix_match(output: str | None, downloaded_version: str
             return True
     return False
 
-
 def _unpatched_build_reason(output: str | None, downloaded_version: str) -> str | None:
     """Return why a zero-exit patch CLI run must not be signed, or None to accept.
+
     An explicit ``Applying 0 patches`` count is a failed build. A
     ``Filtering patches for <package> v<version>`` line is also a failure when
     that version is not the APK just downloaded. A skipped patch with a
@@ -69,11 +65,13 @@ def _unpatched_build_reason(output: str | None, downloaded_version: str) -> str 
     """
     if not output:
         return None
+
     if _APPLYING_ZERO_PATCHES.search(output):
         return (
             f"Patch CLI applied 0 patches to v{downloaded_version}; "
             "refusing to sign an unpatched APK"
         )
+
     downloaded = utils.normalize_version(_version_without_build(downloaded_version))
     for match in _FILTERING_PATCHES.finditer(output):
         package, filtered = match.group(1), match.group(2).strip()
@@ -88,9 +86,9 @@ def _unpatched_build_reason(output: str | None, downloaded_version: str) -> str 
             )
     return None
 
-
 def _write_build_meta(version_mode: str | None) -> None:
     """Record how this build chose its app version.
+
     record_build.py and merge_manifest.py propagate this into manifest.json.
     check_app_updates.py uses it to rebuild a version-agnostic app when the app
     itself ships a new version (store latest), while version-pinned apps are
@@ -120,6 +118,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
     # DETECT SOURCE TYPE BASED ON DOWNLOADED FILES
     is_morphe = False
     is_revanced = False
+
     # Check file contents to determine source type
     for file in download_files:
         if "morphe-cli" in file.name.lower():
@@ -153,7 +152,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         if not cli:
             # Fallback to any Morphe CLI
             cli = utils.find_file(download_files, contains="morphe", suffix=".jar")
-
+        
         if not cli:
             cli = utils.find_file(download_files, suffix=".jar")
         patches = utils.find_file(download_files, contains="patches", suffix=".mpp")
@@ -164,7 +163,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         # Find ReVanced files
         cli = utils.find_file(download_files, contains="revanced-cli", suffix=".jar")
         patches = utils.find_file(download_files, contains="patches", suffix=".rvp")
-
+        
         if not patches:
             # Try .jar extension for patches
             patches = utils.find_file(download_files, contains="patches", suffix=".jar")
@@ -199,7 +198,6 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
     candidates: list[str] = []
     used_method = None
     compat_errors: list[Exception] = []
-
     for method in download_methods:
         try:
             apk_path, ver, cands = method(app_name, str(cli), str(patches), arch)
@@ -213,17 +211,14 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             logging.warning("Trying the next source (it may use a different package id).")
             compat_errors.append(exc)
             continue
-
         if not apk_path:
             continue
-
         # A corrupt download must never reach the patcher: repair it, and if
         # it is still unusable, discard it and try the next source.
         apk_path = utils.ensure_usable_apk(apk_path, app_name, ver or "")
         if apk_path is None:
             logging.warning(f"Discarding unusable download from {method.__name__}; trying next source")
             continue
-
         # Reject downloads that provably lack the architecture being built.
         # Mirrors serve per-device variants (for example an XAPK whose only
         # ABI split is armeabi-v7a); patching one and shipping it as
@@ -239,10 +234,8 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             downloader.record_rejected_abis(abis)
             apk_path.unlink(missing_ok=True)
             continue
-
         input_apk, version, candidates = apk_path, ver, cands
         used_method = method
-
         # Record how the version was chosen (latest store vs patch-declared)
         # while it is still known; build records persist it for the planner.
         _write_build_meta(downloader.get_version_mode())
@@ -267,8 +260,8 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
 
     exclude_patches = []
     include_patches = []
-    patches_path = Path("patches") / f"{app_name}-{source}.txt"
 
+    patches_path = Path("patches") / f"{app_name}-{source}.txt"
     if patches_path.exists():
         with patches_path.open('r') as patches_file:
             for line in patches_file:
@@ -294,7 +287,6 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             logging.warning(
                 f"Retrying {app_name}/{source}/{arch} with older version {ver} due to patch failure..."
             )
-
             # Cleanup any previous attempt artifacts.
             try:
                 input_apk.unlink(missing_ok=True)
@@ -304,12 +296,10 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             input_apk, version, _ = used_method(app_name, str(cli), str(patches), arch, override_version=ver)
             if input_apk is None:
                 continue
-
             input_apk = utils.ensure_usable_apk(input_apk, app_name, ver)
             if input_apk is None:
                 logging.warning(f"Re-downloaded APK for {ver} is unusable; trying next version")
                 continue
-
             version = ver
 
         # --- Normalize/merge input into .apk when needed ---
@@ -333,6 +323,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 apk_editor = downloader.download_apkeditor()
                 merged_apk = input_apk.with_suffix(".apk")
                 merged_apk.unlink(missing_ok=True)
+
                 try:
                     utils.run_process([
                         "java", "-jar", str(apk_editor), "m",
@@ -386,7 +377,6 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 downloader.record_rejected_abis(merged_abis)
                 input_apk.unlink(missing_ok=True)
                 continue
-
             if arch != "universal" and arch not in merged_abis:
                 logging.error(
                     f"Build for {app_name} v{version} contains only "
@@ -408,8 +398,8 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
 
         # Include architecture in output filename
         output_apk = Path(f"{app_name}-{arch}-patch-v{version}.apk")
-        cli_output = None
 
+        cli_output = None
         try:
             # USE DIFFERENT COMMANDS BASED ON SOURCE TYPE
             if is_morphe:
@@ -421,7 +411,6 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                     *exclude_patches, *include_patches
                 ]
                 cli_output = utils.run_process(morphe_cmd, capture=True, stream=True)
-
                 if _should_force_build_suffix_match(cli_output, version):
                     logging.info(
                         f"Retrying Morphe patch with -f because APK manifest appends a build suffix to {version}"
@@ -471,7 +460,6 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
 
-        # Extract patch bundle version from the downloaded .mpp filename
         signed_apk = Path(f"{app_name}-{arch}-{name}-v{version}.apk")
 
         apksigner = utils.find_apksigner()
@@ -485,10 +473,9 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             "arm64-v8a": ["lib/x86/*", "lib/x86_64/*", "lib/armeabi-v7a/*"],
             "armeabi-v7a": ["lib/x86/*", "lib/x86_64/*", "lib/arm64-v8a/*"],
         }.get(arch, ["lib/x86/*", "lib/x86_64/*"])
-
         stripped = utils.strip_zip_entries(output_apk, strip_patterns)
-        need_align = stripped
 
+        need_align = stripped
         if app_name in ("tiktok", "twitter", "x-new"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)
@@ -504,7 +491,6 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                     if cand.exists():
                         zipalign = str(cand)
                         break
-
             if zipalign:
                 aligned_apk = output_apk.with_suffix(".aligned.apk")
                 utils.run_process([zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)])
@@ -524,6 +510,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         except Exception as e:
             logging.warning(f"Standard signing failed: {e}")
             logging.info("Trying alternative signing method...")
+
             utils.run_process([
                 str(apksigner), "sign", "--verbose",
                 "--min-sdk-version", "21",
@@ -541,9 +528,9 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
     # If we got here, every candidate version failed.
     return None
 
-
 def _build_arches_with_fallback(app_name: str, source: str, arches: list[str]) -> list[str]:
     """Build the requested architectures, degrading to the next best ABI on failure.
+
     Every app follows the same preference order: universal -> arm64-v8a ->
     armeabi-v7a. If a requested target cannot be produced (typically because the
     only downloadable APK for that version is a lower-ABI split), the next best
@@ -562,28 +549,23 @@ def _build_arches_with_fallback(app_name: str, source: str, arches: list[str]) -
         for arch in chain:
             if arch in attempted:
                 continue
-
             attempted.add(arch)
             logging.info(f"🔨 Building {app_name} for {arch} architecture...")
-
             # A raised error means the APK was produced but patching/merging
             # failed; retrying another ABI would re-download the same app build
             # and fail the same way. Only a None return (no usable download for
             # this ABI) is worth retrying with the next ABI.
             apk_path = run_build(app_name, source, arch)
-
             if apk_path:
                 built_apks.append(apk_path)
                 print(f"✅ Built {arch} version: {Path(apk_path).name}")
                 break
-
             further = [a for a in downloader.fallback_arches(arch) if a not in attempted]
             if further:
                 logging.warning(
                     f"{arch} build for {app_name} produced no APK; falling back to "
                     f"{', '.join(further)} (preference: {' -> '.join(downloader.ARCH_PRIORITY)})"
                 )
-
     return built_apks
 
 
@@ -600,37 +582,34 @@ def main():
     if arch_config_path.exists():
         with open(arch_config_path) as f:
             arch_config = json.load(f)
-
+        
         # Find arches for this app
         arches = [(getenv("ARCH") or "universal").strip()]
         for config in arch_config:
             if not getenv("ARCH") and config["app_name"] == app_name and config["source"] == source:
                 arches = config["arches"]
                 break
-
+        
         built_apks = _build_arches_with_fallback(app_name, source, arches)
-
+        
         # Summary
         print(f"\n🎯 Built {len(built_apks)} APK(s) for {app_name}:")
         for apk in built_apks:
             print(f"  📱 {Path(apk).name}")
-
         if not built_apks:
             logging.error(f"❌ No APKs built for {app_name}; failing the job.")
             exit(1)
-
+        
     else:
         # Fallback to universal (and per-ABI variants if universal rejects single-ABI downloads)
         logging.warning("arch-config.json not found, building universal only")
         built_apks = _build_arches_with_fallback(app_name, source, ["universal"])
-
         if built_apks:
             for apk in built_apks:
                 print(f"🎯 Final APK path: {apk}")
         else:
             logging.error(f"❌ No APK built for {app_name}; failing the job.")
             exit(1)
-
 
 if __name__ == "__main__":
     main()
