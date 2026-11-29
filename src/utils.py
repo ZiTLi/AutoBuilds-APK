@@ -301,12 +301,34 @@ def get_supported_versions(package_name: str, cli: str, patches: str) -> Optiona
 
     # Morphe CLI omits disabled-by-default patches and experimental targets
     # unless -u (--count-unused-patches) and -x (--include-experimental) are passed.
-    if is_morphe_cli and (not output or len(output.splitlines()) <= 2):
-        retry_out = run_process([*cmd, "-u", "-x"], capture=True, silent=True, check=False)
-        if retry_out and len(retry_out.splitlines()) > 2:
-            retry_first = retry_out.splitlines()[0].strip().lower()
-            if 'usage:' not in retry_first and 'unmatched argument' not in retry_first and 'error' not in retry_first:
+    # Morphe CLI may omit experimental targets and disabled-by-default patches.
+    # Always perform an expanded compatibility query.
+    if is_morphe_cli:
+        retry_out = run_process(
+            [*cmd, "-u", "-x"],
+            capture=True,
+            silent=True,
+            check=False
+        )
+
+        if retry_out:
+            retry_lines = retry_out.splitlines()
+            retry_first = retry_lines[0].strip().lower() if retry_lines else ""
+
+            if (
+                len(retry_lines) > 2
+                and 'usage:' not in retry_first
+                and 'unmatched argument' not in retry_first
+                and 'error' not in retry_first
+            ):
                 output = retry_out
+                logging.info(
+                    "Using expanded Morphe compatibility results (-u -x)"
+                )
+            else:
+                logging.warning(
+                    "Expanded Morphe query returned no usable version list"
+                )
 
     if not output:
         logging.warning("No output returned from list-versions command")
