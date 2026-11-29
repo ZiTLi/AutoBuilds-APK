@@ -15,6 +15,14 @@
     {
       "app_name": "google-photos",
       "source": "akash-sriram"
+    },
+    {
+      "app_name": "youtube",
+      "source": "rvx"
+    },
+    {
+      "app_name": "youtube-music",
+      "source": "rvx"
     }
   ]
 }
