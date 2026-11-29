@@ -55,6 +55,8 @@ jobs:
   check-updates:
     name: Check for Updates
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       has_updates: ${{ steps.check.outputs.has_updates }}
       build_matrix: ${{ steps.check.outputs.build_matrix }}
