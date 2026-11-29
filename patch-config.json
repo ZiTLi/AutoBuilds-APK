@@ -2,23 +2,11 @@
   "patch_list": [
     {
       "app_name": "youtube",
-      "source": "morphe"
-    },
-    {
-      "app_name": "youtube",
       "source": "anddea"
     },
     {
       "app_name": "youtube-music",
-      "source": "morphe"
-    },
-    {
-      "app_name": "rar",
-      "source": "rushiranpise"
-    },
-    {
-      "app_name": "telegram",
-      "source": "rahul9999xda"
+      "source": "anddea"
     },
     {
       "app_name": "wps-office",
