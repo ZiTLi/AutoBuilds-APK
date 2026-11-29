@@ -128,6 +128,22 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
     except Exception as exc:
         log.warning("Could not read per-APK build timestamps: %s", exc)
 
+    # Older manifest entries may predate built_at. Fall back to each GitHub
+    # asset's own updated_at timestamp so existing APKs also get a date.
+    try:
+        release_data = json.loads(gh(["api", f"repos/{repo}/releases/tags/{tag}"]).stdout)
+        for asset in release_data.get("assets", []):
+            name = str(asset.get("name") or "").strip()
+            stamp = str(asset.get("updated_at") or "").strip()
+            if name.lower().endswith(".apk") and name not in build_times and stamp:
+                try:
+                    local_time = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Kyiv"))
+                    build_times[name] = local_time.strftime("%Y.%d.%m-%H:%M")
+                except (ValueError, TypeError):
+                    log.warning("Invalid GitHub asset timestamp for %s: %r", name, stamp)
+    except Exception as exc:
+        log.warning("Could not read GitHub asset timestamps: %s", exc)
+
     lines = [
         "# Automatically Built APKs",
         "",
@@ -139,7 +155,7 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
         "",
     ]
     lines.extend(
-        f"- {name} [{build_times[name]}]" if name in build_times else f"- {name} [время сборки не записано]"
+        f"- {name} [{build_times[name]}]" if name in build_times else f"- {name} [время файла недоступно]"
         for name in sorted(apk_names)
     )
     lines.extend([
