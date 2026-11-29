@@ -16,6 +16,20 @@ Multi-source · Multiple architectures · Automatic releases
 
 ---
 
+## 📚 Contents
+
+- [Quick start](#-quick-start)
+- [Obtainium import](#-add-apps-to-obtainium)
+- [Supported apps](#-supported-apps)
+- [Features](#-features)
+- [How it works](#-how-it-works)
+- [Configuration](#️-configuration)
+- [GitHub Actions](#-github-actions)
+- [Local build](#-local-build)
+- [Disclaimer](#️-disclaimer)
+
+---
+
 ## ⚡ Quick start
 
 Builds are published to the rolling [**latest release**](https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest). The scheduled workflow runs daily at **06:00 UTC**. You can also start a build manually from the [Actions page](https://github.com/ZiTLi/AutoBuilds-APK/actions/workflows/patch.yml).
@@ -24,14 +38,25 @@ Builds are published to the rolling [**latest release**](https://github.com/ZiTL
 
 Use the bulk-import link on an Android device with [Obtainium](https://github.com/ImranR98/Obtainium) installed:
 
+<div align="center">
+
+### ➕ Import all configured apps into Obtainium
+
 **[➕ Import all configured apps into Obtainium](obtainium://apps/%5B%7B%22id%22%3A%22com.google.android.youtube%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22com.google.android.apps.youtube.music%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20Music%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-music-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22cn.wps.moffice_eng%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22WPS%20Office%20(GinaArena)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Ewps-office-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22Google%20Photos%20(Akash-Sriram)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Egoogle-photos-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%5D)**
 
+</div>
+
 Or import apps individually:
+
+<details>
+<summary>Import apps individually</summary>
 
 - [YouTube (Anddea)](obtainium://app/%7B%22id%22%3A%22com.google.android.youtube%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
 - [YouTube Music (Anddea)](obtainium://app/%7B%22id%22%3A%22com.google.android.apps.youtube.music%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20Music%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-music-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
 - [WPS Office (GinaArena)](obtainium://app/%7B%22id%22%3A%22cn.wps.moffice_eng%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22WPS%20Office%20(GinaArena)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Ewps-office-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
 - [Google Photos (Akash-Sriram)](obtainium://app/%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22Google%20Photos%20(Akash-Sriram)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Egoogle-photos-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
+
+</details>
 
 You can also [download the Obtainium configuration JSON](https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json) and import it from Obtainium's Import/Export screen.
 
@@ -111,6 +136,9 @@ Files in `patches/` control patch inclusion and exclusion. A leading `+` forces 
 
 ## 💻 Local build
 
+<details>
+<summary>Developer instructions</summary>
+
 Requirements: Python 3.11+, Java 21, Android SDK Build-Tools (`zipalign` and `apksigner`), and the dependencies in `requirements.txt`.
 
 ```bash
@@ -119,6 +147,8 @@ cd AutoBuilds-APK
 pip install -r requirements.txt
 APP_NAME=youtube SOURCE=anddea ARCH=arm64-v8a python -m src
 ```
+
+</details>
 
 ## 🤝 Contributing
 
