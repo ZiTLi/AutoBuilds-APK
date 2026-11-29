@@ -59,6 +59,9 @@ def main() -> int:
                 entries[key] = entry
             if apk:
                 entry["apk"] = apk
+            built_at = (rec.get("built_at") or "").strip()
+            if built_at:
+                entry["built_at"] = built_at
             if resolved_version:
                 entry["built_version"] = resolved_version
             if "version_agnostic" in rec:
