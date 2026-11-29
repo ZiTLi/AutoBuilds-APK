@@ -472,22 +472,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         input_apk.unlink(missing_ok=True)
 
         # Extract patch bundle version from the downloaded .mpp filename
-        patch_match = re.search(
-            r"^patches-(.+)\.mpp$",
-            Path(patches).name,
-            re.IGNORECASE
-        )
-
-        patch_version = patch_match.group(1) if patch_match else "unknown"
-
-        if patch_version == "unknown":
-            logging.warning(
-                f"Could not detect patch version from: {patches}"
-            )
-
-        signed_apk = Path(
-            f"{app_name}-v{version}-{source}-v{patch_version}.apk"
-        )
+        signed_apk = Path(f"{app_name}-{arch}-{name}-v{version}.apk")
 
         apksigner = utils.find_apksigner()
         if not apksigner:
