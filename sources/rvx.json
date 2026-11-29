@@ -4,12 +4,12 @@
   },
   {
     "user": "MorpheApp",
-    "repo": "morphe-cli",
-    "tag": "latest"
+    "repo": "morphe-desktop",
+    "tag": "dev"
   },
   {
     "user": "lavinhoque33",
     "repo": "revanced-patches",
-    "tag": "latest"
+    "tag": "dev"
   }
 ]
