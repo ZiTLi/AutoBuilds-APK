@@ -4,7 +4,7 @@
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "YouTube (Anddea)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-.*-anddea-.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-(?!music-).*-anddea-.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
   },
   {
     "id": "com.google.android.apps.youtube.music",
@@ -18,14 +18,14 @@
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "YouTube (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-rvx-.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-(?!music-).*-rvx-.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
   },
   {
     "id": "com.google.android.apps.youtube.music",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "YouTube Music (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-music-rvx-.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-music-.*-rvx-.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
   },
   {
     "id": "cn.wps.moffice_eng",
