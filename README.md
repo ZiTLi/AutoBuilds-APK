@@ -16,20 +16,45 @@
 
 ---
 
+## 📚 Содержание
+
+- [Быстрый старт](#-быстрый-старт)
+- [Импорт в Obtainium](#-добавление-приложений-в-obtainium)
+- [Поддерживаемые приложения](#-поддерживаемые-приложения)
+- [Возможности](#-возможности)
+- [Как это работает](#-как-это-работает)
+- [Настройка](#️-настройка)
+- [GitHub Actions](#-github-actions)
+- [Локальная сборка](#-локальная-сборка)
+- [Отказ от ответственности](#️-отказ-от-ответственности)
+
+---
+
 ## ⚡ Быстрый старт
 
 Готовые сборки публикуются в [**последнем релизе**](https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest). Автоматическая сборка запускается ежедневно в **06:00 UTC**. Также её можно запустить вручную на [странице Actions](https://github.com/ZiTLi/AutoBuilds-APK/actions/workflows/patch.yml).
 
 ### Добавление приложений в Obtainium
 
+<div align="center">
+
+### ➕ Импортировать все настроенные приложения в Obtainium
+
 **[➕ Импортировать все настроенные приложения в Obtainium](obtainium://apps/%5B%7B%22id%22%3A%22com.google.android.youtube%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22com.google.android.apps.youtube.music%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20Music%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-music-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22cn.wps.moffice_eng%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22WPS%20Office%20(GinaArena)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Ewps-office-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%2C%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22Google%20Photos%20(Akash-Sriram)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Egoogle-photos-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D%5D)**
 
+</div>
+
 Или импортировать приложения по отдельности:
+
+<details>
+<summary>Импортировать приложения по отдельности</summary>
 
 - [YouTube (Anddea)](obtainium://app/%7B%22id%22%3A%22com.google.android.youtube%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
 - [YouTube Music (Anddea)](obtainium://app/%7B%22id%22%3A%22com.google.android.apps.youtube.music%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22YouTube%20Music%20(Anddea)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Eyoutube-music-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
 - [WPS Office (GinaArena)](obtainium://app/%7B%22id%22%3A%22cn.wps.moffice_eng%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22WPS%20Office%20(GinaArena)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Ewps-office-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
 - [Google Photos (Akash-Sriram)](obtainium://app/%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZiTLi%2FAutoBuilds-APK%22%2C%22author%22%3A%22ZiTLi%22%2C%22name%22%3A%22Google%20Photos%20(Akash-Sriram)%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Egoogle-photos-.*%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%7D%22%7D)
+
+</details>
 
 Также можно [скачать JSON-конфигурацию Obtainium](https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json) и импортировать её через раздел Import/Export в Obtainium.
 
@@ -109,6 +134,9 @@ requirements.txt     Зависимости Python
 
 ## 💻 Локальная сборка
 
+<details>
+<summary>Инструкция для разработчиков</summary>
+
 Требования: Python 3.11+, Java 21, Android SDK Build-Tools (`zipalign` и `apksigner`), а также зависимости из `requirements.txt`.
 
 ```bash
@@ -117,6 +145,8 @@ cd AutoBuilds-APK
 pip install -r requirements.txt
 APP_NAME=youtube SOURCE=anddea ARCH=arm64-v8a python -m src
 ```
+
+</details>
 
 ## 🤝 Участие в проекте
 
