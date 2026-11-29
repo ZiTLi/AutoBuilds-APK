@@ -36,7 +36,7 @@ A sophisticated, automated pipeline that assembles installable Android applicati
 
 ## ⚡ At a Glance
 
-> **Note:** APK builds are published as assets in this repository's GitHub [latest release](../../releases/tag/latest). Builds are produced automatically every day at 06:00 UTC for personal use. See the [Disclaimer](#️-disclaimer--legal) below.
+> **Note:** APK builds are published as assets in this repository's GitHub [latest release](https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest). Builds are produced automatically every day at 06:00 UTC for personal use. See the [Disclaimer](#️-disclaimer--legal) below.
 
 ### 📱 Supported Apps & Architectures
 
