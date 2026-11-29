@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 REC_DIR = Path("build_records")
@@ -137,6 +138,7 @@ def main() -> int:
     record = {
         "key": f"{app}|{src}|{arch}",
         "apk": apk_name,
+        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "resolved_version": resolved_version,
         "app_name": app,
         "source": src,
