@@ -110,7 +110,7 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str]) -> None:
     lines = [
         "# Automatically Built APKs",
         "",
-        f"Last updated: **{now}**",
+        f"Last APK update (UTC): **{now}**",
         "",
         f"Available APK files: **{len(apk_names)}**",
         "",
@@ -122,8 +122,9 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str]) -> None:
         "",
         "---",
         "",
-        "The release is maintained automatically by GitHub Actions.",
-        "The accompanying `manifest.json` tracks the current app/source/architecture builds.",
+        "This timestamp reflects the latest successful APK publication, not the release creation date shown by GitHub.",
+        "GitHub keeps the original publication date unchanged when assets are updated.",
+        "The accompanying `manifest.json` tracks the current app/source/architecture builds."
     ])
     gh(["release", "edit", tag, "--repo", repo, "--title", "AutoBuilds APKs",
         "--notes", "\n".join(lines)])
