@@ -54,10 +54,10 @@ jobs:
         run: |
           for dir in apps/apkmirror apps/apkpure apps/uptodown; do
             config_file="$dir/${{ inputs.app_name }}.json"
-            if [ -f "\$config_file" ]; then
-              echo "Updating $config_file with version${{ inputs.version }}"
+            if [ -f "$config_file" ]; then
+              echo "Updating $config_file with version ${{ inputs.version }}"
               python3 -c "import json; p='$config_file'; c=json.load(open(p)); c['version']='${{ inputs.version }}'; json.dump(c, open(p, 'w'), indent=2)"
-              echo "Updated: \$config_file"
+              echo "Updated: $config_file"
               break
             fi
           done
@@ -81,50 +81,50 @@ jobs:
       - name: Wait for FlareSolverr
         run: |
           echo "Waiting for FlareSolverr to be ready..."
-          for i in \$(seq 1 30); do
+          for i in $(seq 1 30); do
             if curl -s http://localhost:8192/ > /dev/null 2>&1; then
               echo "FlareSolverr is ready."
               break
             fi
-            echo "Waiting... (\$i/30)"
+            echo "Waiting... ($i/30)"
             sleep 5
           done
 
       - name: Build APK
         env:
-          APP_NAME: \${{ inputs.app_name }}
-          SOURCE: \${{ inputs.source }}
-          ARCH: \${{ inputs.architecture }}
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          APP_NAME: ${{ inputs.app_name }}
+          SOURCE: ${{ inputs.source }}
+          ARCH: ${{ inputs.architecture }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
         run: |
-          echo "Building \${{ inputs.app_name }} with ${{ inputs.source }} for${{ inputs.architecture }} architecture..."
+          echo "Building ${{ inputs.app_name }} with ${{ inputs.source }} for ${{ inputs.architecture }} architecture..."
           python -m src
 
       - name: Find Built APK
         id: find-apk
         run: |
           apk_files=$(ls -1 "${{ inputs.app_name }}"-*.apk 2>/dev/null)
-          if [ -z "\$apk_files" ]; then
+          if [ -z "$apk_files" ]; then
             echo "No APK files found"
             exit 1
           fi
 
           {
             echo "apk_files<<EOF"
-            echo "\$apk_files"
+            echo "$apk_files"
             echo "EOF"
-          } >> "\$GITHUB_OUTPUT"
+          } >> "$GITHUB_OUTPUT"
 
-          echo "apk_count=\$(echo "$apk_files" \vert{} wc -l)" >> "$GITHUB_OUTPUT"
+          echo "apk_count=$(echo "$apk_files" | wc -l)" >> "$GITHUB_OUTPUT"
           echo "Found these APKs:"
-          echo "\$apk_files"
+          echo "$apk_files"
 
       - name: Upload as Artifact
         uses: actions/upload-artifact@v5
         with:
           name: manual-apk-${{ inputs.app_name }}-${{ inputs.architecture }}
-          path: "\${{ inputs.app_name }}-*.apk"
+          path: "${{ inputs.app_name }}-*.apk"
           if-no-files-found: ignore
 
       - name: Publish to GitHub Releases
@@ -133,20 +133,22 @@ jobs:
         with:
           tag_name: "${{ inputs.app_name }}-${{ inputs.source }}-latest"
           name: "${{ inputs.app_name }} (${{ inputs.source }})"
-          files: "\${{ inputs.app_name }}-*.apk"
+          files: "${{ inputs.app_name }}-*.apk"
           make_latest: "false"
 
       - name: Publish Summary
         if: inputs.replace_in_release == true
         run: |
           count=$(ls -1 "${{ inputs.app_name }}"-*.apk 2>/dev/null | wc -l)
-          echo "Published \$count APK(s) to GitHub Release."
+          echo "Published $count APK(s) to GitHub Release."
 
       - name: Cleanup Version Override
         if: always() && inputs.version != ''
         run: |
           for dir in apps/apkmirror apps/apkpure apps/uptodown; do
             config_file="$dir/${{ inputs.app_name }}.json"
-            if [ -f "\$config_file" ]; then
-              echo "Resetting version in \$config_file"
-              python3 -c "import json; p='\$config_file'; c=json.load(open(p)); c['version']=''; json.dump(c, open(p, 'w'), indent=
+            if [ -f "$config_file" ]; then
+              echo "Resetting version in $config_file"
+              python3 -c "import json; p='$config_file'; c=json.load(open(p)); c['version']=''; json.dump(c, open(p, 'w'), indent=2)"
+            fi
+          done
