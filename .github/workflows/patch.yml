@@ -90,11 +90,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
-          # Release state now lives on GitLab: the planner reads manifest.json
-          # and the APK list from the GitLab release instead of GitHub's.
-          MORPHE_PLATFORM: gitlab
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_PROJECT_ID: "88812153" # Could use ${{ secrets.GITHUB_PROJECTID }} instead
         run: |
           python scripts/check_app_updates.py
 
@@ -330,57 +325,13 @@ jobs:
         run: |
           python scripts/validate_github_auth.py
 
-      - name: Install Publisher Dependencies
+      - name: Publish to GitHub Releases
         if: steps.check-apks.outputs.skip_release == 'false'
-        run: pip install requests
-
-      - name: Check GitLab token
-        id: gitlab-token
         env:
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "$GITLAB_TOKEN" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Publish to GitLab Releases
-        if: steps.check-apks.outputs.skip_release == 'false' && steps.gitlab-token.outputs.available == 'true'
-        env:
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_PROJECT_ID: "88812153" # Could use ${{ secrets.GITHUB_PROJECTID }} instead
-        run: |
-          if [ -z "$GITLAB_TOKEN" ]; then
-            echo "GITLAB_TOKEN secret is not set on this repo."
-            exit 1
-          fi
-          # gitlab_publish_release.py --merge: uploads new APKs + manifest to the
-          # GitLab generic package registry, add/replaces their release asset
-          # links, deletes superseded older-version APKs, refreshes notes.
-          # Upload-first-then-cleanup order is preserved inside the script.
-          python scripts/gitlab_publish_release.py \
-            --apks-dir ./release-apks \
-            --merge
-
-      - name: Verify GitLab Release Health
-        if: always() && steps.check-apks.outputs.skip_release == 'false' && steps.gitlab-token.outputs.available == 'true'
-        env:
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_PROJECT_ID: "88812153"
-        run: |
-          # Safety net for the 2026-10-09 / 2026-10-22 failure mode: if the
-          # publish step died after the tag move, GitLab is left with the tag
-          # but zero releases, and the store shows every patched app as
-          # unavailable. Verify health; on failure run the proven
-          # --rebuild-links recovery once, then fail loudly if still broken.
-          if python scripts/gitlab_publish_release.py --verify-only --tag latest; then
-            echo "GitLab release verified healthy."
-          else
-            echo "Release unhealthy; running automatic recovery..."
-            python scripts/gitlab_publish_release.py --rebuild-links --tag latest
-            python scripts/gitlab_publish_release.py --verify-only --tag latest
-          fi
+          python scripts/github_publish_release.py --apks-dir ./release-apks --tag latest
 
       - name: Publish Summary
         if: steps.check-apks.outputs.skip_release == 'false'
