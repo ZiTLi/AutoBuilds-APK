@@ -32,7 +32,7 @@ def main():
     # The patch version is encoded after the source's final -v marker in the filename.
     patchvers=set()
     for apk,_ in records:
-        m=re.match(rf"^{re.escape(a.app)}-v.+-{re.escape(a.source)}-v(.+)\\.apk$",apk.name)
+        m=re.match(rf"^{re.escape(a.app)}-v.+-{re.escape(a.source)}-v(.+)\.apk$",apk.name)
         if not m: raise RuntimeError(f"Unexpected APK filename: {apk.name}")
         patchvers.add(m.group(1))
     if len(patchvers)!=1: raise RuntimeError(f"Conflicting patch versions across architectures: {patchvers}")
