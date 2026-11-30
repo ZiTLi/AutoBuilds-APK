@@ -1,1 +1,118 @@
--Patches update notice
++ Ambient mode control
++ App refresh rate
++ Bypass URL redirects
++ Bypass image region restrictions
++ Captions
++ Change form factor
++ Change player flyout menu toggles
++ Change share sheet
++ Change start page
++ Channel search
++ Copy text
++ Custom DPI
++ Custom Shorts action buttons
++ Custom double tap length
++ DeArrow
++ Description components
++ Disable QUIC protocol
++ Disable auto feed refresh
++ Disable continue watching prompt
++ Disable forced auto captions
++ Disable haptic feedback
++ Disable layout updates
++ Disable playlist autoplay
++ Disable resuming Miniplayer on startup
++ Disable resuming Shorts on startup
++ Disable scrolling speed limit
++ Disable sign in to TV popup
++ Download post images
++ Enable debug logging
++ Enable gradient loading screen
++ Feed card layout
++ Feed video actions
++ Feed view count
++ Force animations
++ Force original audio
++ Force system font
++ Fullscreen components
++ Fullscreen video scale
++ Gemini
++ Ghost mode
++ Glass menus
++ GmsCore support
++ Hide Shorts dimming
++ Hide action buttons
++ Hide ads
++ Hide comments components
++ Hide feed components
++ Hide feed flyout menu
++ Hide layout components
++ Hide player buttons
++ Hide player flyout menu
++ Hide status bar
++ Home feed channel names
++ Hook download actions
++ Media notification controls
++ Miniplayer
++ Navigation bar components
++ Open channel of live avatar
++ Open links externally
++ Overlay buttons
++ Override YouTube Music buttons
++ Pause on audio interruptions
++ Picture-in-picture button
++ Playback buffer
++ Playback in feeds
++ Player components
++ Playlist improvements
++ PoToken provider
++ Preferred caption language
++ Remember livestream playback position
++ Remove background playback restrictions
++ Remove viewer discretion dialog
++ Restore Cast Play/Queue
++ Restore original titles
++ Return YouTube Dislike
++ Return YouTube Username
++ Sanitize sharing links
++ Save to Watch later
++ Search comments
++ Seekbar components
++ Set transcript cookies
++ Settings menu filter
++ Shorts components
++ Skip live Shorts
++ Skip silence
++ Snack bar components
++ SponsorBlock
++ Spoof app version
++ Spoof video streams
++ Spoof watch history
++ Swipe controls
++ Theme
++ Toolbar components
++ Translate live chat
++ Ungroup notifications
++ Unlock queue
++ Video delay
++ Video playback
++ Voice Over Translation
++ Wide search bar
++ Visual preferences icons for YouTube
++ Translations for YouTube
++ Shorts icon style
++ Reload video
++ Player icon style
++ Custom branding for YouTube
++ Add to queue
++ Settings for YouTube
+- Spoof Wi-Fi connection
+- Disable edge-to-edge display
+- Change installer package name
+- Override certificate pinning
+- Spoof signature
+- Change version code
+- Hide shortcuts
+- Hide accessibility controls dialog
+- Patches update notice
+- Network proxy
