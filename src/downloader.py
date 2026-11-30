@@ -1,6 +1,8 @@
 import json
 import logging
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from src import (
     utils,
@@ -25,6 +27,46 @@ class UnknownPatchCompatibilityError(ValueError):
 
 
 _rejected_abis: set[str] = set()
+
+_TIMEZONE_NAME = "Europe/Kyiv"
+_KYIV_TZ = ZoneInfo(_TIMEZONE_NAME)
+_downloaded_at_by_path: dict[str, str] = {}
+_last_apk_metadata: dict = {}
+_last_patch_metadata: dict = {}
+
+
+def local_now() -> str:
+    """Return local Kyiv wall-clock time in the agreed manifest format."""
+    return datetime.now(_KYIV_TZ).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _to_kyiv_time(value: str | None) -> str | None:
+    """Convert a source timestamp to Kyiv wall-clock time; preserve date-only values."""
+    if not value or value in ("?", "None"):
+        return None
+    raw = str(value).strip()
+    if len(raw) == 10:
+        try:
+            datetime.strptime(raw, "%Y-%m-%d")
+            return raw
+        except ValueError:
+            pass
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if parsed.tzinfo is not None:
+            parsed = parsed.astimezone(_KYIV_TZ)
+        return parsed.strftime("%Y-%m-%d %H:%M:%S")
+    except (TypeError, ValueError):
+        return None
+
+
+def get_apk_metadata() -> dict:
+    return dict(_last_apk_metadata)
+
+
+def get_patch_metadata() -> dict:
+    return dict(_last_patch_metadata)
+
 
 # Build-target preference order. A universal APK installs on every device, so
 # it is always attempted first; arm64-v8a covers all current 64-bit devices and
@@ -115,6 +157,7 @@ def download_resource(url: str, name: str = None) -> Path:
             logging.info(
                 f"URL: {final_url} [{downloaded_size}/{total_size}] -> \"{filepath}\" [1]"
             )
+            _downloaded_at_by_path[str(filepath)] = local_now()
             return filepath
         except Exception as e:
             last_error = e
@@ -133,10 +176,12 @@ _required_cache: dict[str, tuple[list[Path], str]] = {}
 
 
 def download_required(source: str) -> tuple[list[Path], str]:
+    global _last_patch_metadata
     cached = _required_cache.get(source)
     if cached and all(path.exists() for path in cached[0]):
         logging.info(f"Reusing already downloaded tools for source {source}")
         return list(cached[0]), cached[1]
+    _last_patch_metadata = {}
 
     source_path = Path("sources") / f"{source}.json"
     with source_path.open() as json_file:
@@ -168,13 +213,25 @@ def download_required(source: str) -> tuple[list[Path], str]:
                 continue
 
             # Keep the existing Morphe-specific asset filtering.
-            if "morphe-patches" in entry_name or "morphe-cli" in entry_name:
-                if asset_name.endswith(".mpp") or (
-                    asset_name.lower().endswith(".jar")
-                ):
-                    downloaded_files.append(download_resource(asset_url))
-            else:
-                downloaded_files.append(download_resource(asset_url))
+            should_download = (
+                asset_name.endswith(".mpp") or asset_name.lower().endswith(".jar")
+                if ("morphe-patches" in entry_name or "morphe-cli" in entry_name)
+                else True
+            )
+            if should_download:
+                downloaded = download_resource(asset_url)
+                downloaded_files.append(downloaded)
+                is_patch_asset = (
+                    "patch" in entry_name
+                    or "patch" in asset_name.lower()
+                    or asset_name.lower().endswith((".mpp", ".rvp"))
+                )
+                if is_patch_asset:
+                    _last_patch_metadata = {
+                        "published_at": _to_kyiv_time(release.get("published_at")),
+                        "downloaded_at": _downloaded_at_by_path.get(str(downloaded)) or local_now(),
+                        "source": entry_name or release.get("tag_name") or "unknown",
+                    }
 
     _required_cache[source] = (list(downloaded_files), name)
     return downloaded_files, name
@@ -400,6 +457,19 @@ def download_platform(
                     filepath.unlink(missing_ok=True)
                     last_error = ValueError(f"Incompatible ABIs {sorted(abis)} for {app_name} v{version}")
                     continue
+                global _last_apk_metadata
+                published_at = None
+                get_published = getattr(platform_module, "get_version_published_at", None)
+                if callable(get_published):
+                    try:
+                        published_at = _to_kyiv_time(get_published(version, app_name, config))
+                    except Exception as metadata_error:
+                        logging.debug("Could not read APK release date for %s: %s", app_name, metadata_error)
+                _last_apk_metadata = {
+                    "published_at": published_at,
+                    "downloaded_at": local_now(),
+                    "source": platform,
+                }
                 return filepath, version, candidates
             except Exception as e:
                 last_error = e
