@@ -1,0 +1,51 @@
+name: Sync Obtainium Apps
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "patch-config.json"
+      - "arch-config.json"
+      - "apps/**/*.json"
+      - "scripts/generate_obtainium.py"
+      - ".github/workflows/sync-obtainium.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-obtainium
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate Obtainium import list
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate obtainium-apps.json
+        run: python scripts/generate_obtainium.py
+
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- obtainium-apps.json; then
+            echo "Obtainium list is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add obtainium-apps.json
+          git commit -m "chore: sync Obtainium app list"
+          git push
