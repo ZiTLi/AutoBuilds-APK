@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Validate final, patched APK Package IDs against an independent allow-list.
+"""Re-read Package IDs from every freshly built APK before publishing.
 
-The expected IDs are the IDs Obtainium must install after patching. The
-original/unpatched APK Package IDs are intentionally irrelevant here.
+The APK itself is authoritative. record_build.py captures its Package ID at
+build time; this gate independently re-reads the collected APK after artifact
+download and refuses publication if the APK changed, the record is missing,
+or architectures disagree. No manually maintained Package ID allow-list.
 """
 from __future__ import annotations
 
@@ -13,8 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-
-PACKAGE_ID_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+PACKAGE_ID_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+")
 
 
 def find_aapt() -> str:
@@ -40,7 +41,7 @@ def read_apk_package_id(apk: Path, aapt: str) -> str:
         raise RuntimeError(
             f"aapt failed for {apk.name}: {(result.stderr or result.stdout).strip()}"
         )
-    match = re.search(r"(?m)^package:\s+name='([^']+)'", result.stdout)
+    match = re.search(r"(?m)^package:\\s+name='([^']+)'", result.stdout)
     if not match:
         raise RuntimeError(f"Package ID missing in APK manifest: {apk.name}")
     package_id = match.group(1).strip()
@@ -49,103 +50,83 @@ def read_apk_package_id(apk: Path, aapt: str) -> str:
     return package_id
 
 
-def load_expected_ids(expected_path: Path, config_path: Path) -> dict[tuple[str, str], str]:
-    expected_data = json.loads(expected_path.read_text(encoding="utf-8"))
-    configured_data = json.loads(config_path.read_text(encoding="utf-8"))
-    expected_entries = expected_data.get("expected_package_ids")
-    if not isinstance(expected_entries, list):
-        raise RuntimeError(
-            f"{expected_path} must contain an 'expected_package_ids' array"
-        )
-
-    expected: dict[tuple[str, str], str] = {}
-    for item in expected_entries:
-        if not isinstance(item, dict):
-            raise RuntimeError(f"Invalid expected Package ID entry: {item!r}")
-        app = str(item.get("app_name") or "").strip().lower()
-        source = str(item.get("source") or "").strip().lower()
-        package_id = str(item.get("package_id") or "").strip()
-        if not app or not source or not PACKAGE_ID_RE.fullmatch(package_id):
-            raise RuntimeError(f"Incomplete/invalid expected Package ID entry: {item!r}")
-        key = (app, source)
-        if key in expected:
-            raise RuntimeError(f"Duplicate expected Package ID entry for {app}/{source}")
-        expected[key] = package_id
-
-    configured = set()
-    for item in configured_data.get("patch_list", []):
+def load_configured_pairs(config_path: Path) -> set[tuple[str, str]]:
+    data = json.loads(config_path.read_text(encoding="utf-8"))
+    pairs = set()
+    for item in data.get("patch_list", []):
         app = str(item.get("app_name") or "").strip().lower()
         source = str(item.get("source") or "").strip().lower()
         if not app or not source:
             raise RuntimeError(f"Invalid patch-config entry: {item!r}")
-        configured.add((app, source))
-
-    missing = sorted(configured - set(expected))
-    if missing:
-        pairs = ", ".join(f"{app}/{source}" for app, source in missing)
-        raise RuntimeError(
-            f"Expected post-patch Package ID is not configured for: {pairs}. "
-            f"Update {expected_path} before building/publishing."
-        )
-    extra = sorted(set(expected) - configured)
-    if extra:
-        pairs = ", ".join(f"{app}/{source}" for app, source in extra)
-        raise RuntimeError(
-            f"{expected_path} contains entries not present in patch-config.json: {pairs}"
-        )
-    return expected
+        pairs.add((app, source))
+    return pairs
 
 
 def validate(
     records_dir: Path,
     apks_dir: Path,
     aapt: str,
-    expected_path: Path = Path("expected-package-ids.json"),
     config_path: Path = Path("patch-config.json"),
 ) -> dict[tuple[str, str], str]:
-    expected_ids = load_expected_ids(expected_path, config_path)
+    configured = load_configured_pairs(config_path)
     records = sorted(records_dir.glob("*.json"))
     if not records:
         raise RuntimeError("No build records found; refusing to publish.")
 
+    apk_files = {p.name for p in apks_dir.glob("*.apk") if p.is_file()}
+    if not apk_files:
+        raise RuntimeError("No APK files found in release directory; refusing to publish.")
+
+    recorded_apks: set[str] = set()
     pair_ids: dict[tuple[str, str], set[str]] = {}
     checked = 0
+
     for record_path in records:
-        record = json.loads(record_path.read_text(encoding="utf-8"))
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise RuntimeError(f"Invalid build record {record_path}: {exc}") from exc
+
         apk_name = str(record.get("apk") or "").strip()
         app = str(record.get("app_name") or "").strip().lower()
         source = str(record.get("source") or "").strip().lower()
         recorded_id = str(record.get("package_id") or "").strip()
         if not apk_name or not app or not source or not recorded_id:
             raise RuntimeError(f"Incomplete build record: {record_path}")
+        if not PACKAGE_ID_RE.fullmatch(recorded_id):
+            raise RuntimeError(f"Invalid recorded Package ID {recorded_id!r} in {record_path}")
 
         pair = (app, source)
-        if pair not in expected_ids:
+        if pair not in configured:
             raise RuntimeError(
                 f"Build record {record_path} refers to unconfigured app/source {app}/{source}"
             )
+        if apk_name in recorded_apks:
+            raise RuntimeError(f"Duplicate build records reference the same APK: {apk_name}")
+        recorded_apks.add(apk_name)
+
         apk = apks_dir / apk_name
         if not apk.is_file():
             raise RuntimeError(f"Built APK referenced by {record_path} is missing: {apk}")
 
+        # Re-read the final collected APK, not the original downloaded APK.
         actual_id = read_apk_package_id(apk, aapt)
         if actual_id != recorded_id:
             raise RuntimeError(
-                f"APK/build-record mismatch for {apk.name}: record says "
-                f"{recorded_id}, actual APK contains {actual_id}"
-            )
-
-        expected_id = expected_ids[pair]
-        if actual_id != expected_id:
-            raise RuntimeError(
-                f"Unexpected post-patch Package ID for {app}/{source} in {apk.name}: "
-                f"expected {expected_id}, actual {actual_id}. "
-                "The original APK ID is not checked; update expected-package-ids.json "
-                "only when the intended post-patch ID has deliberately changed."
+                f"Package ID changed after build for {app}/{source} in {apk.name}: "
+                f"build record says {recorded_id}, final APK contains {actual_id}. "
+                "Refusing to publish."
             )
 
         pair_ids.setdefault(pair, set()).add(actual_id)
         checked += 1
+
+    unrecorded = sorted(apk_files - recorded_apks)
+    missing_files = sorted(recorded_apks - apk_files)
+    if unrecorded:
+        raise RuntimeError(f"APK(s) have no build record: {', '.join(unrecorded)}")
+    if missing_files:
+        raise RuntimeError(f"Build record(s) reference missing APK(s): {', '.join(missing_files)}")
 
     for pair, ids in sorted(pair_ids.items()):
         if len(ids) != 1:
@@ -153,29 +134,23 @@ def validate(
                 f"Different Package IDs across architectures for "
                 f"{pair[0]}/{pair[1]}: {sorted(ids)}"
             )
-        pair_record_count = 0
-        for record_path in records:
-            item = json.loads(record_path.read_text(encoding="utf-8"))
-            item_pair = (
-                str(item.get("app_name") or "").strip().lower(),
-                str(item.get("source") or "").strip().lower(),
-            )
-            if item_pair == pair:
-                pair_record_count += 1
         print(
             f"Verified {pair[0]}/{pair[1]}: {next(iter(ids))} "
-            f"({pair_record_count} APK record(s))"
+            f"(actual final APK manifest)"
         )
-    print(f"Verified expected post-patch Package IDs in {checked} freshly built APK(s).")
+
+    print(
+        f"Verified Package IDs in {checked} freshly built APK(s). "
+        "IDs were detected automatically; no manual allow-list is used."
+    )
     return {pair: next(iter(ids)) for pair, ids in pair_ids.items()}
 
 
 def main() -> int:
     records_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("build_records")
     apks_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("release-apks")
-    expected_path = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("expected-package-ids.json")
-    config_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("patch-config.json")
-    validate(records_dir, apks_dir, find_aapt(), expected_path, config_path)
+    config_path = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("patch-config.json")
+    validate(records_dir, apks_dir, find_aapt(), config_path)
     return 0
 
 
