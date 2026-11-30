@@ -49,6 +49,31 @@ def _fetch_releases(repo: str, tag: str | None) -> list[dict]:
     return releases
 
 
+def get_version_published_at(version: str, app_name: str, config: dict) -> str | None:
+    """Return the upstream GitHub release timestamp for the requested APK version."""
+    repo = config.get("repo")
+    tag = (config.get("tag") or "").strip()
+    if not repo or not version:
+        return None
+    try:
+        releases = _fetch_releases(repo, tag or None)
+        if tag and not any(
+            _asset_matches_version(a.get("name", ""), version)
+            for rel in releases for a in rel.get("assets", [])
+        ):
+            releases.extend(_fetch_releases(repo, None))
+        for rel in releases:
+            if any(
+                _asset_matches_version(a.get("name", ""), version)
+                and a.get("name", "").lower().endswith((".apk", ".apkm", ".xapk"))
+                for a in rel.get("assets", [])
+            ):
+                return rel.get("published_at") or rel.get("created_at")
+    except Exception as exc:
+        logging.debug("Could not read GitHub APK release date for %s: %s", app_name, exc)
+    return None
+
+
 def get_latest_version(app_name: str, config: dict) -> str | None:
     repo = config.get("repo")
     tag = (config.get("tag") or "").strip()
