@@ -15,7 +15,8 @@ import sys
 import json
 import subprocess
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 REC_DIR = Path("build_records")
@@ -203,17 +204,26 @@ def main() -> int:
     # that distinction to rebuild on app updates without looping on pinned apps.
     version_agnostic = False
     version_mode = ""
+    meta = {}
     try:
         meta = json.loads((Path("build_meta.json")).read_text(encoding="utf-8"))
         version_mode = str(meta.get("version_mode") or "")
         version_agnostic = bool(meta.get("version_agnostic"))
     except Exception:
         pass
+    kyiv_now = datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%Y-%m-%d %H:%M:%S")
+    dates = meta.get("dates") if isinstance(meta.get("dates"), dict) else {}
+    build_dates = dates.get("build") if isinstance(dates.get("build"), dict) else {}
+    build_dates["completed_at"] = kyiv_now
+    dates["build"] = build_dates
+
     record = {
         "key": f"{app}|{src}|{arch}",
         "apk": apk_name,
         "package_id": package_id,
-        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "built_at": kyiv_now,
+        "timezone": "Europe/Kyiv",
+        "dates": dates,
         "resolved_version": resolved_version,
         "app_name": app,
         "source": src,
