@@ -195,7 +195,19 @@ def main() -> int:
     # (or when patches add support for a new version). Without this, the manifest
     # only ever stored the (often empty) config 'version' field, so apps pinned
     # to "latest" never triggered a rebuild when a new APK version shipped.
-    resolved_version = extract_version_from_filename(apk_name)
+    # Unified output names are {app}-v{app_version}-{source}-v{patch_version}.apk.
+    # Extract only the app version; the source and patch version must not leak
+    # into the installed-version comparison stored in the shared manifest.
+    unified = re.match(
+        rf"^{re.escape(app)}-v(.+?)-{re.escape(src)}-v",
+        apk_name,
+        flags=re.IGNORECASE,
+    )
+    resolved_version = (
+        unified.group(1).strip()
+        if unified
+        else extract_version_from_filename(apk_name)
+    )
 
     REC_DIR.mkdir(parents=True, exist_ok=True)
     # build_meta.json is written by src/__main__.py right after the download:

@@ -334,6 +334,22 @@ jobs:
         run: |
           python scripts/github_publish_release.py --apks-dir ./release-apks --tag latest
 
+      - name: Publish independent release for every rebuilt app
+        if: steps.check-apks.outputs.skip_release == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          while IFS= read -r item; do
+            app=$(jq -r '.app_name' <<< "$item")
+            source=$(jq -r '.source' <<< "$item")
+            if compgen -G "./release-apks/${app}-*.apk" > /dev/null && compgen -G "./build_records/${app}__${source}__*.json" > /dev/null; then
+              python scripts/publish_app_release.py --app "$app" --source "$source" --apks-dir ./release-apks --records-dir ./build_records
+            else
+              echo "No rebuilt APK for $app/$source; dedicated release unchanged."
+            fi
+          done < <(jq -c '.patch_list[]' patch-config.json)
+
       - name: Publish Summary
         if: steps.check-apks.outputs.skip_release == 'false'
         run: |
@@ -376,13 +392,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Download Latest Release Manifest
+      - name: Download Dedicated App Manifests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release download latest --repo "$GITHUB_REPOSITORY" --pattern manifest.json --dir .
-          test -s manifest.json
+        run: python scripts/download_app_manifests.py
 
       - name: Generate Obtainium List
         run: python scripts/update_obtainium.py
