@@ -153,11 +153,18 @@ def validate(
                 f"Different Package IDs across architectures for "
                 f"{pair[0]}/{pair[1]}: {sorted(ids)}"
             )
+        pair_record_count = 0
+        for record_path in records:
+            item = json.loads(record_path.read_text(encoding="utf-8"))
+            item_pair = (
+                str(item.get("app_name") or "").strip().lower(),
+                str(item.get("source") or "").strip().lower(),
+            )
+            if item_pair == pair:
+                pair_record_count += 1
         print(
             f"Verified {pair[0]}/{pair[1]}: {next(iter(ids))} "
-            f"({sum(1 for r in records if "
-            f"str(json.loads(r.read_text(encoding='utf-8')).get('app_name') or '').strip().lower() == pair[0] "
-            f"and str(json.loads(r.read_text(encoding='utf-8')).get('source') or '').strip().lower() == pair[1])} APK record(s))"
+            f"({pair_record_count} APK record(s))"
         )
     print(f"Verified expected post-patch Package IDs in {checked} freshly built APK(s).")
     return {pair: next(iter(ids)) for pair, ids in pair_ids.items()}
