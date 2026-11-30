@@ -37,7 +37,7 @@ def main() -> int:
         raise RuntimeError("Build record does not identify this APK and Package ID")
 
     pattern = re.compile(
-        rf"^{re.escape(args.app)}-v(?P<appver>.+?)-{re.escape(args.source)}-v(?P<patchver>[^/]+)\\.apk$"
+        rf"^{re.escape(args.app)}-v(?P<appver>.+?)-{re.escape(args.source)}-v(?P<patchver>[^/]+)\.apk$"
     )
     match = pattern.match(args.apk.name)
     if not match:
