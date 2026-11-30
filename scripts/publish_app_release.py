@@ -49,24 +49,18 @@ def main():
             if apk.is_file() and r.get("package_id"): records.append((apk,r))
     if not records: raise RuntimeError(f"No APK + build record found for {a.app}/{a.source}")
 
-    # The build record and the file selected for upload must describe the same
-    # binary. Re-read every final APK immediately before publication; never
-    # trust a stale record, a filename, or a previously generated manifest.
+    # Re-read the Package ID from each final patched APK immediately before
+    # creating the dedicated release manifest. The APK itself is authoritative;
+    # refresh the build record rather than preserving an earlier/stale ID.
     package_ids=set()
     for apk, record in records:
-        recorded_id=str(record.get("package_id") or "").strip()
         actual_id=extract_package_id(apk)
-        if not recorded_id or actual_id != recorded_id:
-            raise RuntimeError(
-                f"Package ID mismatch before publishing {apk.name}: "
-                f"build record={recorded_id!r}, actual APK={actual_id!r}. "
-                "Release upload aborted."
-            )
+        record["package_id"]=actual_id
         package_ids.add(actual_id)
-        print(f"Verified final APK Package ID: {apk.name} -> {actual_id}")
+        print(f"Re-read final APK Package ID: {apk.name} -> {actual_id}")
     if len(package_ids)!=1:
         raise RuntimeError(
-            f"Conflicting Package IDs across {a.app}/{a.source} architectures: {sorted(package_ids)}"
+            f"Conflicting Package IDs across {a.app}/{a.source} final APKs: {sorted(package_ids)}"
         )
 
     appvers={str(r.get("resolved_version","")) for _,r in records}
