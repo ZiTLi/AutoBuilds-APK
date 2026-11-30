@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate evidence-based release notes for a dedicated APK release."""
+"""Generate concise, evidence-based release notes for a dedicated APK release."""
 import argparse
 import html
 import json
@@ -13,11 +13,10 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 KYIV = ZoneInfo("Europe/Kyiv")
-UNAVAILABLE = "Информация об изменениях недоступна: источник не предоставляет version-specific changelog."
+UNAVAILABLE = "Изменения этой версии не опубликованы источником."
 
 
 def kyiv(value, naive_timezone=KYIV):
-    """Format timestamps. Naive build-record timestamps are already Kyiv local time."""
     if not value:
         return "Не указана"
     try:
@@ -48,8 +47,8 @@ def source_changelogs(source):
         user, repo = item.get("user"), item.get("repo")
         if not user or not repo:
             continue
-        tag = str(item.get("tag") or "").strip()
         try:
+            tag = str(item.get("tag") or "").strip()
             if tag == "latest":
                 release = gh_json(f"repos/{user}/{repo}/releases/latest")
             elif tag:
@@ -83,7 +82,6 @@ class VisibleText(HTMLParser):
 
 
 def official_app_changelog(app):
-    """Check the official Google Play listing; never invent version notes."""
     package_ids = {
         "youtube": "com.google.android.youtube",
         "youtube-music": "com.google.android.apps.youtube.music",
@@ -99,58 +97,43 @@ def official_app_changelog(app):
     try:
         with urlopen(request, timeout=20) as response:
             page = response.read().decode("utf-8", errors="replace")
-        # Google Play embeds recentChanges as a JSON string on many listing pages.
         match = re.search(r'"recentChanges"\s*:\s*("(?:\\.|[^"\\])*")', page)
         if match:
             change = json.loads(match.group(1)).strip()
-            if change and not re.search(
-                r"for new features, look for in.product education", change, re.I
-            ):
+            if change and not re.search(r"for new features, look for in.product education", change, re.I):
                 return change, url
         parser = VisibleText()
         parser.feed(html.unescape(page))
         visible = " ".join(parser.parts)
-        generic = "For new features, look for in-product education"
-        if generic.lower() in visible.lower():
-            return (
-                "Google Play проверен. В официальном разделе «What's new» "
-                "указан только общий текст Google, без списка изменений этой версии.",
-                url,
-            )
-        return (
-            "Страница Google Play доступна, но извлечь отдельный version-specific changelog не удалось. "
-            "Изменения версии не перечисляются, чтобы не придумывать их.",
-            url,
-        )
-    except Exception as exc:
-        return (
-            f"Не удалось проверить официальный Google Play ({type(exc).__name__}: {exc}). "
-            "Конкретные изменения приложения не подтверждены.",
-            url,
-        )
+        if "for new features, look for in-product education" in visible.lower():
+            return "Google Play не публикует отдельный список изменений этой версии.", url
+        return UNAVAILABLE, url
+    except Exception:
+        return "Не удалось получить официальный changelog.", url
 
 
-def filter_foreign_app_sections(body, app):
-    """Remove only explicitly labelled sections for a different companion app."""
+def clean_source_body(body, app):
     if not body:
-        return body
-    if app != "youtube":
-        return body
+        return ""
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     lines = body.splitlines()
     result = []
-    skip = False
+    skip_foreign = False
     for line in lines:
         heading = re.match(r"^\s{0,3}#{1,6}\s+(.+?)\s*$", line)
         if heading:
             title = heading.group(1).lower()
-            skip = "youtube music" in title or "yt music" in title
-        if skip:
+            skip_foreign = app == "youtube" and ("youtube music" in title or "yt music" in title)
+        if skip_foreign:
             continue
-        # Drop individual bullets explicitly describing YouTube Music only.
-        if re.match(r"^\s*[-*]\s+.*(?:youtube music|yt music)", line, re.I):
+        if re.match(r"^\s*[-*]\s+.*(?:youtube music|yt music)", line, re.I) and app == "youtube":
             continue
-        result.append(line)
-    return "\n".join(result).strip()
+        if re.match(r"^\s*(?:add or refresh|existing stable and dev|Источник:)", line, re.I):
+            continue
+        result.append(line.rstrip())
+    body = "\n".join(result).strip()
+    body = re.sub(r"\n{3,}", "\n\n", body)
+    return body
 
 
 def main():
@@ -169,7 +152,9 @@ def main():
     if not records:
         raise RuntimeError(f"No build records for {a.app}/{a.source}")
 
-    app_label = a.app.replace("-", " ").title()
+    labels = {"youtube": "YouTube", "youtube-music": "YouTube Music",
+              "google-photos": "Google Photos", "wps-office": "WPS Office", "tiktok": "TikTok"}
+    app_label = labels.get(a.app, a.app.replace("-", " ").title())
     all_sources = source_changelogs(a.source)
     patch_sources = [x for x in all_sources if x.get("repository") == "lavinhoque33/revanced-patches"]
     tool_sources = [x for x in all_sources if x.get("repository") != "lavinhoque33/revanced-patches"]
@@ -177,79 +162,71 @@ def main():
 
     build_times = sorted({r.get("built_at", "") for r in records if r.get("built_at")})
     arches = sorted({r.get("arch", "не указана") for r in records})
+    generated_at = datetime.now(KYIV).isoformat(timespec="seconds")
+    published_at = a.published_at or os.environ.get("RELEASE_PUBLISHED_AT", "")
+
     history_sources = []
     patch_sections = []
+    source_dates = []
     for item in patch_sources:
         history_sources.append({k: item.get(k, "") for k in ("repository", "tag", "url", "published_at", "body", "error")})
-        heading = f"**{item['repository']} — {item.get('tag', 'релиз')}**\n\nДата публикации источника: {kyiv(item.get('published_at'))} (Киев)"
-        body = filter_foreign_app_sections(item.get("body", ""), a.app)
+        if item.get("published_at"):
+            source_dates.append(f"- Патчи ({item['repository']}): {kyiv(item['published_at'])}")
+        body = clean_source_body(item.get("body", ""), a.app)
         if body:
-            section = heading + "\n\n" + body
-            if item.get("url"):
-                section += f"\n\nИсточник: {item['url']}"
-            patch_sections.append(section)
+            patch_sections.append(f"**{item['repository']} · {item.get('tag', 'релиз')}**\n\n{body}")
+        elif item.get("error"):
+            patch_sections.append(f"**{item['repository']}**\n\nНе удалось получить changelog источника.")
         else:
-            patch_sections.append(heading + "\n\n" + UNAVAILABLE)
-
-    patch_change = "\n\n".join(patch_sections) if patch_sections else (
-        "Не найден отдельный релиз репозитория патчей для этого источника."
-    )
+            patch_sections.append(f"**{item['repository']}**\n\n{UNAVAILABLE}")
+    patch_change = "\n\n".join(patch_sections) if patch_sections else "Релиз патчей не найден."
 
     tool_sections = []
     for item in tool_sources:
-        body = item.get("body") or ""
-        heading = f"**{item['repository']} — {item.get('tag', 'релиз')}**"
+        if item.get("published_at"):
+            source_dates.append(f"- Инструмент ({item['repository']}): {kyiv(item['published_at'])}")
+        body = clean_source_body(item.get("body", ""), a.app)
         if body:
-            tool_sections.append(heading + "\n\n" + body + (f"\n\nИсточник: {item['url']}" if item.get("url") else ""))
+            tool_sections.append(f"**{item['repository']} · {item.get('tag', 'релиз')}**\n\n{body}")
         elif item.get("error"):
-            tool_sections.append(heading + "\n\nНе удалось получить changelog инструмента: " + item["error"])
+            tool_sections.append(f"**{item['repository']}**\n\nChangelog инструмента недоступен.")
     tool_change = "\n\n".join(tool_sections)
 
+    patch_version_match = re.search(r"\bv(.+)$", a.title)
+    patch_version = patch_version_match.group(1).strip() if patch_version_match else "Не указана"
     compiled = ", ".join(kyiv(x) for x in build_times) if build_times else "Не указана"
-    generated_at = datetime.now(KYIV).isoformat(timespec="seconds")
-    published_at = a.published_at or os.environ.get("RELEASE_PUBLISHED_AT", "")
-    published_display = kyiv(published_at) if published_at else "Будет уточнена после публикации"
 
-    note = f"""# {a.title}
+    # All timestamps are grouped in the build block; source sections contain no dates.
+    build_lines = [
+        "## Сборка",
+        f"- Приложение: {app_label}",
+        f"- Версия приложения: {records[0].get('resolved_version') or 'Не указана'}",
+        f"- Версия патчей: {patch_version}",
+        f"- Источник: {a.source}",
+        f"- Архитектуры: {', '.join(arches)}",
+        f"- Компиляция: {compiled} (Киев)",
+        f"- Первая публикация релиза: {kyiv(published_at)} (Киев)" if published_at else "- Первая публикация релиза: Не указана",
+        f"- Обновление описания: {kyiv(generated_at)} (Киев)",
+    ]
+    if source_dates:
+        build_lines.append("- Даты релизов источников:")
+        build_lines.extend(f"  {x}" for x in source_dates)
 
-## Изменения приложения
-**Официальный changelog Google Play**
-
-{app_change}
-{("Источник: " + app_url) if app_url else ""}
-
-## Изменения патча
-**Релиз репозитория патчей**
-
-{patch_change}
-"""
+    note = "\n".join(build_lines)
+    note += f"\n\n## Изменения приложения\n{app_change}"
+    if app_url:
+        note += f"\nИсточник: {app_url}"
+    note += f"\n\n## Изменения патча\n{patch_change}"
     if tool_change:
-        note += f"""
-## Изменения инструмента сборки
-**Отдельно от патчей приложения**
-
-{tool_change}
-"""
-    note += f"""
-## Сборка
-- Приложение: {app_label}
-- Версия приложения: {records[0].get('resolved_version') or 'Не указана'}
-- Версия патчей: {a.title.rsplit('v', 1)[-1]}
-- Источник патчей: {a.source}
-- Архитектуры: {', '.join(arches)}
-- Дата компиляции: {compiled} (Киев)
-- Дата публикации релиза: {published_display}{" (Киев)" if published_at else ""}
-"""
+        note += f"\n\n## Изменения инструмента сборки\n{tool_change}"
     a.out.write_text(note.rstrip() + "\n", encoding="utf-8")
 
-    patch_version_match = re.search(r"\bv(.+)$", a.title)
-    patch_version = patch_version_match.group(1).strip() if patch_version_match else ""
     entry = {
         "title": a.title, "app": a.app, "source": a.source,
         "app_version": records[0].get("resolved_version", ""),
         "patch_version": patch_version,
         "architectures": arches, "compiled_at": build_times,
-        "published_at": published_at, "notes_generated_at": generated_at,
+        "published_at": published_at, "release_notes_updated_at": generated_at,
         "timezone": "Europe/Kyiv", "application_changelog": app_change,
         "application_changelog_url": app_url,
         "patch_changelog_sources": history_sources,
@@ -263,7 +240,9 @@ def main():
         try:
             old = json.loads(a.history.read_text(encoding="utf-8"))
             history = old if isinstance(old, list) else old.get("releases", [])
-        except (ValueError, OSError):
+            if not isinstance(history, list):
+                raise ValueError("releases is not a list")
+        except (ValueError, OSError, AttributeError):
             raise RuntimeError("Existing release history is unreadable; refusing to overwrite it")
     identity = (entry["app"], entry["source"], entry["app_version"], entry["patch_version"], tuple(arches))
     match_index = next((i for i, x in enumerate(history) if
@@ -271,7 +250,6 @@ def main():
     if match_index is None:
         history.append(entry)
     else:
-        # Refresh metadata for this exact release without changing its position.
         history[match_index] = {**history[match_index], **entry}
     a.history.write_text(json.dumps({"timezone": "Europe/Kyiv", "releases": history}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
