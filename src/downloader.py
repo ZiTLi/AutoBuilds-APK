@@ -278,6 +278,12 @@ def download_from_bundle(bundle_info: dict) -> tuple[list[Path], str]:
                 filepath = download_resource(patch["url"])
                 downloaded_files.append(filepath)
                 logging.info(f"Downloaded patch: {patch.get('name', 'unknown')}")
+                global _last_patch_metadata
+                _last_patch_metadata = {
+                    "downloaded_at": _downloaded_at_by_path.get(str(filepath)) or local_now(),
+                    "source": name,
+                    "precision": "unknown",
+                }
         
         # Download integrations (APK files)
         for integration in integrations:
