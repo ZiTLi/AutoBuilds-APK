@@ -60,6 +60,19 @@ def _to_kyiv_time(value: str | None) -> str | None:
         return None
 
 
+def _timestamp_precision(value: str | None) -> str:
+    if not value:
+        return "unknown"
+    raw = str(value).strip()
+    if len(raw) == 10:
+        return "day"
+    if re.search(r":\d{2}$", raw):
+        return "second"
+    if re.search(r":\d{2}", raw):
+        return "minute"
+    return "unknown"
+
+
 def get_apk_metadata() -> dict:
     return dict(_last_apk_metadata)
 
@@ -227,10 +240,12 @@ def download_required(source: str) -> tuple[list[Path], str]:
                     or asset_name.lower().endswith((".mpp", ".rvp"))
                 )
                 if is_patch_asset:
+                    patch_published_at = _to_kyiv_time(release.get("published_at"))
                     _last_patch_metadata = {
-                        "published_at": _to_kyiv_time(release.get("published_at")),
+                        "published_at": patch_published_at,
                         "downloaded_at": _downloaded_at_by_path.get(str(downloaded)) or local_now(),
                         "source": entry_name or release.get("tag_name") or "unknown",
+                        "precision": _timestamp_precision(release.get("published_at")),
                     }
 
     _required_cache[source] = (list(downloaded_files), name)
@@ -465,10 +480,14 @@ def download_platform(
                         published_at = _to_kyiv_time(get_published(version, app_name, config))
                     except Exception as metadata_error:
                         logging.debug("Could not read APK release date for %s: %s", app_name, metadata_error)
+                raw_published_at = get_published(version, app_name, config) if callable(get_published) else None
+                if raw_published_at and not published_at:
+                    published_at = _to_kyiv_time(raw_published_at)
                 _last_apk_metadata = {
                     "published_at": published_at,
                     "downloaded_at": local_now(),
                     "source": platform,
+                    "precision": _timestamp_precision(raw_published_at),
                 }
                 return filepath, version, candidates
             except Exception as e:
