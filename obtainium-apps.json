@@ -4,28 +4,28 @@
     "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest",
     "author": "ZiTLi",
     "name": "WPS Office (GinaArena)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"wps-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"versionExtractionRegEx\":\"wps-office-v([^/]+)-ginarena-v([^/]+)\\\\.apk$\",\"matchGroupToUse\":\"$1v$2\",\"versionDetection\":false,\"installerMode\":\"system\"}",
+    "additionalSettings": "{\"apkFilterRegEx\":\"wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"versionExtractionRegEx\":\"wps\\\\-office-v([^/]+)-ginarena-v([^/]+)\\\\.apk$\",\"matchGroupToUse\":\"$1v$2\",\"versionDetection\":false}",
     "overrideSource": "HTML"
   },
   {
-    "id": "app.morphe.android.apps.photos",
+    "id": "com.google.android.apps.photos",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "Google Photos (Akash-Sriram)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^google\\\\-photos-v.*-akash\\\\-sriram-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^google\\\\-photos-v.*-akash\\\\-sriram-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
   },
   {
-    "id": "anddea.youtube",
+    "id": "com.google.android.youtube",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "YouTube (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
   },
   {
-    "id": "anddea.youtube.music",
+    "id": "com.google.android.apps.youtube.music",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "YouTube Music (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
   }
 ]
