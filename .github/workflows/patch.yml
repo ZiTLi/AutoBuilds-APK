@@ -325,10 +325,10 @@ jobs:
       - name: Setup Android SDK for Package ID validation
         if: steps.check-apks.outputs.skip_release == 'false'
         uses: android-actions/setup-android@v3
-
-      - name: Install Android Build Tools
-        if: steps.check-apks.outputs.skip_release == 'false'
-        run: sdkmanager --install "build-tools;35.0.0"
+        with:
+          # setup-android@v3 defaults to the retired "tools" package.
+          # Install only packages that are still available from sdkmanager.
+          packages: 'platform-tools build-tools;35.0.0'
 
       - name: Verify actual Package IDs before manifest merge or publishing
         if: steps.check-apks.outputs.skip_release == 'false'
