@@ -26,6 +26,8 @@ def main() -> int:
     entries = manifest.setdefault("entries", {})
 
     rec_dir = Path("build_records")
+    rebuilt_pairs = set()
+    recorded_keys = set()
     if rec_dir.exists():
         for rec_file in sorted(rec_dir.rglob("*.json")):
             try:
@@ -44,6 +46,11 @@ def main() -> int:
             resolved_version = (rec.get("resolved_version") or "").strip()
             if not key:
                 continue
+            recorded_keys.add(key)
+            rebuilt_pairs.add((
+                str(rec.get("app_name", "")).strip().lower(),
+                str(rec.get("source", "")).strip().lower(),
+            ))
             entry = entries.get(key)
             if not entry:
                 # Record exists but planning didn't list this combo; create it.
@@ -81,6 +88,18 @@ def main() -> int:
                 entry["source_sig"] = pending_sig
                 del entry["pending_source_sig"]
             print(f"  merged {key} -> apk={apk!r} built_version={resolved_version!r}")
+    # A rebuilt app/source pair replaces its complete architecture set.
+    # Remove any prior architecture rows that this build no longer produced
+    # (for example, when the builder fell back from universal to arm64).
+    for key, entry in list(entries.items()):
+        pair = (
+            str(entry.get("app_name", "")).strip().lower(),
+            str(entry.get("source", "")).strip().lower(),
+        )
+        if pair in rebuilt_pairs and key not in recorded_keys:
+            entries.pop(key, None)
+            print(f"  removed superseded architecture entry {key}")
+
     # Validate every currently configured app/source pair before publishing.
     # This prevents a partial build or missing record from leaving stale or
     # guessed Package IDs in the release manifest.
