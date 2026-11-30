@@ -104,7 +104,7 @@ def main():
             + re.escape(app_name)
             + "-v.*-"
             + re.escape(source)
-            + "-v.*\\.apk$"
+            + "-v.*\.apk$"
         )
         settings = {
             "apkFilterRegEx": apk_regex,
@@ -122,10 +122,10 @@ def main():
         if app_name == "wps-office" and source == "ginarena":
             settings.update({
                 "apkFilterRegEx": (
-                    rf"{re.escape(app_name)}-v.*-{re.escape(source)}-v.*\\.apk$"
+                    rf"{re.escape(app_name)}-v.*-{re.escape(source)}-v.*\.apk$"
             ),
                 "versionExtractionRegEx": (
-                    rf"{re.escape(app_name)}-v([^/]+)-{re.escape(source)}-v([^/]+)\\.apk$"
+                    rf"{re.escape(app_name)}-v([^/]+)-{re.escape(source)}-v([^/]+)\.apk$"
                 ),
                 "matchGroupToUse": "$1v$2",
                 "versionDetection": False,
