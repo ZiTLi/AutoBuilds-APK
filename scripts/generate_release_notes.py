@@ -62,7 +62,7 @@ def source_changelogs(source):
                 "repository": f"{user}/{repo}",
                 "tag": release.get("tag_name") or "не указан",
                 "url": release.get("html_url") or "",
-                "published_at": release.get("published_at") or release.get("created_at") or "",
+                "published_at": release.get("published_at") or "",
                 "body": (release.get("body") or "").strip(),
             })
         except Exception as exc:
@@ -168,11 +168,11 @@ def main():
 
     history_sources = []
     patch_sections = []
-    source_dates = []
+    patch_release_date = ""
     for item in patch_sources:
         history_sources.append({k: item.get(k, "") for k in ("repository", "tag", "url", "published_at", "body", "error")})
-        if item.get("published_at"):
-            source_dates.append(f"- Патчи ({item['repository']}): {kyiv(item['published_at'])}")
+        if item.get("published_at") and not patch_release_date:
+            patch_release_date = item["published_at"]
         body = clean_source_body(item.get("body", ""), a.app)
         if body:
             patch_sections.append(f"**{item['repository']} · {item.get('tag', 'релиз')}**\n\n{body}")
@@ -197,10 +197,8 @@ def main():
         f"- Релиз приложения: {kyiv(app_published_at)} (Киев)" if app_published_at else "- Релиз приложения: Не указана",
         f"- Компиляция: {compiled} (Киев)",
         f"- Публикация релиза сборки: {kyiv(published_at)} (Киев)" if published_at else "- Публикация релиза сборки: Не указана",
+        f"- Релиз патчей: {kyiv(patch_release_date)} (Киев)" if patch_release_date else "- Релиз патчей: Не указана",
     ]
-    if source_dates:
-        build_lines.append("- Релиз патчей:")
-        build_lines.extend(f"  {x}" for x in source_dates)
 
     note = "\n".join(build_lines)
     note += f"\n\n## Изменения приложения\n{app_change}"
