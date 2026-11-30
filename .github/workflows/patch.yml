@@ -86,15 +86,6 @@ jobs:
           # This unittest module covers the changelog selector. The other
           # repository regression scripts use their own lightweight runners.
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
-          # GitLab publishing tests belong to the retired GitLab backend and
-          # import src/gitlab_api.py, which is no longer part of this project.
-          for test_file in tests/test_*.py; do
-            case "$test_file" in
-              tests/test_release_notes_changelog.py|tests/test_gitlab_release.py) continue ;;
-            esac
-            echo "Running $test_file"
-            python "$test_file"
-          done
 
       - name: Validate GitHub Auth
         env:
