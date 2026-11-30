@@ -113,28 +113,17 @@ def generate() -> list[dict[str, str]]:
             "additionalSettings": "",
         }
 
-        # Pilot: use the shared GitHub Release page as an HTML source for WPS.
-        # Extract both versions from the selected APK filename and combine
-        # them so either an app update or a patch update changes the version.
+        # WPS uses the native GitHub Releases source. The repository's
+        # release tag is fixed ("latest"), so use the latest asset date as a
+        # changing version signal whenever the release assets are refreshed.
         if app == "wps-office" and source == "ginarena":
             settings.update({
-                # HTML source provides absolute asset URLs, so do not anchor
-                # this filter to the beginning of the URL.
-                "apkFilterRegEx": (
-                    rf"{re.escape(app)}-v.*-{re.escape(source)}-v.*\.apk$"
-                ),
-                "versionExtractionRegEx": (
-                    rf"{re.escape(app)}-v([^/]+)-{re.escape(source)}-v([^/]+)\.apk$"
-                ),
-                "matchGroupToUse": "$1v$2",
-                "installerMode": "system",
-                # Android's versionName contains only the app version, not the
-                # patch version. Keep Obtainium's tracked composite version.
+                "apkFilterRegEx": r"^wps-office-v.*-ginarena-v.*\\.apk$",
+                "useLatestAssetDateAsReleaseDate": True,
+                "releaseDateAsVersion": True,
                 "versionDetection": False,
+                "installerMode": "system",
             })
-            entry["url"] = RELEASE_URL
-            entry["overrideSource"] = "HTML"
-
         entry["additionalSettings"] = json.dumps(
             settings, ensure_ascii=False, separators=(",", ":")
         )
