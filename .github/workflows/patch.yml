@@ -82,7 +82,7 @@ jobs:
 
       - name: Test release changelog selection
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/merge_manifest.py
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
 
       - name: Validate GitHub Auth
@@ -327,7 +327,8 @@ jobs:
           if [ -f ./build-plan/new_manifest.json ]; then
             cp ./build-plan/new_manifest.json ./new_manifest.json
           fi
-          # Package IDs were read directly from each final signed APK by record_build.py.
+          # Re-read Package IDs from the final patched APK artifacts now, then write
+          # those exact values into manifest.json before any release is uploaded.
           python scripts/merge_manifest.py
           if [ -f manifest.json ]; then
             echo "✅ manifest.json built:"
