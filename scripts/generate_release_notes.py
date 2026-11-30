@@ -209,7 +209,6 @@ def main():
     ap.add_argument("--source", required=True)
     ap.add_argument("--title", required=True)
     ap.add_argument("--records", type=Path, required=True)
-    ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--published-at", default="")
     a = ap.parse_args()
 
@@ -256,8 +255,7 @@ def main():
         f"- Релиз патчей: {kyiv(patch_release_date)} (Киев)" if patch_release_date else "- Релиз патчей: Не указана",
     ]
     note = "\n".join(build_lines) + f"\n\n## Изменения патчей\n{patch_change}"
-    a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(note.rstrip() + "\n", encoding="utf-8")
+    print(note.rstrip() + "\n", end="")
 
 
 if __name__ == "__main__":
