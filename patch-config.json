@@ -1,14 +1,6 @@
 {
   "patch_list": [
     {
-      "app_name": "youtube",
-      "source": "anddea"
-    },
-    {
-      "app_name": "youtube-music",
-      "source": "anddea"
-    },
-    {
       "app_name": "wps-office",
       "source": "ginarena"
     },
