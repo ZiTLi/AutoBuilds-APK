@@ -23,6 +23,7 @@ def main() -> int:
     with new_manifest_path.open("r", encoding="utf-8") as f:
         manifest = json.load(f)
 
+    manifest["timezone"] = "Europe/Kyiv"
     entries = manifest.setdefault("entries", {})
 
     rec_dir = Path("build_records")
@@ -72,6 +73,9 @@ def main() -> int:
             built_at = (rec.get("built_at") or "").strip()
             if built_at:
                 entry["built_at"] = built_at
+            dates = rec.get("dates")
+            if isinstance(dates, dict):
+                entry["dates"] = dates
             if resolved_version:
                 entry["built_version"] = resolved_version
             if "version_agnostic" in rec:
