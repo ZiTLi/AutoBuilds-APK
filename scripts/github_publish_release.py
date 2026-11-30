@@ -11,7 +11,7 @@ import logging
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
@@ -107,7 +107,8 @@ def manifest_apk_names(manifest_path: Path) -> set[str]:
 
 
 def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_path: Path) -> None:
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    kyiv = ZoneInfo("Europe/Kyiv")
+    now = datetime.now(kyiv).strftime("%Y.%m.%d")
     build_times: dict[str, str] = {}
     try:
         payload = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -120,8 +121,9 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
             stamp = str(entry.get("built_at") or "").strip()
             if name and stamp:
                 try:
-                    local_time = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Kyiv"))
-                    build_times[name] = local_time.strftime("%Y.%d.%m-%H:%M")
+                    parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                    local_time = parsed.astimezone(kyiv) if parsed.tzinfo else parsed
+                    build_times[name] = local_time.strftime("%Y.%m.%d")
                 except (ValueError, TypeError):
                     log.warning("Invalid build timestamp for %s: %r", name, stamp)
 
@@ -147,7 +149,7 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
     lines = [
         "# Автоматически собранные APK",
         "",
-        f"Последнее обновление APK (UTC): **{now}**",
+        f"Последнее обновление APK (Киев): **{now}**",
         "",
         f"Доступно APK-файлов: **{len(apk_names)}**",
         "",
@@ -163,7 +165,7 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
         "---",
         "",
         "Время рядом с каждым файлом показывает, когда был собран соответствующий APK (Europe/Kyiv).",
-        "Общее время выше показывает момент последней успешной публикации APK (UTC).",
+        "Дата выше показывает день последней успешной публикации APK (Europe/Kyiv).",
         "При обновлении файлов GitHub сохраняет первоначальную дату публикации релиза.",
         "Файл `manifest.json` содержит сведения о текущих сборках приложений, источников патчей и архитектур."
     ])
