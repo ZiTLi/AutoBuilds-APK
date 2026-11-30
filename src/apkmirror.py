@@ -10,6 +10,26 @@ base_url = "https://www.apkmirror.com"
 _blocked_by_cloudflare = False
 _use_trawl = False
 _main_page_cache: dict[str, tuple[int, bytes]] = {}
+_last_version_published_at: str | None = None
+
+
+def get_version_published_at(version: str, app_name: str, config: dict) -> str | None:
+    """Return the publication date extracted from the selected APKMirror release page."""
+    return _last_version_published_at
+
+
+def _extract_release_published_at(soup) -> str | None:
+    for selector, attribute in (
+        ('meta[property="article:published_time"]', "content"),
+        ('meta[property="og:published_time"]', "content"),
+        ('meta[name="date"]', "content"),
+        ("time[datetime]", "datetime"),
+    ):
+        node = soup.select_one(selector)
+        value = node.get(attribute) if node else None
+        if value:
+            return value.strip()
+    return None
 
 
 class ApkMirrorBlocked(RuntimeError):
@@ -475,7 +495,8 @@ def find_release_page_from_main(
         return None
 
 def get_download_link(version: str, app_name: str, config: dict, arch: str = None) -> str:
-    global _blocked_by_cloudflare
+    global _blocked_by_cloudflare, _last_version_published_at
+    _last_version_published_at = None
     _blocked_by_cloudflare = False
     _main_page_cache.clear()
     if not version:
@@ -699,7 +720,10 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
     if not found_soup:
         logging.error(f"Could not find any release page for {app_name} {version}")
         return None
-    
+
+    if correct_version_page:
+        _last_version_published_at = _extract_release_published_at(found_soup)
+
     # --- VARIANT FINDER (scoped to variants-table first to avoid sidebar links) ---
     table = found_soup.find('div', class_='variants-table')
     rows = table.find_all('div', class_='table-row') if table else []
