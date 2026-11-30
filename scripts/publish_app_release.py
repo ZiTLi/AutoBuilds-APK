@@ -44,9 +44,14 @@ def main() -> int:
         raise RuntimeError(f"Unexpected APK filename: {args.apk.name}")
     appver, patchver = match.group("appver"), match.group("patchver")
     title = f"{APP_LABELS.get(args.app, args.app.replace('-', ' ').title())} {appver} v{patchver}"
-    tag = f"{args.app}-v{appver}-v{patchver}"
-    if not re.fullmatch(r"[A-Za-z0-9._+-]+", tag):
-        raise RuntimeError(f"Unsafe release tag derived from APK filename: {tag}")
+    # Git tags cannot contain spaces or several punctuation characters that
+    # some store version strings include (for example "(12345)"). Keep the
+    # human-readable values in the release title and make the tag deterministic.
+    tag_appver = re.sub(r"[^A-Za-z0-9._+-]+", "-", appver).strip("-")
+    tag_patchver = re.sub(r"[^A-Za-z0-9._+-]+", "-", patchver).strip("-")
+    tag = f"{args.app}-v{tag_appver}-v{tag_patchver}"
+    if not tag_appver or not tag_patchver:
+        raise RuntimeError("Could not derive a safe release tag from APK version fields")
 
     manifest = {
         "schema": 1,
