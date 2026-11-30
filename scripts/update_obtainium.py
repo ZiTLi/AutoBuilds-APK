@@ -14,6 +14,7 @@ PATCH_CONFIG = ROOT / "patch-config.json"
 OUTPUT = ROOT / "obtainium-apps.json"
 MANIFEST = ROOT / "manifest.json"
 REPO_URL = "https://github.com/ZiTLi/AutoBuilds-APK"
+RELEASE_URL = "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest"
 
 # Only display names are static. Android Package IDs always come from the
 # package embedded in the final built APK and recorded in manifest.json.
@@ -109,19 +110,44 @@ def main():
             "apkFilterRegEx": apk_regex,
             "autoApkFilterByArch": True,
         }
-        apps.append(
-            {
-                "id": package_id,
-                "url": REPO_URL,
-                "author": "ZiTLi",
-                "name": f"{title} ({source_label})",
-                # Obtainium's import schema expects additionalSettings as
-                # a JSON-encoded string, not a nested JSON object.
-                "additionalSettings": json.dumps(
-                    settings, ensure_ascii=False, separators=(",", ":")
+        app_url = REPO_URL
+        override_source = None
+
+        # WPS is published on the shared GitHub Release page. Its filename
+        # contains both the upstream app version and the Morphe patch version:
+        # wps-office-v<app-version>-ginarena-v<patch-version>.apk
+        # Track both parts so an update to either one changes Obtainium's
+        # version. The APK filter is intentionally unanchored because HTML
+        # source links are absolute URLs, not bare asset filenames.
+        if app_name == "wps-office" and source == "ginarena":
+            settings.update({
+                "apkFilterRegEx": (
+                    rf"{re.escape(app_name)}-v.*-{re.escape(source)}-v.*\\.apk$"
+            ),
+                "versionExtractionRegEx": (
+                    rf"{re.escape(app_name)}-v([^/]+)-{re.escape(source)}-v([^/]+)\\.apk$"
                 ),
-            }
-        )
+                "matchGroupToUse": "$1v$2",
+                "versionDetection": False,
+                "installerMode": "system",
+            })
+            app_url = RELEASE_URL
+            override_source = "HTML"
+
+        app_entry = {
+            "id": package_id,
+            "url": app_url,
+            "author": "ZiTLi",
+            "name": f"{title} ({source_label})",
+            # Obtainium's import schema expects additionalSettings as
+            # a JSON-encoded string, not a nested JSON object.
+            "additionalSettings": json.dumps(
+                settings, ensure_ascii=False, separators=(",", ":")
+            ),
+        }
+        if override_source:
+            app_entry["overrideSource"] = override_source
+        apps.append(app_entry)
 
     if not apps:
         raise ValueError("patch-config.json contains no active applications")
