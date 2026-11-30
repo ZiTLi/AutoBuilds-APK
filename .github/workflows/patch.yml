@@ -96,7 +96,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
+          FORCE_FULL_REBUILD: ${{ inputs.release_notes_pilot && 'false' || inputs.force_full_rebuild || 'false' }}
           PILOT_APP_SOURCE: ${{ inputs.release_notes_pilot && 'youtube|rvx' || '' }}
         run: |
           python scripts/check_app_updates.py
