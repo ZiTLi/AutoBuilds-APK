@@ -67,7 +67,7 @@ def _timestamp_precision(value: str | None) -> str:
     raw = str(value).strip()
     if len(raw) == 10:
         return "day"
-    if re.search(r":\d{2}$", raw):
+    if re.search(r":\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$", raw):
         return "second"
     if re.search(r":\d{2}", raw):
         return "minute"
@@ -327,6 +327,7 @@ def _download_links(links: list[str]) -> Path | None:
     if result is None:
         return None
     result.replace(first)
+    _downloaded_at_by_path[str(first)] = local_now()
     logging.info(f"Combined {len(parts)} variants into {first.name}")
     return first
 
@@ -485,7 +486,7 @@ def download_platform(
                         logging.debug("Could not read APK release date for %s: %s", app_name, metadata_error)
                 _last_apk_metadata = {
                     "published_at": published_at,
-                    "downloaded_at": local_now(),
+                    "downloaded_at": _downloaded_at_by_path.get(str(filepath)) or local_now(),
                     "source": platform,
                     "precision": _timestamp_precision(raw_published_at),
                 }
