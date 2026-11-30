@@ -13,6 +13,10 @@
       "source": "rvx"
     },
     {
+      "app_name": "reddit",
+      "source": "morphe"
+    },
+    {
       "app_name": "youtube-music",
       "source": "rvx"
     },
