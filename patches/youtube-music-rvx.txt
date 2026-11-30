@@ -64,9 +64,9 @@
 + Settings for YouTube Music
 - Spoof Wi-Fi connection
 - Disable edge-to-edge display
-- Change installer package name
++ Change installer package name
 - Override certificate pinning
-- Spoof signature
++ Spoof signature
 - Change version code
 - Patches update notice
 - Network proxy
