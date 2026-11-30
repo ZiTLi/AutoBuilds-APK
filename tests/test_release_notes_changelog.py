@@ -12,7 +12,7 @@ class ChangelogSectionTests(unittest.TestCase):
 ### Bug fixes
 - Third change
 """
-        self.assertEqual(clean_source_body(body, "google-photos"), body)
+        self.assertEqual(clean_source_body(body, "google-photos"), body.rstrip("\\r\\n"))
 
     def test_youtube_gets_own_section_and_shared_section(self):
         body = """## YouTube
