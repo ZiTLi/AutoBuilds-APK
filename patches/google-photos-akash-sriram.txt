@@ -1,4 +1,4 @@
-+ Spoof features
-+ Enable DCIM folders backup control
-+ GmsCore support
++ AMOLED dark theme
 + Custom branding
++ Morphe Core
++ GmsCore support
