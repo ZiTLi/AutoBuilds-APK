@@ -242,7 +242,7 @@ def main():
 """
     a.out.write_text(note.rstrip() + "\n", encoding="utf-8")
 
-    patch_version_match = re.search(r"\\bv(.+)$", a.title)
+    patch_version_match = re.search(r"\bv(.+)$", a.title)
     patch_version = patch_version_match.group(1).strip() if patch_version_match else ""
     entry = {
         "title": a.title, "app": a.app, "source": a.source,
