@@ -118,6 +118,11 @@ def generate() -> list[dict[str, str]]:
         # them so either an app update or a patch update changes the version.
         if app == "wps-office" and source == "ginarena":
             settings.update({
+                # HTML source provides absolute asset URLs, so do not anchor
+                # this filter to the beginning of the URL.
+                "apkFilterRegEx": (
+                    rf"{re.escape(app)}-v.*-{re.escape(source)}-v.*\\.apk$"
+                ),
                 "versionExtractionRegEx": (
                     rf"{re.escape(app)}-v([^/]+)-{re.escape(source)}-v([^/]+)\.apk$"
                 ),
