@@ -158,7 +158,7 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
         "",
     ]
     lines.extend(
-        f"- {name} [{build_times[name]}]" if name in build_times else f"- {name} [дата недоступна]
+        f"- {name} [{build_times[name]}]" if name in build_times else f"- {name} [дата недоступна]"
         for name in sorted(apk_names)
     )
     lines.extend([
