@@ -116,7 +116,7 @@ def main():
         # discover GitHub's dynamically rendered release assets.
         if app_name == "wps-office" and source == "ginarena":
             settings.update({
-                "apkFilterRegEx": r"^wps-office-v.*-ginarena-v.*\\.apk$",
+                "apkFilterRegEx": r"^wps-office-v.*-ginarena-v.*\.apk$",
                 # The repository reuses the fixed tag "latest". Use the latest
                 # asset timestamp as a changing version signal on release refresh.
                 "useLatestAssetDateAsReleaseDate": True,
