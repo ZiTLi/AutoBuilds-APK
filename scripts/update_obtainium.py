@@ -64,13 +64,10 @@ def main():
             raise ValueError(f"Duplicate patch-config entry: {app_name}/{source}")
         seen.add(key)
 
-        title = APP_TITLES.get(app_name)
-        source_label = SOURCE_LABELS.get(source)
-        if title is None or source_label is None:
-            raise ValueError(
-                f"Missing Obtainium display metadata for {app_name}/{source}. "
-                "Add its title to APP_TITLES and source label to SOURCE_LABELS."
-            )
+        # Friendly labels are optional. New apps and patch sources are
+        # included automatically without adding Package ID metadata here.
+        title = APP_TITLES.get(app_name) or app_name.replace("-", " ").title()
+        source_label = SOURCE_LABELS.get(source) or source.replace("-", " ").title()
 
         matching = [
             entry for entry in manifest_entries
