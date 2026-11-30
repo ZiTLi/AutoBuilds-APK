@@ -4,7 +4,7 @@
     "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest",
     "author": "ZiTLi",
     "name": "WPS Office (GinaArena)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"versionExtractionRegEx\":\"wps\\\\-office-v([^/]+)-ginarena-v([^/]+)\\\\.apk$\",\"matchGroupToUse\":\"$1+$2\",\"versionDetection\":false,\"installerMode\":\"system\"}",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"versionExtractionRegEx\":\"wps\\\\-office-v([^/]+)-ginarena-v([^/]+)\\\\.apk$\",\"matchGroupToUse\":\"$1v$2\",\"versionDetection\":false,\"installerMode\":\"system\"}",
     "overrideSource": "HTML"
   },
   {
