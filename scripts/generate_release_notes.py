@@ -43,7 +43,15 @@ def source_changelogs(source):
         return []
     config = json.loads(path.read_text(encoding="utf-8"))
     found = []
-    for item in config:
+    # Prefer explicitly configured changelog repositories. If a source has no
+    # role metadata yet, retain the legacy ReVanced patches behavior.
+    has_explicit_roles = any(item.get("role") for item in config)
+    patch_items = [item for item in config if item.get("role") == "patch_changelog"]
+    if not has_explicit_roles:
+        patch_items = [item for item in config
+                       if item.get("user") == "lavinhoque33"
+                       and item.get("repo") == "revanced-patches"]
+    for item in patch_items:
         user, repo = item.get("user"), item.get("repo")
         if not user or not repo:
             continue
@@ -112,28 +120,83 @@ def official_app_changelog(app):
         return "Не удалось получить официальный changelog.", url
 
 
+APP_ALIASES = {
+    "youtube": ("youtube", "yt"),
+    "youtube-music": ("youtube music", "yt music", "ytmusic"),
+    "google-photos": ("google photos", "google photo", "photos"),
+    "wps-office": ("wps office", "wps"),
+    "tiktok": ("tiktok", "tik tok"),
+}
+COMMON_SECTION_NAMES = {
+    "both apps", "all apps", "shared", "shared changes", "common",
+    "common changes", "all applications", "общие изменения", "для всех приложений",
+}
+
+
+def _normal_heading(value):
+    value = re.sub(r"[*_`~]", "", value).strip().lower()
+    return re.sub(r"[^a-zа-яё0-9]+", " ", value).strip()
+
+
+def _heading_kind(title, app):
+    normalized = _normal_heading(title)
+    aliases = APP_ALIASES.get(app, (app.replace("-", " "),))
+    # Exact heading match avoids accidentally treating "YouTube Music" as
+    # the YouTube section.
+    if normalized in {_normal_heading(x) for x in aliases}:
+        return "app"
+    if normalized in {_normal_heading(x) for x in COMMON_SECTION_NAMES}:
+        return "common"
+    return ""
+
+
 def clean_source_body(body, app):
+    """Select an app-specific section when present; otherwise preserve the full body.
+
+    If the changelog is explicitly split by app but has no section for this app,
+    do not leak another app's notes into this release.
+    """
     if not body:
         return ""
-    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S).strip()
     lines = body.splitlines()
-    result = []
-    skip_foreign = False
-    for line in lines:
-        heading = re.match(r"^\s{0,3}#{1,6}\s+(.+?)\s*$", line)
-        if heading:
-            title = heading.group(1).lower()
-            skip_foreign = app == "youtube" and ("youtube music" in title or "yt music" in title)
-        if skip_foreign:
+    headings = []
+    for index, line in enumerate(lines):
+        match = re.match(r"^(\\s{0,3})(#{1,6})\\s+(.+?)\\s*#*\\s*$", line)
+        if match:
+            headings.append((index, len(match.group(2)), match.group(3).strip()))
+
+    app_sections = [(i, level, title) for i, level, title in headings
+                    if _heading_kind(title, app) == "app"]
+    common_sections = [(i, level, title) for i, level, title in headings
+                       if _heading_kind(title, app) == "common"]
+
+    # No app-oriented structure: this is a regular changelog. Keep it intact.
+    if not app_sections:
+        return body
+
+    selected = []
+    for section in app_sections + common_sections:
+        start, level, _ = section
+        stop = len(lines)
+        for next_index, next_level, _ in headings:
+            if next_index > start and next_level <= level:
+                stop = next_index
+                break
+        selected.append((start, stop))
+
+    selected.sort()
+    output = []
+    last_end = -1
+    for start, stop in selected:
+        if start < last_end:
             continue
-        if re.match(r"^\s*[-*]\s+.*(?:youtube music|yt music)", line, re.I) and app == "youtube":
-            continue
-        if re.match(r"^\s*(?:add or refresh|existing stable and dev|Источник:)", line, re.I):
-            continue
-        result.append(line.rstrip())
-    body = "\n".join(result).strip()
-    body = re.sub(r"\n{3,}", "\n\n", body)
-    return body
+        output.extend(lines[start:stop])
+        last_end = stop
+
+    result = "\\n".join(output).strip()
+    result = re.sub(r"\\n{3,}", "\\n\\n", result)
+    return result or "Для этого приложения отдельный раздел в Release не найден."
 
 
 def main():
@@ -156,7 +219,7 @@ def main():
               "google-photos": "Google Photos", "wps-office": "WPS Office", "tiktok": "TikTok"}
     app_label = labels.get(a.app, a.app.replace("-", " ").title())
     all_sources = source_changelogs(a.source)
-    patch_sources = [x for x in all_sources if x.get("repository") == "lavinhoque33/revanced-patches"]
+    patch_sources = all_sources
     app_change, app_url = official_app_changelog(a.app)
 
     build_times = sorted({r.get("built_at", "") for r in records if r.get("built_at")})
