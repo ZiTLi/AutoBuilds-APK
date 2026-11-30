@@ -1,0 +1,35 @@
+{
+  "_comment": "Expected Package IDs of the final patched APKs (not original APK IDs). Keep this file independent from generated manifests and Obtainium output.",
+  "expected_package_ids": [
+    {
+      "app_name": "wps-office",
+      "source": "ginarena",
+      "package_id": "cn.wps.moffice_eng"
+    },
+    {
+      "app_name": "google-photos",
+      "source": "akash-sriram",
+      "package_id": "com.google.android.apps.photos"
+    },
+    {
+      "app_name": "youtube",
+      "source": "rvx",
+      "package_id": "com.google.android.youtube"
+    },
+    {
+      "app_name": "reddit",
+      "source": "morphe",
+      "package_id": "com.reddit.frontpage"
+    },
+    {
+      "app_name": "youtube-music",
+      "source": "rvx",
+      "package_id": "com.google.android.apps.youtube.music"
+    },
+    {
+      "app_name": "tiktok",
+      "source": "icysymmetra",
+      "package_id": "com.zhiliaoapp.musically"
+    }
+  ]
+}
