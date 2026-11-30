@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -474,15 +475,14 @@ def download_platform(
                     continue
                 global _last_apk_metadata
                 published_at = None
+                raw_published_at = None
                 get_published = getattr(platform_module, "get_version_published_at", None)
                 if callable(get_published):
                     try:
-                        published_at = _to_kyiv_time(get_published(version, app_name, config))
+                        raw_published_at = get_published(version, app_name, config)
+                        published_at = _to_kyiv_time(raw_published_at)
                     except Exception as metadata_error:
                         logging.debug("Could not read APK release date for %s: %s", app_name, metadata_error)
-                raw_published_at = get_published(version, app_name, config) if callable(get_published) else None
-                if raw_published_at and not published_at:
-                    published_at = _to_kyiv_time(raw_published_at)
                 _last_apk_metadata = {
                     "published_at": published_at,
                     "downloaded_at": local_now(),
