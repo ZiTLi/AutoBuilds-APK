@@ -1,11 +1,10 @@
 [
   {
     "id": "cn.wps.moffice_eng",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest",
+    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "WPS Office (GinaArena)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"versionExtractionRegEx\":\"wps\\\\-office-v([^/]+)-ginarena-v([^/]+)\\\\.apk$\",\"matchGroupToUse\":\"$1v$2\",\"versionDetection\":false}",
-    "overrideSource": "HTML"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^wps-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"versionDetection\":false,\"useLatestAssetDateAsReleaseDate\":true,\"releaseDateAsVersion\":true}"
   },
   {
     "id": "com.google.android.apps.photos",
