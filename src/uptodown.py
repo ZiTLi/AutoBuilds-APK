@@ -29,6 +29,12 @@ def _version_date_from_entry(entry: dict) -> str | None:
     for key in ("published_at", "released_at", "release_date", "date", "timestamp", "created_at"):
         value = entry.get(key)
         if value:
+            if isinstance(value, (int, float)) or str(value).isdigit():
+                from datetime import datetime, timezone
+                stamp = float(value)
+                if stamp > 10_000_000_000:
+                    stamp /= 1000
+                return datetime.fromtimestamp(stamp, timezone.utc).isoformat()
             return str(value)
     return None
 HEADERS = {
