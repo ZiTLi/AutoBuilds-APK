@@ -475,16 +475,12 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 f"Could not detect patch version from: {patches}"
             )
 
-        if source == "rvx":
-            # Keep RVX APKs distinct by architecture and put the app version
-            # last so record_build.py can parse it reliably.
-            signed_apk = Path(
-                f"{app_name}-{arch}-rvx-patches-{patch_version}-v{version}.apk"
-            )
-        else:
-            signed_apk = Path(
-                f"{app_name}-v{version}-{source}-v{patch_version}.apk"
-            )
+        # Use one filename convention for every patch source. Keep the app
+        # version first (before the source and patch version), matching the
+        # established Anddea-style naming convention.
+        signed_apk = Path(
+            f"{app_name}-v{version}-{source}-v{patch_version}.apk"
+        )
 
         apksigner = utils.find_apksigner()
         if not apksigner:
