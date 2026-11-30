@@ -1,5 +1,3 @@
-<div align="right">🇷🇺 **Русский** · [🇬🇧 English](README-ENG.md)</div>
-
 <div align="center">
 
 # 🔧 Автоматическая сборка Android-приложений
