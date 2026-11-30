@@ -45,23 +45,30 @@ def main():
               "patch_version":patchver,"release_tag":tag,"release_title":title,"entries":entries}
     manifest_path=a.apks_dir/f"manifest-{a.app}-{a.source}.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    history_path=a.apks_dir/f"release-history-{a.app}-{a.source}.json"
-    notes_path=a.apks_dir/f"release-notes-{a.app}-{a.source}.md"
+    extra_assets=[]
     exists=subprocess.run(["gh","release","view",tag,"--repo",repo],capture_output=True,text=True,env={**os.environ,"GH_TOKEN":os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN","")}).returncode==0
-    if exists:
-        assets=json.loads(gh(["release","view",tag,"--repo",repo,"--json","assets"])).get("assets",[])
-        if any(x.get("name")==history_path.name for x in assets):
-            gh(["release","download",tag,"--repo",repo,"--pattern",history_path.name,"--dir",str(a.apks_dir),"--clobber"])
-    subprocess.run([
-        sys.executable,"scripts/generate_release_notes.py","--app",a.app,"--source",a.source,
-        "--title",title,"--records",str(a.records_dir),"--out",str(notes_path),"--history",str(history_path)
-    ],check=True)
-    if exists: gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
-    else: gh(["release","create",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
-    gh(["release","upload",tag,"--repo",repo,"--clobber",*[str(p) for p,_ in records],str(manifest_path),str(notes_path),str(history_path)])
+    if a.app=="youtube" and a.source=="rvx":
+        history_path=a.apks_dir/f"release-history-{a.app}-{a.source}.json"
+        notes_path=a.apks_dir/f"release-notes-{a.app}-{a.source}.md"
+        if exists:
+            assets=json.loads(gh(["release","view",tag,"--repo",repo,"--json","assets"])).get("assets",[])
+            if any(x.get("name")==history_path.name for x in assets):
+                gh(["release","download",tag,"--repo",repo,"--pattern",history_path.name,"--dir",str(a.apks_dir),"--clobber"])
+        subprocess.run([
+            sys.executable,"scripts/generate_release_notes.py","--app",a.app,"--source",a.source,
+            "--title",title,"--records",str(a.records_dir),"--out",str(notes_path),"--history",str(history_path)
+        ],check=True)
+        if exists: gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+        else: gh(["release","create",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+        extra_assets=[str(notes_path),str(history_path)]
+    else:
+        note=f"Автоматическая сборка {title}.\\n\\nПриложение: {a.app}\\nИсточник патчей: {a.source}\\nАрхитектур APK: {', '.join(sorted(r.get('arch','') for _,r in records))}"
+        if exists: gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",note])
+        else: gh(["release","create",tag,"--repo",repo,"--title",title,"--notes",note])
+    gh(["release","upload",tag,"--repo",repo,"--clobber",*[str(p) for p,_ in records],str(manifest_path),*extra_assets])
     data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","name,tagName,assets"]))
     names={x["name"] for x in data.get("assets",[])}
-    expected={p.name for p,_ in records}|{manifest_path.name,notes_path.name,history_path.name}
+    expected={p.name for p,_ in records}|{manifest_path.name}|{Path(x).name for x in extra_assets}
     if data.get("name")!=title or data.get("tagName")!=tag or not expected.issubset(names):
         raise RuntimeError(f"Release verification failed; expected={sorted(expected)}, got={sorted(names)}")
     print(f"Verified {title}: {tag}, {len(records)} APK(s)")
