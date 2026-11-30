@@ -4,27 +4,27 @@
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "WPS Office (GinaArena)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^wps-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"versionDetection\":false,\"useLatestAssetDateAsReleaseDate\":true,\"releaseDateAsVersion\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
   },
   {
-    "id": "com.google.android.apps.photos",
+    "id": "app.morphe.android.apps.photos",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "Google Photos (Akash-Sriram)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^google\\\\-photos-v.*-akash\\\\-sriram-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^google\\\\-photos-v.*-akash\\\\-sriram-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
   },
   {
-    "id": "com.google.android.youtube",
+    "id": "anddea.youtube",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "YouTube (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
   },
   {
-    "id": "com.google.android.apps.youtube.music",
+    "id": "anddea.youtube.music",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "YouTube Music (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
   }
 ]

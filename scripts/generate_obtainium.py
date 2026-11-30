@@ -21,7 +21,6 @@ PATCH_CONFIG = ROOT / "patch-config.json"
 APPS_DIR = ROOT / "apps"
 OUTPUT = ROOT / "obtainium-apps.json"
 REPO_URL = "https://github.com/ZiTLi/AutoBuilds-APK"
-RELEASE_URL = "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest"
 AUTHOR = "ZiTLi"
 
 APP_LABELS = {
@@ -105,29 +104,13 @@ def generate() -> list[dict[str, str]]:
         app_label = display_label(app, APP_LABELS)
         source_label = display_label(source, SOURCE_LABELS)
 
-        entry = {
+        entries.append({
             "id": package_id,
             "url": REPO_URL,
             "author": AUTHOR,
             "name": f"{app_label} ({source_label})",
-            "additionalSettings": "",
-        }
-
-        # WPS uses the native GitHub Releases source. The repository's
-        # release tag is fixed ("latest"), so use the latest asset date as a
-        # changing version signal whenever the release assets are refreshed.
-        if app == "wps-office" and source == "ginarena":
-            settings.update({
-                "apkFilterRegEx": r"^wps-office-v.*-ginarena-v.*\.apk$",
-                "useLatestAssetDateAsReleaseDate": True,
-                "releaseDateAsVersion": True,
-                "versionDetection": False,
-                "installerMode": "system",
-            })
-        entry["additionalSettings"] = json.dumps(
-            settings, ensure_ascii=False, separators=(",", ":")
-        )
-        entries.append(entry)
+            "additionalSettings": json.dumps(settings, ensure_ascii=False, separators=(",", ":")),
+        })
 
     if not entries:
         raise ValueError("No active app/source entries found; refusing to overwrite Obtainium list")

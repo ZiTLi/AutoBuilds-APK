@@ -9,7 +9,6 @@ on:
       - "arch-config.json"
       - "apps/**/*.json"
       - "scripts/generate_obtainium.py"
-      - "scripts/update_obtainium.py"
       - ".github/workflows/sync-obtainium.yml"
   workflow_dispatch:
 

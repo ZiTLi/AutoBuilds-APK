@@ -103,38 +103,25 @@ def main():
             + re.escape(app_name)
             + "-v.*-"
             + re.escape(source)
-            + "-v.*\.apk$"
+            + "-v.*\\.apk$"
         )
         settings = {
             "apkFilterRegEx": apk_regex,
             "autoApkFilterByArch": True,
         }
-        app_url = REPO_URL
-
-        # Use Obtainium's native GitHub Releases source. The /releases/tag/latest
-        # page is not a repository source and HTML override cannot reliably
-        # discover GitHub's dynamically rendered release assets.
-        if app_name == "wps-office" and source == "ginarena":
-            settings.update({
-                "apkFilterRegEx": r"^wps-office-v.*-ginarena-v.*\.apk$",
-                # The repository reuses the fixed tag "latest". Use the latest
-                # asset timestamp as a changing version signal on release refresh.
-                "useLatestAssetDateAsReleaseDate": True,
-                "releaseDateAsVersion": True,
-                "versionDetection": False,
-                "installerMode": "system",
-            })
-
-        app_entry = {
-            "id": package_id,
-            "url": app_url,
-            "author": "ZiTLi",
-            "name": f"{title} ({source_label})",
-            "additionalSettings": json.dumps(
-                settings, ensure_ascii=False, separators=(",", ":")
-            ),
-        }
-
+        apps.append(
+            {
+                "id": package_id,
+                "url": REPO_URL,
+                "author": "ZiTLi",
+                "name": f"{title} ({source_label})",
+                # Obtainium's import schema expects additionalSettings as
+                # a JSON-encoded string, not a nested JSON object.
+                "additionalSettings": json.dumps(
+                    settings, ensure_ascii=False, separators=(",", ":")
+                ),
+            }
+        )
 
     if not apps:
         raise ValueError("patch-config.json contains no active applications")
