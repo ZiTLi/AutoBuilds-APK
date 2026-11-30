@@ -63,30 +63,30 @@ def main():
     manifest_path=a.apks_dir/f"manifest-{a.app}-{a.source}.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     exists=subprocess.run(["gh","release","view",tag,"--repo",repo],capture_output=True,text=True,env={**os.environ,"GH_TOKEN":os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN","")}).returncode==0
-    notes_path=a.apks_dir/f"release-notes-{a.app}-{a.source}.md"
     def generate(published_at=""):
         cmd=[sys.executable,"scripts/generate_release_notes.py","--app",a.app,"--source",a.source,
-             "--title",title,"--records",str(a.records_dir),"--out",str(notes_path)]
+             "--title",title,"--records",str(a.records_dir)]
         if published_at:
             cmd.extend(["--published-at",published_at])
-        subprocess.run(cmd,check=True)
+        result=subprocess.run(cmd,check=True,text=True,capture_output=True)
+        return result.stdout
 
-    generate()
+    notes=generate()
     if exists:
-        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",notes])
     else:
-        gh(["release","create",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+        gh(["release","create",tag,"--repo",repo,"--title",title,"--notes",notes])
 
     # GitHub is the source of truth for the actual publication timestamp.
     release_data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","publishedAt"]))
     published_at=release_data.get("publishedAt") or ""
     if published_at:
-        generate(published_at)
-        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+        notes=generate(published_at)
+        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",notes])
     # Remove legacy sidecar assets from this release if it is being republished.
     if exists:
         assets=json.loads(gh(["release","view",tag,"--repo",repo,"--json","assets"])).get("assets",[])
-        obsolete={f"release-history-{a.app}-{a.source}.json", notes_path.name}
+        obsolete={f"release-history-{a.app}-{a.source}.json", f"release-notes-{a.app}-{a.source}.md"}
         for asset in assets:
             if asset.get("name") in obsolete:
                 gh(["release","delete-asset",tag,"--repo",repo,asset["name"]])
