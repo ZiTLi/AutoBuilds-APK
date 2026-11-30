@@ -118,7 +118,7 @@ def generate() -> list[dict[str, str]]:
         # changing version signal whenever the release assets are refreshed.
         if app == "wps-office" and source == "ginarena":
             settings.update({
-                "apkFilterRegEx": r"^wps-office-v.*-ginarena-v.*\\.apk$",
+                "apkFilterRegEx": r"^wps-office-v.*-ginarena-v.*\.apk$",
                 "useLatestAssetDateAsReleaseDate": True,
                 "releaseDateAsVersion": True,
                 "versionDetection": False,
