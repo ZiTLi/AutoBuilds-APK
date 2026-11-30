@@ -170,10 +170,20 @@ def clean_source_body(body, app):
                     if _heading_kind(title, app) == "app"]
     common_sections = [(i, level, title) for i, level, title in headings
                        if _heading_kind(title, app) == "common"]
+    known_app_headings = {
+        _normal_heading(alias)
+        for aliases in APP_ALIASES.values()
+        for alias in aliases
+    }
+    has_app_split = any(_normal_heading(title) in known_app_headings
+                        for _, _, title in headings)
 
     # No app-oriented structure: this is a regular changelog. Keep it intact.
-    if not app_sections:
+    if not has_app_split:
         return body
+    # The source explicitly splits notes by app, but this app has no section.
+    if not app_sections:
+        return "Для этого приложения отдельный раздел в Release не найден."
 
     selected = []
     for section in app_sections + common_sections:
