@@ -1,15 +1,18 @@
 [
   {
-    "name": "rvx"
+    "name": "rvx",
+    "role": "metadata"
   },
   {
     "user": "MorpheApp",
     "repo": "morphe-desktop",
-    "tag": "latest"
+    "tag": "latest",
+    "role": "tool"
   },
   {
     "user": "lavinhoque33",
     "repo": "revanced-patches",
-    "tag": ""
+    "tag": "",
+    "role": "patch_changelog"
   }
 ]
