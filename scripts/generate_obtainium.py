@@ -121,7 +121,7 @@ def generate() -> list[dict[str, str]]:
                 # HTML source provides absolute asset URLs, so do not anchor
                 # this filter to the beginning of the URL.
                 "apkFilterRegEx": (
-                    rf"{re.escape(app)}-v.*-{re.escape(source)}-v.*\\.apk$"
+                    rf"{re.escape(app)}-v.*-{re.escape(source)}-v.*\.apk$"
                 ),
                 "versionExtractionRegEx": (
                     rf"{re.escape(app)}-v([^/]+)-{re.escape(source)}-v([^/]+)\.apk$"
