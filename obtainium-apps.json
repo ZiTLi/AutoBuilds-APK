@@ -3,42 +3,42 @@
     "id": "cn.wps.moffice_eng",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "WPS Office (GinaArena)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "name": "WPS Office (ginarena)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^WPS\\\\ Office .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   },
   {
-    "id": "com.google.android.apps.photos",
+    "id": "app.morphe.android.apps.photos",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "Google Photos (Akash-Sriram)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^google\\\\-photos-v.*-akash\\\\-sriram-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "name": "Google Photos (akash-sriram)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^google\\\\-photos-v.*-akash\\\\-sriram-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Google\\\\ Photos .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   },
   {
-    "id": "com.google.android.youtube",
+    "id": "anddea.youtube",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "YouTube (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "name": "YouTube (rvx)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^YouTube .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   },
   {
     "id": "com.reddit.frontpage",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "Reddit (Morphe)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^reddit-v.*-morphe-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "name": "Reddit (morphe)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^reddit-v.*-morphe-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Reddit .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   },
   {
-    "id": "com.google.android.apps.youtube.music",
+    "id": "anddea.youtube.music",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "YouTube Music (RVX)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "name": "YouTube Music (rvx)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-rvx-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^YouTube\\\\ Music .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   },
   {
     "id": "com.zhiliaoapp.musically",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "Tiktok (Icysymmetra)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^tiktok-v.*-icysymmetra-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
+    "name": "Tiktok (icysymmetra)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^tiktok-v.*-icysymmetra-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Tiktok .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   }
 ]
