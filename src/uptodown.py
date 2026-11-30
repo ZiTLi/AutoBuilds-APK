@@ -18,6 +18,19 @@ from src import session, flaresolverr, utils, uptodown_api
 
 
 LOCALES = ("en", "de", "fr", "in", "it", "ru", "jp", "kr")
+_last_version_published_at: str | None = None
+
+
+def get_version_published_at(version: str, app_name: str, config: dict) -> str | None:
+    return _last_version_published_at
+
+
+def _version_date_from_entry(entry: dict) -> str | None:
+    for key in ("published_at", "released_at", "release_date", "date", "timestamp", "created_at"):
+        value = entry.get(key)
+        if value:
+            return str(value)
+    return None
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -219,6 +232,8 @@ def _api_download_url(app_code: str, file_id: str | None, app_name: str) -> str 
 
 
 def get_download_link(version: str, app_name: str, config: dict) -> str | None:
+    global _last_version_published_at
+    _last_version_published_at = None
     if not version:
         return None
 
@@ -244,6 +259,7 @@ def get_download_link(version: str, app_name: str, config: dict) -> str | None:
         for entry in entries:
             if not _same_version(entry.get("version", ""), version):
                 continue
+            _last_version_published_at = _version_date_from_entry(entry)
             parts = entry.get("versionURL") or {}
             version_url = "/".join(str(parts.get(key, "")).strip("/") for key in ("url", "extraURL", "versionID"))
             page_response = _get(version_url) if version_url.startswith("http") else None
