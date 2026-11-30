@@ -323,6 +323,20 @@ jobs:
             cp manifest.json ./release-apks/manifest.json
           fi
 
+      - name: Setup Android SDK for Package ID validation
+        if: steps.check-apks.outputs.skip_release == 'false'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Build Tools
+        if: steps.check-apks.outputs.skip_release == 'false'
+        run: sdkmanager "build-tools;35.0.0"
+
+      - name: Verify actual Package IDs before publishing
+        if: steps.check-apks.outputs.skip_release == 'false'
+        run: |
+          python -m py_compile scripts/validate_built_package_ids.py
+          python scripts/validate_built_package_ids.py ./build_records ./release-apks
+
       - name: Validate GitHub Auth
         if: steps.check-apks.outputs.skip_release == 'false'
         env:
