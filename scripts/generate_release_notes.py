@@ -157,13 +157,14 @@ def main():
     app_label = labels.get(a.app, a.app.replace("-", " ").title())
     all_sources = source_changelogs(a.source)
     patch_sources = [x for x in all_sources if x.get("repository") == "lavinhoque33/revanced-patches"]
-    tool_sources = [x for x in all_sources if x.get("repository") != "lavinhoque33/revanced-patches"]
     app_change, app_url = official_app_changelog(a.app)
 
     build_times = sorted({r.get("built_at", "") for r in records if r.get("built_at")})
     arches = sorted({r.get("arch", "не указана") for r in records})
     generated_at = datetime.now(KYIV).isoformat(timespec="seconds")
     published_at = a.published_at or os.environ.get("RELEASE_PUBLISHED_AT", "")
+    apk_metadata = (records[0].get("dates") or {}).get("apk") or {}
+    app_published_at = apk_metadata.get("published_at") or ""
 
     history_sources = []
     patch_sections = []
@@ -181,17 +182,6 @@ def main():
             patch_sections.append(f"**{item['repository']}**\n\n{UNAVAILABLE}")
     patch_change = "\n\n".join(patch_sections) if patch_sections else "Релиз патчей не найден."
 
-    tool_sections = []
-    for item in tool_sources:
-        if item.get("published_at"):
-            source_dates.append(f"- Инструмент ({item['repository']}): {kyiv(item['published_at'])}")
-        body = clean_source_body(item.get("body", ""), a.app)
-        if body:
-            tool_sections.append(f"**{item['repository']} · {item.get('tag', 'релиз')}**\n\n{body}")
-        elif item.get("error"):
-            tool_sections.append(f"**{item['repository']}**\n\nChangelog инструмента недоступен.")
-    tool_change = "\n\n".join(tool_sections)
-
     patch_version_match = re.search(r"\bv(.+)$", a.title)
     patch_version = patch_version_match.group(1).strip() if patch_version_match else "Не указана"
     compiled = ", ".join(kyiv(x) for x in build_times) if build_times else "Не указана"
@@ -204,9 +194,9 @@ def main():
         f"- Версия патчей: {patch_version}",
         f"- Источник: {a.source}",
         f"- Архитектуры: {', '.join(arches)}",
+        f"- Релиз приложения: {kyiv(app_published_at)} (Киев)" if app_published_at else "- Релиз приложения: Не указана",
         f"- Компиляция: {compiled} (Киев)",
-        f"- Первая публикация релиза: {kyiv(published_at)} (Киев)" if published_at else "- Первая публикация релиза: Не указана",
-        f"- Обновление описания: {kyiv(generated_at)} (Киев)",
+        f"- Публикация релиза сборки: {kyiv(published_at)} (Киев)" if published_at else "- Публикация релиза сборки: Не указана",
     ]
     if source_dates:
         build_lines.append("- Даты релизов источников:")
@@ -217,8 +207,6 @@ def main():
     if app_url:
         note += f"\nИсточник: {app_url}"
     note += f"\n\n## Изменения патча\n{patch_change}"
-    if tool_change:
-        note += f"\n\n## Изменения инструмента сборки\n{tool_change}"
     a.out.write_text(note.rstrip() + "\n", encoding="utf-8")
 
     entry = {
@@ -230,10 +218,7 @@ def main():
         "timezone": "Europe/Kyiv", "application_changelog": app_change,
         "application_changelog_url": app_url,
         "patch_changelog_sources": history_sources,
-        "build_tool_changelog_sources": [
-            {k: item.get(k, "") for k in ("repository", "tag", "url", "published_at", "body", "error")}
-            for item in tool_sources
-        ],
+        "application_release_published_at": app_published_at,
     }
     history = []
     if a.history.is_file():
