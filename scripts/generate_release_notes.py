@@ -158,7 +158,12 @@ def clean_source_body(body, app):
     """
     if not body:
         return ""
-    body = re.sub(r"<!--.*?-->", "", body, flags=re.S).strip()
+    # Preserve the source text exactly for ordinary (unsectioned) releases,
+    # including its final newline. Trimming is only appropriate after selecting
+    # app-specific sections below.
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    if not body.strip():
+        return ""
     lines = body.splitlines()
     headings = []
     for index, line in enumerate(lines):
