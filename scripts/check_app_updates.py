@@ -1027,8 +1027,21 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
 
     # Carry over old manifest entries for apps no longer in patch-config
     # (temporarily excluded). Their APKs remain in the release; don't drop them.
+    # For an app/source pair that is still active, however, old architecture
+    # rows no longer present in the current matrix are obsolete and must not
+    # retain stale Package IDs or APK references.
+    active_pairs = {(e["app_name"], e["source"]) for e in full_matrix}
     for mkey, old_entry in old_entries.items():
         if mkey not in new_entries:
+            old_pair = (
+                str(old_entry.get("app_name", "")),
+                str(old_entry.get("source", "")),
+            )
+            if old_pair in active_pairs:
+                logging.info(
+                    f"  drop obsolete architecture manifest entry {mkey}"
+                )
+                continue
             new_entries[mkey] = old_entry
             if old_entry.get('apk'):
                 filtered_carry.append(old_entry['apk'])
