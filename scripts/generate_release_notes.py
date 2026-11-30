@@ -199,7 +199,7 @@ def main():
         f"- Публикация релиза сборки: {kyiv(published_at)} (Киев)" if published_at else "- Публикация релиза сборки: Не указана",
     ]
     if source_dates:
-        build_lines.append("- Даты релизов источников:")
+        build_lines.append("- Релиз патчей:")
         build_lines.extend(f"  {x}" for x in source_dates)
 
     note = "\n".join(build_lines)
