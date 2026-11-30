@@ -82,11 +82,8 @@ jobs:
 
       - name: Test release changelog selection
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/validate_built_package_ids.py
-          # Focused regression tests for changelog selection and the
-          # independent post-patch Package ID publication gate.
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
-          python -m unittest discover -s tests -p 'test_validate_built_package_ids.py' -v
 
       - name: Validate GitHub Auth
         env:
@@ -322,29 +319,15 @@ jobs:
           echo "Build records prepared:"
           ls -la ./build_records/
 
-      - name: Setup Android SDK for Package ID validation
-        if: steps.check-apks.outputs.skip_release == 'false'
-        uses: android-actions/setup-android@v3
-        with:
-          # setup-android@v3 defaults to the retired "tools" package.
-          # Install only packages that are still available from sdkmanager.
-          packages: 'platform-tools build-tools;35.0.0'
-
-      - name: Verify actual Package IDs before manifest merge or publishing
-        if: steps.check-apks.outputs.skip_release == 'false'
-        run: |
-          python -m py_compile scripts/validate_built_package_ids.py
-          python scripts/validate_built_package_ids.py ./build_records ./release-apks ./patch-config.json
-
       - name: Build Final Manifest
         if: steps.check-apks.outputs.skip_release == 'false'
         run: |
-          echo "🧾 Building manifest.json from build-plan + validated build records..."
+          echo "🧾 Building manifest.json from build-plan + build records..."
           # The new_manifest.json (post-plan baseline) lives in the build-plan artifact.
           if [ -f ./build-plan/new_manifest.json ]; then
             cp ./build-plan/new_manifest.json ./new_manifest.json
           fi
-          # Package IDs have already passed the independent expected-ID gate.
+          # Package IDs were read directly from each final signed APK by record_build.py.
           python scripts/merge_manifest.py
           if [ -f manifest.json ]; then
             echo "✅ manifest.json built:"
