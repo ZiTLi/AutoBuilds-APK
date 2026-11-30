@@ -82,10 +82,11 @@ jobs:
 
       - name: Test release changelog selection
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py
-          # This unittest module covers the changelog selector. The other
-          # repository regression scripts use their own lightweight runners.
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/validate_built_package_ids.py
+          # Focused regression tests for changelog selection and the
+          # independent post-patch Package ID publication gate.
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
+          python -m unittest discover -s tests -p 'test_validate_built_package_ids.py' -v
 
       - name: Validate GitHub Auth
         env:
@@ -256,7 +257,7 @@ jobs:
     name: Create Single Release
     needs: [check-updates, build-apps]
     runs-on: ubuntu-latest
-    if: always() && needs.check-updates.outputs.has_updates == 'true'
+    if: always() && needs.check-updates.outputs.has_updates == 'true' && needs.build-apps.result == 'success'
     permissions:
       contents: write
 
@@ -311,25 +312,15 @@ jobs:
           final_count=$(ls -1 ./release-apks/*.apk 2>/dev/null | wc -l || echo "0")
           echo "📊 Total APKs: $final_count"
 
-      - name: Build Final Manifest
+      - name: Prepare Build Records
         if: steps.check-apks.outputs.skip_release == 'false'
         run: |
-          echo "🧾 Building manifest.json from build-plan + build records..."
-          # The new_manifest.json (post-plan baseline) lives in the build-plan artifact
-          if [ -f ./build-plan/new_manifest.json ]; then
-            cp ./build-plan/new_manifest.json ./new_manifest.json
-          fi
-          # Flatten all per-build records into one directory
           mkdir -p build_records
           if [ -d ./all-records ]; then
             find ./all-records -name "*.json" -exec cp {} build_records/ \; 2>/dev/null || true
           fi
-          python scripts/merge_manifest.py
-          if [ -f manifest.json ]; then
-            echo "✅ manifest.json built:"
-            jq '.entries | length' manifest.json || true
-            cp manifest.json ./release-apks/manifest.json
-          fi
+          echo "Build records prepared:"
+          ls -la ./build_records/
 
       - name: Setup Android SDK for Package ID validation
         if: steps.check-apks.outputs.skip_release == 'false'
@@ -337,13 +328,29 @@ jobs:
 
       - name: Install Android Build Tools
         if: steps.check-apks.outputs.skip_release == 'false'
-        run: sdkmanager "build-tools;35.0.0"
+        run: sdkmanager --install "build-tools;35.0.0"
 
-      - name: Verify actual Package IDs before publishing
+      - name: Verify actual Package IDs before manifest merge or publishing
         if: steps.check-apks.outputs.skip_release == 'false'
         run: |
           python -m py_compile scripts/validate_built_package_ids.py
-          python scripts/validate_built_package_ids.py ./build_records ./release-apks
+          python scripts/validate_built_package_ids.py ./build_records ./release-apks ./expected-package-ids.json ./patch-config.json
+
+      - name: Build Final Manifest
+        if: steps.check-apks.outputs.skip_release == 'false'
+        run: |
+          echo "🧾 Building manifest.json from build-plan + validated build records..."
+          # The new_manifest.json (post-plan baseline) lives in the build-plan artifact.
+          if [ -f ./build-plan/new_manifest.json ]; then
+            cp ./build-plan/new_manifest.json ./new_manifest.json
+          fi
+          # Package IDs have already passed the independent expected-ID gate.
+          python scripts/merge_manifest.py
+          if [ -f manifest.json ]; then
+            echo "✅ manifest.json built:"
+            jq '.entries | length' manifest.json || true
+            cp manifest.json ./release-apks/manifest.json
+          fi
 
       - name: Validate GitHub Auth
         if: steps.check-apks.outputs.skip_release == 'false'
