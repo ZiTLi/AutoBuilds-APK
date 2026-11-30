@@ -311,10 +311,7 @@ jobs:
           if [ -d ./all-records ]; then
             find ./all-records -name "*.json" -exec cp {} build_records/ \; 2>/dev/null || true
           fi
-          python scripts/merge_manifest.py || {
-            echo "⚠️ merge_manifest.py failed; continuing without manifest update."
-            rm -f manifest.json
-          }
+          python scripts/merge_manifest.py
           if [ -f manifest.json ]; then
             echo "✅ manifest.json built:"
             jq '.entries | length' manifest.json || true

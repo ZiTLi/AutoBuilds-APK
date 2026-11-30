@@ -81,6 +81,32 @@ def main() -> int:
                 entry["source_sig"] = pending_sig
                 del entry["pending_source_sig"]
             print(f"  merged {key} -> apk={apk!r} built_version={resolved_version!r}")
+    # Validate every currently configured app/source pair before publishing.
+    # This prevents a partial build or missing record from leaving stale or
+    # guessed Package IDs in the release manifest.
+    config = json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
+    for item in config.get("patch_list", []):
+        app = str(item.get("app_name", "")).strip().lower()
+        source = str(item.get("source", "")).strip().lower()
+        matching = [
+            entry for entry in entries.values()
+            if str(entry.get("app_name", "")).strip().lower() == app
+            and str(entry.get("source", "")).strip().lower() == source
+        ]
+        if not matching:
+            raise RuntimeError(f"No manifest records for active app {app}/{source}")
+        package_ids = {str(entry.get("package_id") or "").strip() for entry in matching}
+        if "" in package_ids:
+            raise RuntimeError(
+                f"Missing Package ID for active app {app}/{source}; "
+                "refusing to publish an incomplete manifest."
+            )
+        if len(package_ids) != 1:
+            raise RuntimeError(
+                f"Conflicting Package IDs for {app}/{source}: {sorted(package_ids)}"
+            )
+        print(f"  verified Package ID for {app}/{source}: {next(iter(package_ids))}")
+
     # Clean up leftover pending_source_sig for entries whose build never
     # completed (no build record).  The OLD source_sig stays in place so the
     # next planner run will detect the difference and retry.
