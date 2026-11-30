@@ -59,6 +59,9 @@ def main() -> int:
                 entries[key] = entry
             if apk:
                 entry["apk"] = apk
+            package_id = (rec.get("package_id") or "").strip()
+            if package_id:
+                entry["package_id"] = package_id
             built_at = (rec.get("built_at") or "").strip()
             if built_at:
                 entry["built_at"] = built_at

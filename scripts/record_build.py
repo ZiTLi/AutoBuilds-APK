@@ -13,6 +13,8 @@ import os
 import re
 import sys
 import json
+import subprocess
+import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -99,6 +101,71 @@ def is_app_build_output(apk_name: str, app: str) -> bool:
     )
 
 
+
+def find_aapt() -> str | None:
+    """Find Android's aapt executable from PATH or an installed SDK."""
+    on_path = shutil.which("aapt")
+    if on_path:
+        return on_path
+
+    sdk_roots = [
+        os.environ.get("ANDROID_HOME"),
+        os.environ.get("ANDROID_SDK_ROOT"),
+        "/usr/local/lib/android/sdk",  # GitHub-hosted Ubuntu runner
+    ]
+    for root in sdk_roots:
+        if not root:
+            continue
+        build_tools = Path(root) / "build-tools"
+        if not build_tools.is_dir():
+            continue
+        for version_dir in sorted(build_tools.iterdir(), reverse=True):
+            candidate = version_dir / "aapt"
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
+def extract_package_id(apk_path: str | Path) -> str:
+    """Read the actual applicationId from the final APK's compiled manifest.
+
+    This deliberately does not infer package IDs from app names or patch
+    configuration. A missing parser or an unreadable manifest is a hard error:
+    publishing an incorrect Obtainium ID is worse than stopping the sync.
+    """
+    apk = Path(apk_path)
+    if not apk.is_file():
+        raise RuntimeError(f"APK does not exist: {apk}")
+
+    aapt = find_aapt()
+    if not aapt:
+        raise RuntimeError(
+            "Android aapt was not found. Install Android SDK build-tools; "
+            "cannot safely determine the APK Package ID."
+        )
+
+    result = subprocess.run(
+        [aapt, "dump", "badging", str(apk)],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        timeout=60,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "no diagnostic output").strip()
+        raise RuntimeError(f"aapt could not inspect {apk.name}: {detail}")
+
+    match = re.search(r"(?m)^package:\s+name='([^']+)'", result.stdout)
+    if not match:
+        raise RuntimeError(f"No package name found in AndroidManifest.xml: {apk.name}")
+
+    package_id = match.group(1).strip()
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+", package_id):
+        raise RuntimeError(f"Invalid Android Package ID {package_id!r} in {apk.name}")
+    return package_id
+
+
 def main() -> int:
     app = os.environ.get("APP_NAME", "").strip()
     src = os.environ.get("SOURCE", "").strip()
@@ -117,6 +184,10 @@ def main() -> int:
 
     # Prefer explicit ARCH env, otherwise detect from filename, fallback universal
     arch = arch_env or detect_arch_from_filename(apk_name) or "universal"
+
+    # Read the real Package ID from the final signed APK. This is the source
+    # of truth used later by Obtainium; never infer it from app_name.
+    package_id = extract_package_id(apk_path) if apk_path else ""
 
     # Extract the resolved app version from the filename so the manifest can
     # compare it on the next run and detect when a newer version is available
@@ -141,6 +212,7 @@ def main() -> int:
     record = {
         "key": f"{app}|{src}|{arch}",
         "apk": apk_name,
+        "package_id": package_id,
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "resolved_version": resolved_version,
         "app_name": app,

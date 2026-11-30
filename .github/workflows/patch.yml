@@ -209,6 +209,7 @@ jobs:
         env:
           APP_NAME: ${{ matrix.app_name }}
           SOURCE: ${{ matrix.source }}
+          ARCH: ${{ matrix.arch }}
         run: |
           mkdir -p build_records
           # Record every produced APK so manifest can map (app, source, arch) -> filename.
@@ -216,8 +217,9 @@ jobs:
           # (e.g. hush-unpacker-*.apk) into the same directory.
           for apk in "${APP_NAME}"-*.apk; do
             [ -e "$apk" ] || continue
-            # record_build.py now detects arch from filename automatically
-            APK_PATH="$apk" python scripts/record_build.py || true
+            # Inspect the final APK manifest and record its real Package ID.
+            # A failed inspection must fail this build job, never publish a guess.
+            APK_PATH="$apk" python scripts/record_build.py || exit 1
           done
           echo "Records produced:"
           ls -la build_records/ 2>/dev/null || echo "(no records)"
@@ -376,6 +378,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Download Latest Release Manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download latest --repo "$GITHUB_REPOSITORY" --pattern manifest.json --dir .
+          test -s manifest.json
 
       - name: Generate Obtainium List
         run: python scripts/update_obtainium.py

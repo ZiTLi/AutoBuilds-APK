@@ -882,6 +882,8 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             "version_mode": (old or {}).get("version_mode", ""),
             # Preserved verbatim; refreshed by the merge step after each build.
             "built_version": old_built_ver,
+            # Carry the verified Package ID forward for unchanged APKs.
+            "package_id": (old or {}).get("package_id", ""),
         }
 
         reasons: List[str] = []
@@ -896,6 +898,11 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                 reasons.append("patch-source-updated")
             if not old.get("built_version", ""):
                 reasons.append("legacy-manifest-missing-built-version")
+            # Package IDs must be read from the actual final APK. Legacy
+            # manifests predate this field, so rebuild each affected app once
+            # to bootstrap trustworthy IDs instead of falling back to guesses.
+            if not (old.get("package_id") or "").strip():
+                reasons.append("manifest-missing-package-id")
             # New app version detection for apps pinned to "latest" (no pinned
             # config version). When config_version is empty, the config_version
             # compare above can never fire.
