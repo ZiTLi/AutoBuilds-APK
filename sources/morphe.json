@@ -1,15 +1,16 @@
 [
-    {
-      "name": "morphe"
-    },
-    {
-      "user": "MorpheApp",
-      "repo": "morphe-cli",
-      "tag": "latest"
-   },
-    {
-      "user": "MorpheApp",
-      "repo": "morphe-patches",
-      "tag": "latest"
-    }
+  {
+    "name": "morphe"
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
+    "tag": "latest"
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-patches",
+    "tag": "latest",
+    "role": "patch_changelog"
+  }
 ]
