@@ -100,9 +100,9 @@ def main():
         # <app>-v<app-version>-<source>-v<patch-version>.apk
         apk_regex = (
             "^"
-            + re.escape(app_name).replace("-", r"\-")
+            + re.escape(app_name)
             + "-v.*-"
-            + re.escape(source).replace("-", r"\-")
+            + re.escape(source)
             + "-v.*\\.apk$"
         )
         settings = {
