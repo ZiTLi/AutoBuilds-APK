@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""Generate concise, evidence-based release notes for a dedicated APK release."""
+"""Generate app-specific release notes from configured patch changelog sources."""
 import argparse
-import html
 import json
 import os
 import re
 import subprocess
 from datetime import datetime
-from html.parser import HTMLParser
 from pathlib import Path
-from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 KYIV = ZoneInfo("Europe/Kyiv")
@@ -43,8 +40,6 @@ def source_changelogs(source):
         return []
     config = json.loads(path.read_text(encoding="utf-8"))
     found = []
-    # Prefer explicitly configured changelog repositories. If a source has no
-    # role metadata yet, retain the legacy ReVanced patches behavior.
     has_explicit_roles = any(item.get("role") for item in config)
     patch_items = [item for item in config if item.get("role") == "patch_changelog"]
     if not has_explicit_roles:
@@ -78,59 +73,19 @@ def source_changelogs(source):
     return found
 
 
-class VisibleText(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.parts = []
-
-    def handle_data(self, data):
-        value = " ".join(data.split())
-        if value:
-            self.parts.append(value)
-
-
-def official_app_changelog(app):
-    package_ids = {
-        "youtube": "com.google.android.youtube",
-        "youtube-music": "com.google.android.apps.youtube.music",
-        "google-photos": "com.google.android.apps.photos",
-        "tiktok": "com.zhiliaoapp.musically",
-        "wps-office": "cn.wps.moffice_eng",
-    }
-    package = package_ids.get(app)
-    if not package:
-        return UNAVAILABLE, ""
-    url = f"https://play.google.com/store/apps/details?id={package}&hl=en&gl=US"
-    request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    try:
-        with urlopen(request, timeout=20) as response:
-            page = response.read().decode("utf-8", errors="replace")
-        match = re.search(r'"recentChanges"\s*:\s*("(?:\\.|[^"\\])*")', page)
-        if match:
-            change = json.loads(match.group(1)).strip()
-            if change and not re.search(r"for new features, look for in.product education", change, re.I):
-                return change, url
-        parser = VisibleText()
-        parser.feed(html.unescape(page))
-        visible = " ".join(parser.parts)
-        if "for new features, look for in-product education" in visible.lower():
-            return "Google Play не публикует отдельный список изменений этой версии.", url
-        return UNAVAILABLE, url
-    except Exception:
-        return "Не удалось получить официальный changelog.", url
-
-
 APP_ALIASES = {
     "youtube": ("youtube", "yt"),
     "youtube-music": ("youtube music", "yt music", "ytmusic"),
     "google-photos": ("google photos", "google photo", "photos"),
     "wps-office": ("wps office", "wps"),
     "tiktok": ("tiktok", "tik tok"),
+    "reddit": ("reddit",),
 }
 COMMON_SECTION_NAMES = {
     "both apps", "all apps", "shared", "shared changes", "common",
     "common changes", "all applications", "общие изменения", "для всех приложений",
 }
+NO_APP_SECTION = "Для этого приложения отдельный раздел в Release не найден."
 
 
 def _normal_heading(value):
@@ -141,8 +96,6 @@ def _normal_heading(value):
 def _heading_kind(title, app):
     normalized = _normal_heading(title)
     aliases = APP_ALIASES.get(app, (app.replace("-", " "),))
-    # Exact heading match avoids accidentally treating "YouTube Music" as
-    # the YouTube section.
     if normalized in {_normal_heading(x) for x in aliases}:
         return "app"
     if normalized in {_normal_heading(x) for x in COMMON_SECTION_NAMES}:
@@ -150,31 +103,65 @@ def _heading_kind(title, app):
     return ""
 
 
-def clean_source_body(body, app):
-    """Select an app-specific section when present; otherwise preserve the full body.
+def _entry_belongs_to_app(prefix, app):
+    """Recognize app labels at the start of a changelog bullet, not in prose."""
+    normalized = _normal_heading(prefix)
+    known = {}
+    for app_name, aliases in APP_ALIASES.items():
+        for alias in aliases:
+            known[_normal_heading(alias)] = app_name
 
-    If the changelog is explicitly split by app but has no section for this app,
-    do not leak another app's notes into this release.
-    """
+    # A prefix may name several apps: 'YouTube / YouTube Music - Video effects'.
+    parts = re.split(r"\s+(?:/|&|and)\s+", normalized)
+    mentioned = set()
+    for part in parts:
+        # Patch names follow the app label after a dash.
+        app_label = re.split(r"\s+-\s+", part, maxsplit=1)[0].strip()
+        if app_label in known:
+            mentioned.add(known[app_label])
+    if not mentioned:
+        return None  # Generic/common entry: retain it for every app.
+    return app in mentioned
+
+
+def _filter_app_entries(lines, app):
+    output = []
+    keep_continuation = True
+    changed = False
+    for line in lines:
+        bullet = re.match(r"^\s*(?:[-*+] |\d+[.)] )\*\*([^*]+)\*\*\s*:?", line)
+        if not bullet:
+            # Also support plain-text app prefixes in bullets.
+            bullet = re.match(r"^\s*(?:[-*+] |\d+[.)] )(Reddit|YouTube(?: Music)?|Google Photos|WPS Office|TikTok)\s*:", line, re.I)
+        if bullet:
+            decision = _entry_belongs_to_app(bullet.group(1), app)
+            keep_continuation = decision is not False
+            if decision is False:
+                changed = True
+                continue
+        elif not line.strip() or re.match(r"^\s*#{1,6}\s", line):
+            keep_continuation = True
+        if keep_continuation:
+            output.append(line)
+        else:
+            changed = True
+    return output, changed
+
+
+def clean_source_body(body, app):
+    """Keep the selected app's sections and filter app-labelled changelog entries."""
     if not body:
         return ""
-    # Preserve the source text exactly for ordinary (unsectioned) releases,
-    # including its final newline. Trimming is only appropriate after selecting
-    # app-specific sections below.
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     if not body.strip():
         return ""
     lines = body.splitlines()
     headings = []
     for index, line in enumerate(lines):
-        match = re.match(r"^(\s{0,3})(#{1,6})\s+(.+?)\s*#*\s*$", line)
+        match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line)
         if match:
-            headings.append((index, len(match.group(2)), match.group(3).strip()))
+            headings.append((index, len(match.group(1)), match.group(2).strip()))
 
-    app_sections = [(i, level, title) for i, level, title in headings
-                    if _heading_kind(title, app) == "app"]
-    common_sections = [(i, level, title) for i, level, title in headings
-                       if _heading_kind(title, app) == "common"]
     known_app_headings = {
         _normal_heading(alias)
         for aliases in APP_ALIASES.values()
@@ -182,36 +169,39 @@ def clean_source_body(body, app):
     }
     has_app_split = any(_normal_heading(title) in known_app_headings
                         for _, _, title in headings)
+    if has_app_split:
+        selected_sections = [
+            (i, level) for i, level, title in headings
+            if _heading_kind(title, app) in {"app", "common"}
+        ]
+        app_sections = [(i, level) for i, level, title in headings
+                        if _heading_kind(title, app) == "app"]
+        if not app_sections:
+            return NO_APP_SECTION
+        selected = []
+        for start, level in selected_sections:
+            stop = len(lines)
+            for next_index, next_level, _ in headings:
+                if next_index > start and next_level <= level:
+                    stop = next_index
+                    break
+            selected.append((start, stop))
+        selected.sort()
+        chosen = []
+        last_end = -1
+        for start, stop in selected:
+            if start < last_end:
+                continue
+            chosen.extend(lines[start:stop])
+            last_end = stop
+        lines = chosen
 
-    # No app-oriented structure: this is a regular changelog. Keep it intact.
-    if not has_app_split:
-        return body
-    # The source explicitly splits notes by app, but this app has no section.
-    if not app_sections:
-        return "Для этого приложения отдельный раздел в Release не найден."
-
-    selected = []
-    for section in app_sections + common_sections:
-        start, level, _ = section
-        stop = len(lines)
-        for next_index, next_level, _ in headings:
-            if next_index > start and next_level <= level:
-                stop = next_index
-                break
-        selected.append((start, stop))
-
-    selected.sort()
-    output = []
-    last_end = -1
-    for start, stop in selected:
-        if start < last_end:
-            continue
-        output.extend(lines[start:stop])
-        last_end = stop
-
-    result = "\n".join(output).strip()
+    filtered, changed = _filter_app_entries(lines, app)
+    result = "\n".join(filtered).strip()
     result = re.sub(r"\n{3,}", "\n\n", result)
-    return result or "Для этого приложения отдельный раздел в Release не найден."
+    if not result:
+        return NO_APP_SECTION if has_app_split or changed else ""
+    return result
 
 
 def main():
@@ -221,7 +211,6 @@ def main():
     ap.add_argument("--title", required=True)
     ap.add_argument("--records", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--history", type=Path, required=True)
     ap.add_argument("--published-at", default="")
     a = ap.parse_args()
 
@@ -231,24 +220,17 @@ def main():
         raise RuntimeError(f"No build records for {a.app}/{a.source}")
 
     labels = {"youtube": "YouTube", "youtube-music": "YouTube Music",
-              "google-photos": "Google Photos", "wps-office": "WPS Office", "tiktok": "TikTok"}
+              "google-photos": "Google Photos", "wps-office": "WPS Office",
+              "tiktok": "TikTok", "reddit": "Reddit"}
     app_label = labels.get(a.app, a.app.replace("-", " ").title())
-    all_sources = source_changelogs(a.source)
-    patch_sources = all_sources
-    app_change, app_url = official_app_changelog(a.app)
-
+    patch_sources = source_changelogs(a.source)
     build_times = sorted({r.get("built_at", "") for r in records if r.get("built_at")})
     arches = sorted({r.get("arch", "не указана") for r in records})
-    generated_at = datetime.now(KYIV).isoformat(timespec="seconds")
     published_at = a.published_at or os.environ.get("RELEASE_PUBLISHED_AT", "")
-    apk_metadata = (records[0].get("dates") or {}).get("apk") or {}
-    app_published_at = apk_metadata.get("published_at") or ""
 
-    history_sources = []
     patch_sections = []
     patch_release_date = ""
     for item in patch_sources:
-        history_sources.append({k: item.get(k, "") for k in ("repository", "tag", "url", "published_at", "body", "error")})
         if item.get("published_at") and not patch_release_date:
             patch_release_date = item["published_at"]
         body = clean_source_body(item.get("body", ""), a.app)
@@ -263,8 +245,6 @@ def main():
     patch_version_match = re.search(r"\bv(.+)$", a.title)
     patch_version = patch_version_match.group(1).strip() if patch_version_match else "Не указана"
     compiled = ", ".join(kyiv(x) for x in build_times) if build_times else "Не указана"
-
-    # All timestamps are grouped in the build block; source sections contain no dates.
     build_lines = [
         "## Сборка",
         f"- Приложение: {app_label}",
@@ -272,47 +252,13 @@ def main():
         f"- Версия патчей: {patch_version}",
         f"- Источник: {a.source}",
         f"- Архитектуры: {', '.join(arches)}",
-        f"- Релиз приложения: {kyiv(app_published_at)} (Киев)" if app_published_at else "- Релиз приложения: Не указана",
         f"- Компиляция: {compiled} (Киев)",
         f"- Публикация релиза сборки: {kyiv(published_at)} (Киев)" if published_at else "- Публикация релиза сборки: Не указана",
         f"- Релиз патчей: {kyiv(patch_release_date)} (Киев)" if patch_release_date else "- Релиз патчей: Не указана",
     ]
-
-    note = "\n".join(build_lines)
-    note += f"\n\n## Изменения приложения\n{app_change}"
-    if app_url:
-        note += f"\nИсточник: {app_url}"
-    note += f"\n\n## Изменения патча\n{patch_change}"
+    note = "\n".join(build_lines) + f"\n\n## Изменения патчей\n{patch_change}"
+    a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(note.rstrip() + "\n", encoding="utf-8")
-
-    entry = {
-        "title": a.title, "app": a.app, "source": a.source,
-        "app_version": records[0].get("resolved_version", ""),
-        "patch_version": patch_version,
-        "architectures": arches, "compiled_at": build_times,
-        "published_at": published_at, "release_notes_updated_at": generated_at,
-        "timezone": "Europe/Kyiv", "application_changelog": app_change,
-        "application_changelog_url": app_url,
-        "patch_changelog_sources": history_sources,
-        "application_release_published_at": app_published_at,
-    }
-    history = []
-    if a.history.is_file():
-        try:
-            old = json.loads(a.history.read_text(encoding="utf-8"))
-            history = old if isinstance(old, list) else old.get("releases", [])
-            if not isinstance(history, list):
-                raise ValueError("releases is not a list")
-        except (ValueError, OSError, AttributeError):
-            raise RuntimeError("Existing release history is unreadable; refusing to overwrite it")
-    identity = (entry["app"], entry["source"], entry["app_version"], entry["patch_version"], tuple(arches))
-    match_index = next((i for i, x in enumerate(history) if
-        (x.get("app"), x.get("source"), x.get("app_version"), x.get("patch_version", ""), tuple(x.get("architectures", []))) == identity), None)
-    if match_index is None:
-        history.append(entry)
-    else:
-        history[match_index] = {**history[match_index], **entry}
-    a.history.write_text(json.dumps({"timezone": "Europe/Kyiv", "releases": history}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
