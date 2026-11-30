@@ -1,15 +1,18 @@
 [
-    {
-      "name": "morphe-google-photos"
-    },
-    {
-      "user": "MorpheApp",
-      "repo": "morphe-cli",
-      "tag": "latest"
-   },
-    {
-      "user": "Akash-Sriram",
-      "repo": "morphe-google-photos",
-      "tag": ""
-    }
+  {
+    "name": "morphe-google-photos",
+    "role": "metadata"
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
+    "tag": "latest",
+    "role": "tool"
+  },
+  {
+    "user": "Akash-Sriram",
+    "repo": "morphe-google-photos",
+    "tag": "",
+    "role": "patch_changelog"
+  }
 ]
