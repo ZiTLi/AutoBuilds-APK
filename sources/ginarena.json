@@ -1,15 +1,16 @@
 [
-    {
-        "name": "morphe-patches"
-    },
-    {
-        "user": "MorpheApp",
-        "repo": "morphe-cli",
-        "tag": "latest"
-    },
-    {
-        "user": "ginDoki19",
-        "repo": "GinArena-patch",
-        "tag": "latest"
-    }
+  {
+    "name": "morphe-patches"
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
+    "tag": "latest"
+  },
+  {
+    "user": "ginDoki19",
+    "repo": "GinArena-patch",
+    "tag": "latest",
+    "role": "patch_changelog"
+  }
 ]
