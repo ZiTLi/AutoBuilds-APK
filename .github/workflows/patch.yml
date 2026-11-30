@@ -334,25 +334,21 @@ jobs:
         run: |
           python scripts/github_publish_release.py --apks-dir ./release-apks --tag latest
 
-      - name: Publish WPS Office independent release
+      - name: Publish independent release for every rebuilt app
         if: steps.check-apks.outputs.skip_release == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          shopt -s nullglob
-          wps_apks=(./release-apks/wps-office-*.apk)
-          if [ "${#wps_apks[@]}" -gt 1 ]; then
-            echo "Expected at most one WPS universal APK, found ${#wps_apks[@]}" >&2
-            exit 1
-          fi
-          if [ "${#wps_apks[@]}" -eq 1 ]; then
-            record=./build_records/wps-office__ginarena__universal.json
-            test -s "$record"
-            python scripts/publish_app_release.py --apk "${wps_apks[0]}" --record "$record"
-          else
-            echo "WPS Office was not rebuilt; its dedicated release is unchanged."
-          fi
+          while IFS= read -r item; do
+            app=$(jq -r '.app_name' <<< "$item")
+            source=$(jq -r '.source' <<< "$item")
+            if compgen -G "./release-apks/${app}-*.apk" > /dev/null && compgen -G "./build_records/${app}__${source}__*.json" > /dev/null; then
+              python scripts/publish_app_release.py --app "$app" --source "$source" --apks-dir ./release-apks --records-dir ./build_records
+            else
+              echo "No rebuilt APK for $app/$source; dedicated release unchanged."
+            fi
+          done < <(jq -c '.patch_list[]' patch-config.json)
 
       - name: Publish Summary
         if: steps.check-apks.outputs.skip_release == 'false'
@@ -396,18 +392,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Download Latest Release Manifests
+      - name: Download Dedicated App Manifests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release download latest --repo "$GITHUB_REPOSITORY" --pattern manifest.json --dir .
-          test -s manifest.json
-          wps_tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.name | startswith("WPS Office "))] | sort_by(.published_at) | last | .tag_name')
-          test -n "$wps_tag" && test "$wps_tag" != "null"
-          mkdir -p wps-release
-          gh release download "$wps_tag" --repo "$GITHUB_REPOSITORY" --pattern manifest.json --dir wps-release
-          mv wps-release/manifest.json manifest-wps.json
+        run: python scripts/download_app_manifests.py
 
       - name: Generate Obtainium List
         run: python scripts/update_obtainium.py
