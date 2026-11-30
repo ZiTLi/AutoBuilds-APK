@@ -1,2 +1,72 @@
--Patches update notice
-+Disable music video in album
++ Add to queue in tap order
++ Android Auto
++ App refresh rate
++ A–B repeat
++ Bitrate default value
++ Bypass image region restrictions
++ Certificate spoof
++ Change share sheet
++ Change start page
++ Disable Cairo splash animation
++ Disable QUIC protocol
++ Disable audio ducking
++ Disable dislike redirection
++ Disable forced auto captions
++ Disable music video in album
++ Enable audio/video switch
++ Enable debug logging
++ Enable exclusive audio playback
++ Enable landscape mode
++ Fade in and fade out
++ Flyout menu components
++ Force original audio
++ Force portrait orientation
++ Glass menus
++ Glass player and navigation bar
++ GmsCore support
++ Hide account components
++ Hide action bar components
++ Hide ads
++ Hide layout components
++ Hide overlay filter
++ Hide player overlay filter
++ Jam queue sharing
++ Media notification controls
++ Navigation bar components
++ Play albums songs
++ Player components
++ Playlist track tap action
++ PoToken provider
++ Remove background playback restrictions
++ Remove viewer discretion dialog
++ Restore old style library shelf
++ Return YouTube Dislike
++ Return YouTube Username
++ Sanitize sharing links
++ Scrobbling
++ Settings menu filter
++ Settings shortcut
++ Skip silence
++ Smart Shuffle
++ SponsorBlock
++ Spoof app version
++ Spoof app version for lyrics
++ Spoof video streams
++ Third-party lyrics
++ Track crossfade
++ Video playback
++ Visual preferences icons for YouTube Music
++ Watch history
++ Translations for YouTube Music
++ Theme
++ Downloads
++ Custom branding for YouTube Music
++ Settings for YouTube Music
+- Spoof Wi-Fi connection
+- Disable edge-to-edge display
+- Change installer package name
+- Override certificate pinning
+- Spoof signature
+- Change version code
+- Patches update notice
+- Network proxy
