@@ -62,7 +62,7 @@ def main():
         else: gh(["release","create",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
         extra_assets=[str(notes_path),str(history_path)]
     else:
-        note=f"Автоматическая сборка {title}.\\n\\nПриложение: {a.app}\\nИсточник патчей: {a.source}\\nАрхитектур APK: {', '.join(sorted(r.get('arch','') for _,r in records))}"
+        note=f"Автоматическая сборка {title}.\n\nПриложение: {a.app}\nИсточник патчей: {a.source}\nАрхитектур APK: {', '.join(sorted(r.get('arch','') for _,r in records))}"
         if exists: gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",note])
         else: gh(["release","create",tag,"--repo",repo,"--title",title,"--notes",note])
     gh(["release","upload",tag,"--repo",repo,"--clobber",*[str(p) for p,_ in records],str(manifest_path),*extra_assets])
