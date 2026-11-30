@@ -14,7 +14,7 @@
     {
       "app_name": "youtube",
       "source": "rvx",
-      "package_id": "com.google.android.youtube"
+      "package_id": "anddea.youtube"
     },
     {
       "app_name": "reddit",
@@ -24,7 +24,7 @@
     {
       "app_name": "youtube-music",
       "source": "rvx",
-      "package_id": "com.google.android.apps.youtube.music"
+      "package_id": "anddea.youtube.music"
     },
     {
       "app_name": "tiktok",
