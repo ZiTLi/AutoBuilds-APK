@@ -50,6 +50,7 @@ RELEASE_TAG = "latest"
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
+PILOT_APP_SOURCE = os.environ.get("PILOT_APP_SOURCE", "").strip().lower()
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -1073,6 +1074,14 @@ def emit_full_rebuild(reason: str) -> None:
 def main() -> int:
     try:
         full = build_full_matrix()
+        if PILOT_APP_SOURCE:
+            pilot_app, separator, pilot_source = PILOT_APP_SOURCE.partition("|")
+            if not separator or not pilot_app or not pilot_source:
+                raise ValueError("PILOT_APP_SOURCE must use app|source format")
+            full = [item for item in full if item["app_name"].lower() == pilot_app and item["source"].lower() == pilot_source]
+            if not full:
+                raise RuntimeError(f"Pilot target {PILOT_APP_SOURCE} is not configured")
+            logging.warning(f"🧪 PILOT MODE: only {pilot_app}/{pilot_source} will be rebuilt")
         logging.info(f"Full matrix: {len(full)} (app, source, arch) entries")
 
         if FORCE_FULL:
