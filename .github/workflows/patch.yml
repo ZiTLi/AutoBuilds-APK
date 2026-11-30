@@ -341,6 +341,57 @@ jobs:
           count=$(ls -1 ./release-apks/*.apk 2>/dev/null | wc -l)
           echo "Published $count APK(s) plus manifest to the release."
 
+
+  sync-obtainium:
+    name: Sync Obtainium Import List
+    needs: [check-updates, build-apps, create-single-release]
+    runs-on: ubuntu-latest
+    # Sync after a successful release, or on a no-update run (the current
+    # latest release already contains all APKs). Never publish a new list
+    # after a failed build.
+    if: >-
+      always() &&
+      needs.check-updates.result == 'success' &&
+      (
+        (
+          needs.check-updates.outputs.has_updates == 'true' &&
+          needs.build-apps.result == 'success' &&
+          needs.create-single-release.result == 'success'
+        ) ||
+        (
+          needs.check-updates.outputs.has_updates != 'true' &&
+          needs.build-apps.result == 'skipped' &&
+          needs.create-single-release.result == 'skipped'
+        )
+      )
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate Obtainium List
+        run: python scripts/update_obtainium.py
+
+      - name: Commit Obtainium List If Changed
+        run: |
+          if git diff --quiet -- obtainium-apps.json; then
+            echo "Obtainium list is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add obtainium-apps.json
+          git commit -m "Update Obtainium app list"
+          git push
+
   cleanup:
     name: Cleanup Workflow Runs
     needs: [build-apps, create-single-release]
