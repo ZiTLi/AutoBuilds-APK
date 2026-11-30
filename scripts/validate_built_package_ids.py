@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PACKAGE_ID_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+")
+PACKAGE_ID_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 
 
 def find_aapt() -> str:
@@ -41,7 +41,7 @@ def read_apk_package_id(apk: Path, aapt: str) -> str:
         raise RuntimeError(
             f"aapt failed for {apk.name}: {(result.stderr or result.stdout).strip()}"
         )
-    match = re.search(r"(?m)^package:\\s+name='([^']+)'", result.stdout)
+    match = re.search(r"(?m)^package:\s+name='([^']+)'", result.stdout)
     if not match:
         raise RuntimeError(f"Package ID missing in APK manifest: {apk.name}")
     package_id = match.group(1).strip()
