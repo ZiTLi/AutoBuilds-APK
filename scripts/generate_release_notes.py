@@ -105,24 +105,23 @@ def _heading_kind(title, app):
 
 def _entry_belongs_to_app(prefix, app):
     """Recognize app labels at the start of a changelog bullet, not in prose."""
-    normalized = _normal_heading(prefix)
     known = {}
     for app_name, aliases in APP_ALIASES.items():
         for alias in aliases:
             known[_normal_heading(alias)] = app_name
 
-    # A prefix may name several apps: 'YouTube / YouTube Music - Video effects'.
-    parts = re.split(r"\s+(?:/|&|and)\s+", normalized)
+    # Keep the dash until after extracting the app name: it separates the
+    # app label from a patch title (e.g. 'Reddit - Copy text').
+    parts = re.split(r"\s+(?:/|&|and)\s+", prefix.strip().rstrip(":"))
     mentioned = set()
     for part in parts:
-        # Patch names follow the app label after a dash.
         app_label = re.split(r"\s+-\s+", part, maxsplit=1)[0].strip()
-        if app_label in known:
-            mentioned.add(known[app_label])
+        normalized_label = _normal_heading(app_label)
+        if normalized_label in known:
+            mentioned.add(known[normalized_label])
     if not mentioned:
         return None  # Generic/common entry: retain it for every app.
     return app in mentioned
-
 
 def _filter_app_entries(lines, app):
     output = []
