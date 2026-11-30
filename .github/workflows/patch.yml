@@ -334,6 +334,11 @@ jobs:
         run: |
           python scripts/github_publish_release.py --apks-dir ./release-apks --tag latest
 
+      - name: Validate release notes scripts
+        if: steps.check-apks.outputs.skip_release == 'false'
+        run: |
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py
+
       - name: Publish independent release for every rebuilt app
         if: steps.check-apks.outputs.skip_release == 'false'
         env:
