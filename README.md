@@ -36,12 +36,6 @@
 
 Откройте [**список приложений для Obtainium**](https://zitli.github.io/AutoBuilds-APK/obtainium/). Напротив каждой сборки есть отдельная кнопка **«Импорт»**, которая открывает её через Obtainium Redirect. Можно добавить только нужные варианты, не импортируя весь список сразу.
 
-[**Запасной вариант: скачать JSON-файл**](https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json) и импортировать его через **Obtainium → Import/Export → Import from file**.
-
-В конфигурацию входят YouTube и YouTube Music от Anddea и RVX, WPS Office и Google Photos. Для каждой записи настроен отдельный фильтр APK по названию приложения и источнику патчей. Импорт добавляет источники в Obtainium, но не устанавливает APK автоматически.
-
-YouTube Anddea/RVX и YouTube Music Anddea/RVX используют одинаковые package ID внутри каждой пары. Поэтому одновременно установить две сборки одного приложения нельзя — при переходе между источниками потребуется заменить установленную версию.
-
 ### Поддерживаемые приложения
 
 Актуальный список приложений и источников патчей находится в [`patch-config.json`](patch-config.json). Поддерживаемые архитектуры настраиваются в [`arch-config.json`](arch-config.json): `arm64-v8a`, `armeabi-v7a` и `universal`, если для приложения доступна соответствующая сборка.
