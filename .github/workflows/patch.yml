@@ -334,7 +334,7 @@ jobs:
         if: steps.check-apks.outputs.skip_release == 'false'
         run: |
           python -m py_compile scripts/validate_built_package_ids.py
-          python scripts/validate_built_package_ids.py ./build_records ./release-apks ./expected-package-ids.json ./patch-config.json
+          python scripts/validate_built_package_ids.py ./build_records ./release-apks ./patch-config.json
 
       - name: Build Final Manifest
         if: steps.check-apks.outputs.skip_release == 'false'
