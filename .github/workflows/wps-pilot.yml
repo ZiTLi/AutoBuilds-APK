@@ -34,6 +34,10 @@ jobs:
           java-version: '21'
       - name: Setup Android build tools
         uses: android-actions/setup-android@v3
+      - name: Install Android SDK build-tools
+        run: |
+          sdkmanager "build-tools;35.0.0"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
