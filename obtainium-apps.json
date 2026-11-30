@@ -1,19 +1,5 @@
 [
   {
-    "id": "com.google.android.youtube",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
-    "author": "ZiTLi",
-    "name": "YouTube (Anddea)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-anddea-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
-  },
-  {
-    "id": "com.google.android.apps.youtube.music",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
-    "author": "ZiTLi",
-    "name": "YouTube Music (Anddea)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-anddea-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
-  },
-  {
     "id": "cn.wps.moffice_eng",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
