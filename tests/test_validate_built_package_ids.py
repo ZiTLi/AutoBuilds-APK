@@ -51,6 +51,7 @@ class ValidateBuiltPackageIdsTests(unittest.TestCase):
 
     @patch("scripts.validate_built_package_ids.read_apk_package_id", return_value="wrong.package")
     def test_rejects_unexpected_actual_apk_id(self, _read_id):
+        self.write_record("wrong.package")
         with self.assertRaisesRegex(RuntimeError, "Unexpected post-patch Package ID"):
             validate(self.records, self.apks, "aapt", self.expected, self.config)
 
