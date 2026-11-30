@@ -12,6 +12,11 @@
     h1{font-size:27px;line-height:1.2;margin:0 0 10px}
     p{color:#9da7b3;margin:0 0 22px}
     #status{font-size:13px;color:#8b949e;margin-bottom:14px}
+    .bulk-wrap{padding:17px 18px;margin:0 0 18px;border:1px solid #238636;border-radius:13px;background:#122019}
+    .bulk-title{font-weight:700;margin-bottom:5px}
+    .bulk-desc{font-size:13px;color:#9da7b3;margin-bottom:13px}
+    .bulk-import{display:inline-block;padding:11px 17px;border-radius:9px;background:#238636;color:white;text-decoration:none;font-weight:700}
+    .bulk-import:hover{background:#2ea043}
     .app{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin:10px 0;border:1px solid #30363d;border-radius:13px;background:#161b22}
     .name{font-weight:650}.meta{font-size:12px;color:#8b949e;margin-top:3px}
     .import{flex:none;padding:9px 15px;border-radius:9px;background:#238636;color:white;text-decoration:none;font-weight:650}
@@ -23,8 +28,13 @@
 <body>
 <main>
   <h1>Приложения для Obtainium</h1>
-  <p>Выберите нужную сборку и нажмите «Импорт» напротив неё. Каждая ссылка открывает отдельную карточку приложения через официальный Obtainium Redirect.</p>
+  <p>Импортируйте все приложения одним действием или выберите нужную сборку отдельно.</p>
   <div id="status">Загружаю список приложений…</div>
+  <section class="bulk-wrap" id="bulk" hidden>
+    <div class="bulk-title">Все приложения одним списком</div>
+    <div class="bulk-desc">Откроется прямой Obtainium deep link с конфигурациями всех приложений. Подтвердите импорт в Obtainium.</div>
+    <a class="bulk-import" id="bulk-link">Импортировать все</a>
+  </section>
   <section id="apps" aria-live="polite"></section>
   <div class="footer"><a href="https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json">Скачать полный JSON-список</a> · <a href="https://github.com/ZiTLi/AutoBuilds-APK">Репозиторий</a></div>
 </main>
@@ -37,6 +47,12 @@
    if(!response.ok) throw new Error('Не удалось загрузить список ('+response.status+')');
    const apps=await response.json();
    if(!Array.isArray(apps)||apps.length===0) throw new Error('Список приложений пуст или имеет неверный формат');
+
+   // Obtainium supports the plural /apps/ deep link. Use it directly,
+   // bypassing the redirect service that rejected this URL format.
+   document.getElementById('bulk-link').href='obtainium://apps/'+encodeURIComponent(JSON.stringify(apps));
+   document.getElementById('bulk').hidden=false;
+
    for(const app of apps){
      const deepLink='obtainium://app/'+encodeURIComponent(JSON.stringify(app));
      const redirect='https://apps.obtainium.imranr.dev/redirect?r='+encodeURIComponent(deepLink);
