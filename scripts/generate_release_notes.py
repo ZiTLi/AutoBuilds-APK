@@ -162,7 +162,7 @@ def clean_source_body(body, app):
     lines = body.splitlines()
     headings = []
     for index, line in enumerate(lines):
-        match = re.match(r"^(\\s{0,3})(#{1,6})\\s+(.+?)\\s*#*\\s*$", line)
+        match = re.match(r"^(\s{0,3})(#{1,6})\s+(.+?)\s*#*\s*$", line)
         if match:
             headings.append((index, len(match.group(2)), match.group(3).strip()))
 
@@ -194,8 +194,8 @@ def clean_source_body(body, app):
         output.extend(lines[start:stop])
         last_end = stop
 
-    result = "\\n".join(output).strip()
-    result = re.sub(r"\\n{3,}", "\\n\\n", result)
+    result = "\n".join(output).strip()
+    result = re.sub(r"\n{3,}", "\n\n", result)
     return result or "Для этого приложения отдельный раздел в Release не найден."
 
 
