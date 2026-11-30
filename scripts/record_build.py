@@ -69,13 +69,16 @@ def extract_version_from_filename(apk_name: str) -> str:
     if not apk_name:
         return ""
     stem = apk_name[:-4] if apk_name.lower().endswith(".apk") else apk_name
-    # finditer() scans left-to-right; take the last match so that, if a name
-    # ever contained two dotted "-v" tokens, the trailing version wins. The
-    # dotted-shape requirement is what actually excludes arch tokens.
-    matches = list(re.finditer(r"-v(\d+\.\d[\w.+\-() ]*)$", stem))
+    # Current unified names put the app version first:
+    # {app}-v{app_version}-{source}-v{patch_version}.apk
+    # Legacy RVX names put the app version last, so preserve their old parsing.
+    # The dotted-shape requirement excludes ABI fragments such as arm64-v8a.
+    matches = list(re.finditer(r"-v(\d+\.\d[\w.+\-() ]*)", stem))
     if not matches:
         return ""
-    return matches[-1].group(1).strip()
+    if "-rvx-patches-" in stem.lower():
+        return matches[-1].group(1).strip()
+    return matches[0].group(1).strip()
 
 
 def is_app_build_output(apk_name: str, app: str) -> bool:
