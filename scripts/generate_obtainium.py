@@ -99,6 +99,7 @@ def generate() -> list[dict[str, str]]:
         settings = {
             "apkFilterRegEx": apk_filter,
             "autoApkFilterByArch": True,
+            "installerMode": "system",
         }
         app_label = display_label(app, APP_LABELS)
         source_label = display_label(source, SOURCE_LABELS)
