@@ -34,7 +34,7 @@
 
 ### Добавление приложений в Obtainium
 
-Откройте [**страницу импорта Obtainium**](https://zitli.github.io/AutoBuilds-APK/obtainium/) и нажмите **«Открыть в Obtainium»**. Страница автоматически загрузит актуальный список всех приложений из `obtainium-apps.json` и передаст его в Obtainium.
+Откройте [**список приложений для Obtainium**](https://zitli.github.io/AutoBuilds-APK/obtainium/). Напротив каждой сборки есть отдельная кнопка **«Импорт»**, которая открывает её через Obtainium Redirect. Можно добавить только нужные варианты, не импортируя весь список сразу.
 
 [**Запасной вариант: скачать JSON-файл**](https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json) и импортировать его через **Obtainium → Import/Export → Import from file**.
 
