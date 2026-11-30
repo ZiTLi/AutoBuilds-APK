@@ -115,9 +115,10 @@ def main():
                 "url": REPO_URL,
                 "author": "ZiTLi",
                 "name": f"{title} ({source_label})",
-                "additionalSettings": json.dumps(
-                    settings, ensure_ascii=False, separators=(",", ":")
-                ),
+                # Obtainium's import schema expects additionalSettings to be
+                # a JSON object (Map), not a JSON-encoded string. Encoding it
+                # twice silently drops the APK filter during import.
+                "additionalSettings": settings,
             }
         )
 
