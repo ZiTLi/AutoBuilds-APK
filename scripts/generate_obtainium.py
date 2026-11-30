@@ -104,13 +104,33 @@ def generate() -> list[dict[str, str]]:
         app_label = display_label(app, APP_LABELS)
         source_label = display_label(source, SOURCE_LABELS)
 
-        entries.append({
+        entry = {
             "id": package_id,
             "url": REPO_URL,
             "author": AUTHOR,
             "name": f"{app_label} ({source_label})",
-            "additionalSettings": json.dumps(settings, ensure_ascii=False, separators=(",", ":")),
-        })
+            "additionalSettings": "",
+        }
+
+        # Pilot: use the shared GitHub Release page as an HTML source for WPS.
+        # Extract both versions from the selected APK filename and combine
+        # them so either an app update or a patch update changes the version.
+        if app == "wps-office" and source == "ginarena":
+            settings.update({
+                "versionExtractionRegEx": (
+                    rf"^{re.escape(app)}-v([^/]+)-{re.escape(source)}-v([^/]+)\\.apk$"
+                ),
+                "matchGroupToUse": "$1+$2",
+                # Android's versionName contains only the app version, not the
+                # patch version. Keep Obtainium's tracked composite version.
+                "versionDetection": False,
+            })
+            entry["overrideSource"] = "HTML"
+
+        entry["additionalSettings"] = json.dumps(
+            settings, ensure_ascii=False, separators=(",", ":")
+        )
+        entries.append(entry)
 
     if not entries:
         raise ValueError("No active app/source entries found; refusing to overwrite Obtainium list")
