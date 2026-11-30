@@ -4,7 +4,8 @@
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
     "name": "WPS Office (GinaArena)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true}"
+    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"versionExtractionRegEx\":\"^wps\\\\-office-v([^/]+)-ginarena-v([^/]+)\\\\.apk$\",\"matchGroupToUse\":\"$1+$2\",\"versionDetection\":false,\"installerMode\":\"system\"}",
+    "overrideSource": "HTML"
   },
   {
     "id": "app.morphe.android.apps.photos",
