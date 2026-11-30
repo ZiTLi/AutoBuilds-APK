@@ -91,7 +91,7 @@ def main():
     history_sources = []
     for item in patch_sources:
         history_sources.append({k: item.get(k, "") for k in ("repository", "tag", "url", "published_at", "body", "error")})
-        heading = f"**{item['repository']} — {item.get('tag', 'релиз')}**"
+        heading = f"**{item['repository']} — {item.get('tag', 'релиз')}**\\n\\nДата публикации источника: {kyiv(item.get('published_at'))} (Киев)"
         if item.get("body"):
             patch_sections.append(heading + "\n\n" + item["body"])
             if item.get("url"):
@@ -121,7 +121,7 @@ def main():
 - Источник патчей: {a.source}
 - Архитектуры: {', '.join(arches)}
 - Дата компиляции: {compiled} (Киев)
-- Дата формирования описания: {kyiv(now)} (Киев)
+- Дата публикации релиза: {kyiv(now)} (Киев)
 """
     a.out.write_text(note.rstrip() + "\n", encoding="utf-8")
 
