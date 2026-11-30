@@ -59,11 +59,11 @@ def release_exists(tag: str, repo: str) -> bool:
 
 
 def ensure_release(tag: str, repo: str) -> None:
-    title = "AutoBuilds APKs"
+    title = "Автоматически собранные APK"
     notes = (
-        "Automatically built APKs from the configured patch sources.\n\n"
-        "Assets are updated by GitHub Actions; APKs still referenced by "
-        "manifest.json are retained between incremental builds."
+        "APK-файлы автоматически собираются из настроенных источников патчей.\n\n"
+        "Файлы обновляются через GitHub Actions. APK, которые по-прежнему указаны "
+        "в manifest.json, сохраняются между инкрементальными сборками."
     )
     if release_exists(tag, repo):
         log.info("Updating existing GitHub Release %r", tag)
@@ -145,13 +145,13 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
         log.warning("Could not read GitHub asset timestamps: %s", exc)
 
     lines = [
-        "# Automatically Built APKs",
+        "# Автоматически собранные APK",
         "",
-        f"Last APK update (UTC): **{now}**",
+        f"Последнее обновление APK (UTC): **{now}**",
         "",
-        f"Available APK files: **{len(apk_names)}**",
+        f"Доступно APK-файлов: **{len(apk_names)}**",
         "",
-        "## Downloads",
+        "## Скачать",
         "",
     ]
     lines.extend(
@@ -162,12 +162,12 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
         "",
         "---",
         "",
-        "Per-file timestamps show the time each APK was built (Europe/Kyiv).",
-        "The overall timestamp above shows the latest successful APK publication (UTC).",
-        "GitHub keeps the original release publication date unchanged when assets are updated.",
-        "The accompanying `manifest.json` tracks the current app/source/architecture builds."
+        "Время рядом с каждым файлом показывает, когда был собран соответствующий APK (Europe/Kyiv).",
+        "Общее время выше показывает момент последней успешной публикации APK (UTC).",
+        "При обновлении файлов GitHub сохраняет первоначальную дату публикации релиза.",
+        "Файл `manifest.json` содержит сведения о текущих сборках приложений, источников патчей и архитектур."
     ])
-    gh(["release", "edit", tag, "--repo", repo, "--title", "AutoBuilds APKs",
+    gh(["release", "edit", tag, "--repo", repo, "--title", "Автоматически собранные APK",
         "--notes", "\n".join(lines)])
 
 
