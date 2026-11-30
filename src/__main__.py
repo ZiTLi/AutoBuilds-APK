@@ -86,7 +86,7 @@ def _unpatched_build_reason(output: str | None, downloaded_version: str) -> str 
             )
     return None
 
-def _write_build_meta(version_mode: str | None) -> None:
+def _write_build_meta(version_mode: str | None, build_started_at: str) -> None:
     """Record how this build chose its app version.
 
     record_build.py and merge_manifest.py propagate this into manifest.json.
@@ -99,7 +99,13 @@ def _write_build_meta(version_mode: str | None) -> None:
             json.dumps({
                 "version_mode": version_mode or "",
                 "version_agnostic": version_mode == "latest",
-            }),
+                "timezone": "Europe/Kyiv",
+                "dates": {
+                    "apk": downloader.get_apk_metadata(),
+                    "patch": downloader.get_patch_metadata(),
+                    "build": {"started_at": build_started_at},
+                },
+            }, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
     except Exception as e:
@@ -108,6 +114,7 @@ def _write_build_meta(version_mode: str | None) -> None:
 
 def run_build(app_name: str, source: str, arch: str = "universal") -> str:
     """Build APK for specific architecture"""
+    build_started_at = downloader.local_now()
     download_files, name = downloader.download_required(source)
 
     # Log downloaded files for debugging
@@ -238,7 +245,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         used_method = method
         # Record how the version was chosen (latest store vs patch-declared)
         # while it is still known; build records persist it for the planner.
-        _write_build_meta(downloader.get_version_mode())
+        _write_build_meta(downloader.get_version_mode(), build_started_at)
         break
 
     if input_apk is None or not used_method or not version:
