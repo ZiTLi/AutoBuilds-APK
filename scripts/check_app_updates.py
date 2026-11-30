@@ -50,6 +50,7 @@ RELEASE_TAG = "latest"
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
+PILOT_APP_SOURCE = os.environ.get("PILOT_APP_SOURCE", "").strip().lower()
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -1073,6 +1074,14 @@ def emit_full_rebuild(reason: str) -> None:
 def main() -> int:
     try:
         full = build_full_matrix()
+        if PILOT_APP_SOURCE:
+            pilot_app, separator, pilot_source = PILOT_APP_SOURCE.partition("|")
+            if not separator or not pilot_app or not pilot_source:
+                raise ValueError("PILOT_APP_SOURCE must use app|source format")
+            full = [item for item in full if item["app_name"].lower() == pilot_app and item["source"].lower() == pilot_source]
+            if not full:
+                raise RuntimeError(f"Pilot target {PILOT_APP_SOURCE} is not configured")
+            logging.warning(f"🧪 PILOT MODE: only {pilot_app}/{pilot_source} will be rebuilt")
         logging.info(f"Full matrix: {len(full)} (app, source, arch) entries")
 
         if FORCE_FULL:
@@ -1092,6 +1101,20 @@ def main() -> int:
 
         build_mx, carry_over, new_entries = plan_incremental(
             full, old_manifest, existing_apks)
+
+        # The explicit pilot switch always rebuilds the selected pair once,
+        # even when its versions/signatures are unchanged. All other app/source
+        # entries remain carried over from the existing manifest.
+        if PILOT_APP_SOURCE:
+            pilot_app, _, pilot_source = PILOT_APP_SOURCE.partition("|")
+            if not any(x.get("app_name") == pilot_app and x.get("source") == pilot_source for x in build_mx):
+                build_mx.append({"app_name": pilot_app, "source": pilot_source})
+            pilot_apks = {
+                entry.get("apk") for entry in new_entries.values()
+                if entry.get("app_name") == pilot_app and entry.get("source") == pilot_source
+            }
+            carry_over = [apk for apk in carry_over if apk not in pilot_apks]
+            logging.warning(f"🧪 PILOT MODE: forcing one rebuild of {pilot_app}/{pilot_source}")
 
         Path("build_matrix.json").write_text(json.dumps(build_mx), encoding="utf-8")
         Path("carry_over.json").write_text(json.dumps(carry_over), encoding="utf-8")

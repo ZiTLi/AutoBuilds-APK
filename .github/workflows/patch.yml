@@ -11,6 +11,11 @@ on:
         type: boolean
         required: false
         default: false
+      release_notes_pilot:
+        description: "Pilot release notes on YouTube RVX only"
+        type: boolean
+        required: false
+        default: false
   schedule:
     - cron: '0 6 * * *'  # Daily at 6 AM UTC
 
@@ -91,7 +96,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
+          FORCE_FULL_REBUILD: ${{ inputs.release_notes_pilot && 'false' || inputs.force_full_rebuild || 'false' }}
+          PILOT_APP_SOURCE: ${{ inputs.release_notes_pilot && 'youtube|rvx' || '' }}
         run: |
           python scripts/check_app_updates.py
 
@@ -333,6 +339,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python scripts/github_publish_release.py --apks-dir ./release-apks --tag latest
+
+      - name: Validate release notes scripts
+        if: steps.check-apks.outputs.skip_release == 'false'
+        run: |
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py
 
       - name: Publish independent release for every rebuilt app
         if: steps.check-apks.outputs.skip_release == 'false'
