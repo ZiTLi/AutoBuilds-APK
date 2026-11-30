@@ -21,6 +21,7 @@ PATCH_CONFIG = ROOT / "patch-config.json"
 APPS_DIR = ROOT / "apps"
 OUTPUT = ROOT / "obtainium-apps.json"
 REPO_URL = "https://github.com/ZiTLi/AutoBuilds-APK"
+RELEASE_URL = "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/latest"
 AUTHOR = "ZiTLi"
 
 APP_LABELS = {
@@ -118,13 +119,14 @@ def generate() -> list[dict[str, str]]:
         if app == "wps-office" and source == "ginarena":
             settings.update({
                 "versionExtractionRegEx": (
-                    rf"^{re.escape(app)}-v([^/]+)-{re.escape(source)}-v([^/]+)\\.apk$"
+                    rf"{re.escape(app)}-v([^/]+)-{re.escape(source)}-v([^/]+)\.apk$"
                 ),
                 "matchGroupToUse": "$1+$2",
                 # Android's versionName contains only the app version, not the
                 # patch version. Keep Obtainium's tracked composite version.
                 "versionDetection": False,
             })
+            entry["url"] = RELEASE_URL
             entry["overrideSource"] = "HTML"
 
         entry["additionalSettings"] = json.dumps(
