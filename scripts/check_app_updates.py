@@ -488,6 +488,10 @@ def get_source_signature(source: str) -> str:
                 continue
             provider = (entry.get("provider") or "github").lower().strip()
             tag = entry.get("tag", "latest")
+            # Role metadata changes how release notes select their patch source.
+            # Include it in the signature so the affected app/source pair is
+            # rebuilt once and its existing release notes are refreshed.
+            role = (entry.get("role") or "").strip()
 
             # An entry that carries NO repo identifiers (typically the [0]
             # metadata slot, e.g. {"name": "piko-patches"}) is just the patch
@@ -500,15 +504,15 @@ def get_source_signature(source: str) -> str:
             has_project = bool(entry.get("project"))
             if provider == "gitlab" and has_project:
                 project = entry.get("project")
-                parts.append(f"gitlab:{project}@{fetch_repo_signature('', project, tag, provider)}")
+                parts.append(f"gitlab:{project}@{fetch_repo_signature('', project, tag, provider)}" + (f"|role:{role}" if role else ""))
             elif provider == "codeberg" and has_github:
                 user = entry.get("user")
                 repo = entry.get("repo")
-                parts.append(f"codeberg:{user}/{repo}@{fetch_repo_signature(user, repo, tag, provider)}")
+                parts.append(f"codeberg:{user}/{repo}@{fetch_repo_signature(user, repo, tag, provider)}" + (f"|role:{role}" if role else ""))
             elif provider == "github" and has_github:
                 user = entry.get("user")
                 repo = entry.get("repo")
-                parts.append(f"{user}/{repo}@{fetch_repo_signature(user, repo, tag, provider)}")
+                parts.append(f"{user}/{repo}@{fetch_repo_signature(user, repo, tag, provider)}" + (f"|role:{role}" if role else ""))
             # else: metadata-only entry (no repo) -> intentionally skipped.
 
     sig = ";".join(parts) if parts else f"empty:{source}"
