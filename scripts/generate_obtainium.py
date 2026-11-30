@@ -127,6 +127,7 @@ def generate() -> list[dict[str, str]]:
                     rf"{re.escape(app)}-v([^/]+)-{re.escape(source)}-v([^/]+)\.apk$"
                 ),
                 "matchGroupToUse": "$1v$2",
+                "installerMode": "system",
                 # Android's versionName contains only the app version, not the
                 # patch version. Keep Obtainium's tracked composite version.
                 "versionDetection": False,
