@@ -242,9 +242,12 @@ def main():
 """
     a.out.write_text(note.rstrip() + "\n", encoding="utf-8")
 
+    patch_version_match = re.search(r"\\bv(.+)$", a.title)
+    patch_version = patch_version_match.group(1).strip() if patch_version_match else ""
     entry = {
         "title": a.title, "app": a.app, "source": a.source,
         "app_version": records[0].get("resolved_version", ""),
+        "patch_version": patch_version,
         "architectures": arches, "compiled_at": build_times,
         "published_at": published_at, "notes_generated_at": generated_at,
         "timezone": "Europe/Kyiv", "application_changelog": app_change,
@@ -262,9 +265,9 @@ def main():
             history = old if isinstance(old, list) else old.get("releases", [])
         except (ValueError, OSError):
             raise RuntimeError("Existing release history is unreadable; refusing to overwrite it")
-    identity = (entry["app"], entry["source"], entry["app_version"], tuple(arches))
+    identity = (entry["app"], entry["source"], entry["app_version"], entry["patch_version"], tuple(arches))
     match_index = next((i for i, x in enumerate(history) if
-        (x.get("app"), x.get("source"), x.get("app_version"), tuple(x.get("architectures", []))) == identity), None)
+        (x.get("app"), x.get("source"), x.get("app_version"), x.get("patch_version", ""), tuple(x.get("architectures", []))) == identity), None)
     if match_index is None:
         history.append(entry)
     else:
