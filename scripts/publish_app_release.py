@@ -82,42 +82,40 @@ def main():
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     extra_assets=[]
     exists=subprocess.run(["gh","release","view",tag,"--repo",repo],capture_output=True,text=True,env={**os.environ,"GH_TOKEN":os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN","")}).returncode==0
-    if a.app in LABELS:
-        history_path=a.apks_dir/f"release-history-{a.app}-{a.source}.json"
-        notes_path=a.apks_dir/f"release-notes-{a.app}-{a.source}.md"
-        if exists:
-            assets=json.loads(gh(["release","view",tag,"--repo",repo,"--json","assets"])).get("assets",[])
-            if any(x.get("name")==history_path.name for x in assets):
-                gh(["release","download",tag,"--repo",repo,"--pattern",history_path.name,"--dir",str(a.apks_dir),"--clobber"])
-            else:
-                find_previous_history(repo,a.app,a.source,tag,history_path.name,a.apks_dir)
+    # Every configured app/source gets the same complete release-notes and
+    # history pipeline. LABELS only controls friendly display names; it must
+    # never decide whether release history is generated.
+    history_path=a.apks_dir/f"release-history-{a.app}-{a.source}.json"
+    notes_path=a.apks_dir/f"release-notes-{a.app}-{a.source}.md"
+    if exists:
+        assets=json.loads(gh(["release","view",tag,"--repo",repo,"--json","assets"])).get("assets",[])
+        if any(x.get("name")==history_path.name for x in assets):
+            gh(["release","download",tag,"--repo",repo,"--pattern",history_path.name,"--dir",str(a.apks_dir),"--clobber"])
         else:
             find_previous_history(repo,a.app,a.source,tag,history_path.name,a.apks_dir)
-
-        def generate(published_at=""):
-            cmd=[sys.executable,"scripts/generate_release_notes.py","--app",a.app,"--source",a.source,
-                 "--title",title,"--records",str(a.records_dir),"--out",str(notes_path),"--history",str(history_path)]
-            if published_at:
-                cmd.extend(["--published-at",published_at])
-            subprocess.run(cmd,check=True)
-
-        generate()
-        if exists:
-            gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
-        else:
-            gh(["release","create",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
-
-        # GitHub is the source of truth for the actual publication timestamp.
-        release_data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","publishedAt"]))
-        published_at=release_data.get("publishedAt") or ""
-        if published_at:
-            generate(published_at)
-            gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
-        extra_assets=[str(notes_path),str(history_path)]
     else:
-        note=f"Автоматическая сборка {title}.\n\nПриложение: {a.app}\nИсточник патчей: {a.source}\nАрхитектур APK: {', '.join(sorted(r.get('arch','') for _,r in records))}"
-        if exists: gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",note])
-        else: gh(["release","create",tag,"--repo",repo,"--title",title,"--notes",note])
+        find_previous_history(repo,a.app,a.source,tag,history_path.name,a.apks_dir)
+
+    def generate(published_at=""):
+        cmd=[sys.executable,"scripts/generate_release_notes.py","--app",a.app,"--source",a.source,
+             "--title",title,"--records",str(a.records_dir),"--out",str(notes_path),"--history",str(history_path)]
+        if published_at:
+            cmd.extend(["--published-at",published_at])
+        subprocess.run(cmd,check=True)
+
+    generate()
+    if exists:
+        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+    else:
+        gh(["release","create",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+
+    # GitHub is the source of truth for the actual publication timestamp.
+    release_data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","publishedAt"]))
+    published_at=release_data.get("publishedAt") or ""
+    if published_at:
+        generate(published_at)
+        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes-file",str(notes_path)])
+    extra_assets=[str(notes_path),str(history_path)]
     gh(["release","upload",tag,"--repo",repo,"--clobber",*[str(p) for p,_ in records],str(manifest_path),*extra_assets])
     data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","name,tagName,assets"]))
     names={x["name"] for x in data.get("assets",[])}
