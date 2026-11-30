@@ -1102,6 +1102,20 @@ def main() -> int:
         build_mx, carry_over, new_entries = plan_incremental(
             full, old_manifest, existing_apks)
 
+        # The explicit pilot switch always rebuilds the selected pair once,
+        # even when its versions/signatures are unchanged. All other app/source
+        # entries remain carried over from the existing manifest.
+        if PILOT_APP_SOURCE:
+            pilot_app, _, pilot_source = PILOT_APP_SOURCE.partition("|")
+            if not any(x.get("app_name") == pilot_app and x.get("source") == pilot_source for x in build_mx):
+                build_mx.append({"app_name": pilot_app, "source": pilot_source})
+            pilot_apks = {
+                entry.get("apk") for entry in new_entries.values()
+                if entry.get("app_name") == pilot_app and entry.get("source") == pilot_source
+            }
+            carry_over = [apk for apk in carry_over if apk not in pilot_apks]
+            logging.warning(f"🧪 PILOT MODE: forcing one rebuild of {pilot_app}/{pilot_source}")
+
         Path("build_matrix.json").write_text(json.dumps(build_mx), encoding="utf-8")
         Path("carry_over.json").write_text(json.dumps(carry_over), encoding="utf-8")
         Path("new_manifest.json").write_text(
