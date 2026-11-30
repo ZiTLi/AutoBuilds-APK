@@ -1,17 +1,10 @@
 #!/usr/bin/env python3
-"""Merge per-build records into the final manifest.json before uploading.
-
-Inputs:
-  - new_manifest.json      (planning-time manifest, has all entries with old apk
-                            filenames as fallback for carry-overs)
-  - build_records/*.json   (one record per built APK, written by record_build.py)
-
-Output:
-  - manifest.json          (final manifest to attach to the release)
-"""
+"""Merge build records and re-read Package IDs from the final patched APKs."""
 import json
 import sys
 from pathlib import Path
+
+from record_build import extract_package_id
 
 
 def main() -> int:
@@ -27,6 +20,7 @@ def main() -> int:
     entries = manifest.setdefault("entries", {})
 
     rec_dir = Path("build_records")
+    apk_dir = Path("release-apks")
     rebuilt_pairs = set()
     recorded_keys = set()
     if rec_dir.exists():
@@ -39,14 +33,29 @@ def main() -> int:
                 continue
             key = rec.get("key")
             apk = rec.get("apk", "")
-            # resolved_version is the version actually embedded in the built APK
-            # filename (extracted by record_build.py). Propagate it as
-            # 'built_version' so check_app_updates.py can detect on the next run
-            # when a newer app version becomes available, even for apps whose
-            # config 'version' is empty (meaning "latest at build time").
-            resolved_version = (rec.get("resolved_version") or "").strip()
             if not key:
                 continue
+
+            # Re-inspect the exact APK copied into release-apks after patching,
+            # signing and artifact download. This is the single source of truth
+            # for the Package ID written into the release manifest.
+            if apk:
+                final_apk = apk_dir / Path(apk).name
+                if not final_apk.is_file():
+                    raise RuntimeError(
+                        f"Build record {rec_file} references {apk!r}, "
+                        f"but final APK is missing: {final_apk}"
+                    )
+                actual_package_id = extract_package_id(final_apk)
+                recorded_package_id = str(rec.get("package_id") or "").strip()
+                if recorded_package_id and recorded_package_id != actual_package_id:
+                    print(
+                        f"  Package ID changed between build record and final artifact "
+                        f"for {final_apk.name}: {recorded_package_id} -> {actual_package_id}"
+                    )
+                rec["package_id"] = actual_package_id
+                print(f"  Re-read final APK Package ID: {final_apk.name} -> {actual_package_id}")
+
             recorded_keys.add(key)
             rebuilt_pairs.add((
                 str(rec.get("app_name", "")).strip().lower(),
@@ -54,7 +63,6 @@ def main() -> int:
             ))
             entry = entries.get(key)
             if not entry:
-                # Record exists but planning didn't list this combo; create it.
                 entry = {
                     "app_name": rec.get("app_name", ""),
                     "source": rec.get("source", ""),
@@ -66,35 +74,30 @@ def main() -> int:
                 }
                 entries[key] = entry
             if apk:
-                entry["apk"] = apk
+                entry["apk"] = Path(apk).name
             package_id = (rec.get("package_id") or "").strip()
-            if package_id:
-                entry["package_id"] = package_id
+            if not package_id:
+                raise RuntimeError(f"Final APK Package ID is empty for {apk!r}")
+            entry["package_id"] = package_id
             built_at = (rec.get("built_at") or "").strip()
             if built_at:
                 entry["built_at"] = built_at
             dates = rec.get("dates")
             if isinstance(dates, dict):
                 entry["dates"] = dates
+            resolved_version = (rec.get("resolved_version") or "").strip()
             if resolved_version:
                 entry["built_version"] = resolved_version
             if "version_agnostic" in rec:
                 entry["version_agnostic"] = bool(rec.get("version_agnostic"))
             if rec.get("version_mode"):
                 entry["version_mode"] = rec["version_mode"]
-            # Promote pending_source_sig -> source_sig now that the build
-            # succeeded.  The planner deliberately keeps the OLD source_sig
-            # for rebuild entries so that a failed build doesn't "consume"
-            # the signature change.  Only a successful build (= this code
-            # path) finalises the new signature.
             pending_sig = entry.get("pending_source_sig", "")
             if pending_sig:
                 entry["source_sig"] = pending_sig
                 del entry["pending_source_sig"]
-            print(f"  merged {key} -> apk={apk!r} built_version={resolved_version!r}")
-    # A rebuilt app/source pair replaces its complete architecture set.
-    # Remove any prior architecture rows that this build no longer produced
-    # (for example, when the builder fell back from universal to arm64).
+            print(f"  merged {key} -> apk={apk!r} package_id={package_id!r}")
+
     for key, entry in list(entries.items()):
         pair = (
             str(entry.get("app_name", "")).strip().lower(),
@@ -104,9 +107,6 @@ def main() -> int:
             entries.pop(key, None)
             print(f"  removed superseded architecture entry {key}")
 
-    # Validate every currently configured app/source pair before publishing.
-    # This prevents a partial build or missing record from leaving stale or
-    # guessed Package IDs in the release manifest.
     config = json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
     for item in config.get("patch_list", []):
         app = str(item.get("app_name", "")).strip().lower()
@@ -128,11 +128,8 @@ def main() -> int:
             raise RuntimeError(
                 f"Conflicting Package IDs for {app}/{source}: {sorted(package_ids)}"
             )
-        print(f"  verified Package ID for {app}/{source}: {next(iter(package_ids))}")
+        print(f"  verified final APK Package ID for {app}/{source}: {next(iter(package_ids))}")
 
-    # Clean up leftover pending_source_sig for entries whose build never
-    # completed (no build record).  The OLD source_sig stays in place so the
-    # next planner run will detect the difference and retry.
     for entry in entries.values():
         entry.pop("pending_source_sig", None)
 
