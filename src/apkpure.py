@@ -218,6 +218,31 @@ def _api_download_url(entry) -> str | None:
     return urls[0] if urls else None
 
 
+def get_version_published_at(version: str, app_name: str, config: dict) -> str | None:
+    """Read an APKPure version timestamp when the API exposes one."""
+    package = config.get("package", "")
+    for abis in _abi_queries_for_config(config):
+        versions = _api_versions(package, abis=abis)
+        if not versions:
+            continue
+        entry = _api_match(versions, version, target_arch=_target_arch(config))
+        if not entry:
+            continue
+        for key in ("release_date", "released_at", "publish_time", "published_at",
+                    "update_time", "updated_at", "created_at", "date"):
+            value = entry.get(key)
+            if value:
+                # APKPure API may return a Unix timestamp in seconds or milliseconds.
+                if isinstance(value, (int, float)) or str(value).isdigit():
+                    import datetime
+                    stamp = float(value)
+                    if stamp > 10_000_000_000:
+                        stamp /= 1000
+                    return datetime.datetime.fromtimestamp(stamp, datetime.timezone.utc).isoformat()
+                return str(value)
+    return None
+
+
 def get_latest_version(app_name: str, config: str) -> str:
     package = config.get("package", "")
     target_arch = _target_arch(config)
