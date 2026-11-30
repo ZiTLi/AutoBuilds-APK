@@ -139,8 +139,9 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
             stamp = str(asset.get("updated_at") or "").strip()
             if name.lower().endswith(".apk") and name not in build_times and stamp:
                 try:
-                    local_time = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Kyiv"))
-                    build_times[name] = local_time.strftime("%Y.%d.%m-%H:%M")
+                    parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                    local_time = parsed.astimezone(kyiv) if parsed.tzinfo else parsed
+                    build_times[name] = local_time.strftime("%Y.%m.%d")
                 except (ValueError, TypeError):
                     log.warning("Invalid GitHub asset timestamp for %s: %r", name, stamp)
     except Exception as exc:
@@ -157,14 +158,14 @@ def update_release_notes(tag: str, repo: str, apk_names: list[str], manifest_pat
         "",
     ]
     lines.extend(
-        f"- {name} [{build_times[name]}]" if name in build_times else f"- {name} [время файла недоступно]"
+        f"- {name} [{build_times[name]}]" if name in build_times else f"- {name} [дата недоступна]
         for name in sorted(apk_names)
     )
     lines.extend([
         "",
         "---",
         "",
-        "Время рядом с каждым файлом показывает, когда был собран соответствующий APK (Europe/Kyiv).",
+        "Дата рядом с каждым файлом показывает день сборки соответствующего APK (Europe/Kyiv).",
         "Дата выше показывает день последней успешной публикации APK (Europe/Kyiv).",
         "При обновлении файлов GitHub сохраняет первоначальную дату публикации релиза.",
         "Файл `manifest.json` содержит сведения о текущих сборках приложений, источников патчей и архитектур."
