@@ -48,6 +48,27 @@
    const apps=await response.json();
    if(!Array.isArray(apps)||apps.length===0) throw new Error('Список приложений пуст или имеет неверный формат');
 
+   // Read versions from the repository's existing GitHub release tags.
+   // No app/version data is stored in this page or in obtainium-apps.json.
+   const releasesResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+   if(!releasesResponse.ok) throw new Error('Не удалось загрузить версии релизов ('+releasesResponse.status+')');
+   const releases=await releasesResponse.json();
+
+   function releaseVersions(app){
+     const appTitle=(app.name||app.id).split(' (')[0].trim();
+     const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+     const prefix=slug+'-v';
+     for(const release of releases){
+       const tag=String(release.tag_name||'');
+       if(!tag.startsWith(prefix)) continue;
+       const versions=tag.slice(prefix.length);
+       const separator=versions.lastIndexOf('-v');
+       if(separator<=0||separator===versions.length-2) continue;
+       return {apk:versions.slice(0,separator),patch:versions.slice(separator+2)};
+     }
+     return null;
+   }
+
    // Obtainium supports the plural /apps/ deep link. Use it directly,
    // bypassing the redirect service that rejected this URL format.
    document.getElementById('bulk-link').href='obtainium://apps/'+encodeURIComponent(JSON.stringify(apps));
@@ -62,7 +83,7 @@
      const name=document.createElement('div');
      name.className='name'; name.textContent=app.name||app.id;
      const meta=document.createElement('div');
-     meta.className='meta'; meta.textContent=app.id==='cn.wps.moffice_eng'?'APK 26.11.1 | Патч 2.16.0':(app.author||'Источник не указан');
+     meta.className='meta'; const versions=releaseVersions(app); meta.textContent=versions?('APK '+versions.apk+' | Патч '+versions.patch):'Версия релиза не найдена';
      info.append(name,meta);
      const link=document.createElement('a');
      link.className='import'; link.href=redirect; link.textContent='Импорт';
