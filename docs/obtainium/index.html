@@ -62,7 +62,7 @@
      const name=document.createElement('div');
      name.className='name'; name.textContent=app.name||app.id;
      const meta=document.createElement('div');
-     meta.className='meta'; meta.textContent=app.author||'Источник не указан';
+     meta.className='meta'; meta.textContent=app.id==='cn.wps.moffice_eng'?'APK 26.11.1 | Патч 2.16.0':(app.author||'Источник не указан');
      info.append(name,meta);
      const link=document.createElement('a');
      link.className='import'; link.href=redirect; link.textContent='Импорт';
