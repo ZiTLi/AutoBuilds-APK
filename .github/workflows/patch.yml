@@ -11,6 +11,23 @@ on:
         type: boolean
         required: false
         default: false
+      single_app_only:
+        description: "Force a rebuild of only the selected app; preserve all other published APKs"
+        type: boolean
+        required: false
+        default: false
+      app_to_build:
+        description: "App to build when single-app mode is enabled"
+        type: choice
+        required: false
+        default: wps-office
+        options:
+          - wps-office
+          - google-photos
+          - youtube
+          - reddit
+          - youtube-music
+          - tiktok
   schedule:
     - cron: '0 6 * * *'  # Daily at 6 AM UTC
 
@@ -82,7 +99,7 @@ jobs:
 
       - name: Test release changelog selection
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/merge_manifest.py
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/merge_manifest.py scripts/check_app_updates.py scripts/set_apk_version_name.py src/__main__.py
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
 
       - name: Validate GitHub Auth
@@ -103,6 +120,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
+          SINGLE_APP_ONLY: ${{ inputs.single_app_only || 'false' }}
+          SINGLE_APP_NAME: ${{ inputs.app_to_build || 'wps-office' }}
         run: |
           python scripts/check_app_updates.py
 
@@ -201,6 +220,14 @@ jobs:
             echo "Waiting... ($i/30)"
             sleep 5
           done
+
+      - name: Install Apktool for WPS versionName
+        if: matrix.app_name == 'wps-office'
+        run: |
+          APKTOOL_VERSION=3.0.3
+          curl -fsSL "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" -o "$RUNNER_TEMP/apktool.jar"
+          echo "APKTOOL_JAR=$RUNNER_TEMP/apktool.jar" >> "$GITHUB_ENV"
+          java -jar "$RUNNER_TEMP/apktool.jar" --version
 
       - name: Build APK
         env:
