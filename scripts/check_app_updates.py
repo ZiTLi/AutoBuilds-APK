@@ -50,6 +50,8 @@ RELEASE_TAG = "latest"
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
+SINGLE_APP_ONLY = os.environ.get("SINGLE_APP_ONLY", "false").lower() in ("true", "1", "yes")
+SINGLE_APP_NAME = os.environ.get("SINGLE_APP_NAME", "").strip()
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -1079,7 +1081,7 @@ def main() -> int:
         full = build_full_matrix()
         logging.info(f"Full matrix: {len(full)} (app, source, arch) entries")
 
-        if FORCE_FULL:
+        if FORCE_FULL and not SINGLE_APP_ONLY:
             logging.info("FORCE_FULL_REBUILD=true -> rebuilding everything")
             old_manifest = None
         else:
@@ -1096,6 +1098,64 @@ def main() -> int:
 
         build_mx, carry_over, new_entries = plan_incremental(
             full, old_manifest, existing_apks)
+
+        if SINGLE_APP_ONLY:
+            if old_manifest is None:
+                raise RuntimeError(
+                    "Single-app build requires an existing manifest.json so other apps "
+                    "can be preserved in the rolling release. Run a normal build once first."
+                )
+            selected = [
+                item for item in load_patch_config()
+                if item.get("app_name") == SINGLE_APP_NAME
+            ]
+            if len(selected) != 1:
+                configured = sorted({item.get("app_name", "") for item in load_patch_config()})
+                raise RuntimeError(
+                    f"Unknown or ambiguous SINGLE_APP_NAME={SINGLE_APP_NAME!r}; "
+                    f"configured apps: {configured}"
+                )
+            selected_pair = (selected[0]["app_name"], selected[0]["source"])
+            if not any(
+                (entry["app_name"], entry["source"]) == selected_pair
+                for entry in full
+            ):
+                raise RuntimeError(f"No build matrix entries found for {selected_pair}")
+
+            # A focused build must not discard other apps that happened to have
+            # pending updates. Keep their currently published APK references in
+            # the manifest; the next normal run will process their updates.
+            missing_other_apks = [
+                entry for entry in full
+                if (entry["app_name"], entry["source"]) != selected_pair
+                and not (new_entries.get(make_manifest_key(
+                    entry["app_name"], entry["source"], entry["arch"]
+                ), {}).get("apk") or "").strip()
+            ]
+            if missing_other_apks:
+                raise RuntimeError(
+                    "Cannot safely run a single-app build: other configured apps "
+                    "have no APK recorded in manifest.json: "
+                    + ", ".join(sorted({
+                        f"{entry['app_name']}/{entry['source']}/{entry['arch']}"
+                        for entry in missing_other_apks
+                    }))
+                )
+
+            build_mx = [{
+                "app_name": selected_pair[0],
+                "source": selected_pair[1],
+            }]
+            carry_over = sorted({
+                str(entry.get("apk") or "").strip()
+                for entry in new_entries.values()
+                if (entry.get("app_name"), entry.get("source")) != selected_pair
+                and str(entry.get("apk") or "").strip()
+            })
+            logging.info(
+                "SINGLE_APP_ONLY=true -> forcing only %s/%s; preserving %d other APK(s)",
+                selected_pair[0], selected_pair[1], len(carry_over)
+            )
 
         Path("build_matrix.json").write_text(json.dumps(build_mx), encoding="utf-8")
         Path("carry_over.json").write_text(json.dumps(carry_over), encoding="utf-8")
@@ -1120,6 +1180,16 @@ def main() -> int:
     except Exception as e:
         logging.error(f"check_app_updates failed: {e}")
         traceback.print_exc()
+        if SINGLE_APP_ONLY:
+            # Never fall back to a full rebuild when the operator explicitly
+            # requested one app; that could publish an unintended full matrix.
+            write_gh_output("build_matrix", "[]")
+            write_gh_output("has_updates", "false")
+            write_gh_output("update_count", "0")
+            write_gh_output("total_count", "0")
+            write_gh_output("carry_count", "0")
+            write_gh_output("incremental", "false")
+            return 1
         emit_full_rebuild(f"unexpected error: {e}")
         return 0  # Never fail the workflow over a planning error.
 
