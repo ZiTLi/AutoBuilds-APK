@@ -129,7 +129,7 @@ jobs:
 
       - name: Publish to GitHub Releases
         if: inputs.replace_in_release == true
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: "${{ inputs.app_name }}-${{ inputs.source }}-latest"
           name: "${{ inputs.app_name }} (${{ inputs.source }})"
