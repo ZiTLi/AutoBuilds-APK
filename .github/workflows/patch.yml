@@ -347,7 +347,7 @@ jobs:
           ls -la ./build_records/
 
       - name: Build Final Manifest
-        if: steps.check-apks.outputs.skip_release == 'false'
+        if: steps.check-apks.outputs.skip_release == 'false' && inputs.single_app_only != true
         run: |
           echo "🧾 Building manifest.json from build-plan + build records..."
           # The new_manifest.json (post-plan baseline) lives in the build-plan artifact.
@@ -372,7 +372,7 @@ jobs:
           python scripts/validate_github_auth.py
 
       - name: Publish to GitHub Releases
-        if: steps.check-apks.outputs.skip_release == 'false'
+        if: steps.check-apks.outputs.skip_release == 'false' && inputs.single_app_only != true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -402,9 +402,15 @@ jobs:
 
       - name: Publish Summary
         if: steps.check-apks.outputs.skip_release == 'false'
+        env:
+          SINGLE_APP_ONLY: ${{ inputs.single_app_only || 'false' }}
         run: |
           count=$(ls -1 ./release-apks/*.apk 2>/dev/null | wc -l)
-          echo "Published $count APK(s) plus manifest to the release."
+          if [ "$SINGLE_APP_ONLY" = "true" ]; then
+            echo "Published $count APK(s) to the selected app's dedicated release. Rolling release left untouched."
+          else
+            echo "Published $count APK(s) plus manifest to the rolling release."
+          fi
 
 
   sync-obtainium:
