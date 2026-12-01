@@ -138,45 +138,41 @@ def _replace_manifest_version_name(data: bytes, new_value: str) -> bytes:
             raise ValueError("Invalid Android XML chunk bounds")
         chunk = data[pos:pos + c_size]
         if c_kind == 0x0001:
-            if pool_info is not None:
-                raise ValueError("Multiple string pools in AndroidManifest.xml")
-            pool_info = _parse_string_pool(chunk)
-        chunks.append((c_kind, chunk))
-        pos += c_size
-    if pos != len(data) or pool_info is None:
-        raise ValueError("Manifest has no valid string pool")
-
-    strings, utf8, raw_strings, raw_styles, flags, style_offsets = pool_info
-    android_ns = next((i for i, s in enumerate(strings) if s == ANDROID_NS), None)
-    attr_name = next((i for i, s in enumerate(strings) if s == VERSION_NAME_ATTR), None)
-    if android_ns is None or attr_name is None:
-        raise ValueError("Manifest string pool lacks android namespace or versionName")
-    new_index = len(strings)
-    new_raw = raw_strings + _encode_pool_string(new_value, utf8)
-    new_raw += b"\0" * ((-len(new_raw)) % 4)
-
-    rebuilt_chunks = []
-    replaced = 0
-    for c_kind, chunk in chunks:
-        if c_kind == 0x0001:
-            _, old_header, _, old_count, style_count, _, _, _ = struct.unpack_from("<HHIIIIII", chunk)
+            _, old_header, old_size, old_count, style_count, _, old_strings_start, old_styles_start = struct.unpack_from("<HHIIIIII", chunk)
             offsets = list(struct.unpack_from(f"<{old_count}I", chunk, old_header)) if old_count else []
             style_start = old_header + old_count * 4
             style_offsets_existing = list(struct.unpack_from(f"<{style_count}I", chunk, style_start)) if style_count else []
-            strings_start = old_header + 4 * (old_count + style_count)
-            new_strings_start = old_header + 4 * (old_count + 1 + style_count)
-            new_styles_start = new_strings_start + len(new_raw) if style_count else 0
-            header = struct.pack(
-                "<HHIIIIII", 0x0001, old_header,
-                new_strings_start + len(new_raw) + len(raw_styles),
-                old_count + 1, style_count, flags, new_strings_start, new_styles_start
-            )
+
+            # Keep any alignment bytes between the offset tables and string data.
+            # String offsets are relative to the beginning of the string-data area,
+            # so inserting one offset shifts strings_start by exactly four bytes.
+            old_arrays_end = old_header + 4 * (old_count + style_count)
+            if old_arrays_end > old_strings_start or old_strings_start > old_size:
+                raise ValueError("Invalid string-pool offset table bounds")
+            array_padding = chunk[old_arrays_end:old_strings_start]
+
+            encoded_new_string = _encode_pool_string(new_value, utf8)
+            new_raw = raw_strings + encoded_new_string
+            new_raw += b"\\0" * ((-len(new_raw)) % 4)
+
+            new_strings_start = old_strings_start + 4
+            new_styles_start = new_strings_start + len(new_raw) if old_styles_start else 0
+
             arrays = b"".join(struct.pack("<I", x) for x in offsets)
             arrays += struct.pack("<I", len(raw_strings))
             arrays += b"".join(struct.pack("<I", x) for x in style_offsets_existing)
-            rebuilt = header + chunk[8:old_header] + arrays + new_raw + raw_styles
-            if len(rebuilt) != struct.unpack_from("<I", rebuilt, 4)[0]:
-                raise ValueError("Internal string pool size mismatch")
+
+            rebuilt_size = old_header + len(arrays) + len(array_padding) + len(new_raw) + len(raw_styles)
+            header = struct.pack(
+                "<HHIIIIII", 0x0001, old_header, rebuilt_size,
+                old_count + 1, style_count, flags, new_strings_start, new_styles_start
+            )
+            rebuilt = header + chunk[8:old_header] + arrays + array_padding + new_raw + raw_styles
+            if len(rebuilt) != rebuilt_size:
+                raise ValueError(
+                    f"String pool reconstruction size mismatch: "
+                    f"header declares {rebuilt_size} bytes, constructed {len(rebuilt)} bytes"
+                )
             rebuilt_chunks.append(rebuilt)
         elif c_kind == 0x0102:
             if len(chunk) < 36:
