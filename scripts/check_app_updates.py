@@ -1096,10 +1096,30 @@ def emit_full_rebuild(reason: str) -> None:
     full = build_full_matrix()
     Path("build_matrix.json").write_text(json.dumps(full), encoding="utf-8")
     Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
-    # Empty manifest -> next run will treat everything as 'new-entry' until a
-    # successful build writes a fresh manifest.
+    # Seed the manifest with planner metadata even on the first migration
+    # run. The dedicated publisher promotes pending_source_sig only after the
+    # corresponding APK build record is present and published successfully.
+    seeded_entries = {}
+    for item in full:
+        app = item["app_name"]
+        source = item["source"]
+        arch = item["arch"]
+        key = make_manifest_key(app, source, arch)
+        seeded_entries[key] = {
+            "app_name": app,
+            "source": source,
+            "arch": arch,
+            "config_version": load_app_config_version(app),
+            "source_sig": "",
+            "pending_source_sig": get_source_signature(source),
+            "apk": "",
+            "built_version": "",
+            "version_agnostic": False,
+            "version_mode": "",
+            "package_id": "",
+        }
     Path("new_manifest.json").write_text(
-        json.dumps({"entries": {}}, indent=2), encoding="utf-8")
+        json.dumps({"entries": seeded_entries}, indent=2), encoding="utf-8")
     write_gh_output("build_matrix", json.dumps(full))
     write_gh_output("has_updates", "true" if full else "false")
     write_gh_output("update_count", str(len(full)))
