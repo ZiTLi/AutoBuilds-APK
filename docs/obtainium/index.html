@@ -55,7 +55,7 @@
      if(!releasesResponse.ok) throw new Error('GitHub Releases API: '+releasesResponse.status);
      const releases=await releasesResponse.json();
      for(const app of apps){
-       const parts=(app.name||'').match(/\\(([^)]+)\\)\\s*$/);
+       const parts=(app.name||'').match(/\(([^)]+)\)\s*$/);
        const source=(parts?parts[1]:'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
        const appTitle=(app.name||app.id).split(' (')[0].trim();
        const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -77,7 +77,7 @@
    }
 
    function releaseVersions(app){
-     const parts=(app.name||'').match(/\\(([^)]+)\\)\\s*$/);
+     const parts=(app.name||'').match(/\(([^)]+)\)\s*$/);
      const source=(parts?parts[1]:'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
      const appTitle=(app.name||app.id).split(' (')[0].trim();
      const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
