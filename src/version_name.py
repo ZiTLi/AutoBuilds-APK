@@ -31,6 +31,37 @@ def find_aapt() -> str:
     raise RuntimeError("Android aapt was not found; cannot safely read APK metadata")
 
 
+def build_version_name(app_label: str, app_version: str, patch_version: str, branding: str) -> str:
+    """Build a consistent, branded versionName for every patched application.
+
+    The branding prefix identifies the patch ecosystem (Morphe/ReVanced).
+    App labels are whitespace-normalized but their original letter casing is
+    deliberately preserved; title-casing would corrupt names such as iPlayer,
+    eBay, and Google Photos.
+    """
+    values = {
+        "app_label": app_label,
+        "app_version": app_version,
+        "patch_version": patch_version,
+        "branding": branding,
+    }
+    for field, value in values.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{field} must be a non-empty string")
+        if "\\n" in value or "\\r" in value:
+            raise ValueError(f"{field} must be a single-line string")
+
+    label = " ".join(app_label.split())
+    prefix = " ".join(branding.split())
+    # Avoid duplicating the framework name when the APK label already contains it.
+    if label.casefold().startswith((prefix + " ").casefold()):
+        branded_label = label
+    else:
+        branded_label = f"{prefix} {label}"
+
+    return f"{branded_label} {app_version.strip()} v{patch_version.strip()}"
+
+
 def read_metadata(apk: Path) -> dict:
     result = subprocess.run(
         [find_aapt(), "dump", "badging", str(apk)],
