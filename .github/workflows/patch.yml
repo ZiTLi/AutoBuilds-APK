@@ -42,7 +42,7 @@ jobs:
           curl -L "https://github.com/revanced/revanced-integrations/releases/latest/download/app-release-unsigned.apk" -o tools/integrations.apk
       
       - name: Cache Tools
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         id: cache-tools
         with:
           path: tools/
@@ -169,7 +169,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Restore Cached Tools
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: tools/
           key: revanced-tools-${{ hashFiles('patch-config.json', 'arch-config.json') }}
@@ -185,7 +185,7 @@ jobs:
           pip install requests beautifulsoup4
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
