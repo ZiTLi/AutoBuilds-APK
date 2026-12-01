@@ -3,6 +3,8 @@
 import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from record_build import extract_package_id
 from src.app_naming import build_release_title
 def gh(args):
