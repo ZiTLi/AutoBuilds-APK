@@ -61,6 +61,7 @@ def main():
     # Preserve planner state (source signatures, configured versions and
     # version-detection metadata) in each dedicated release manifest.
     entries={}
+    recorded_keys={record["key"] for _,record in records}
     if a.planner_manifest.is_file():
         planner=json.loads(a.planner_manifest.read_text(encoding="utf-8"))
         planner_entries=planner.get("entries",{})
@@ -72,6 +73,11 @@ def main():
                 entry=dict(value)
                 pending=entry.pop("pending_source_sig","")
                 if pending:
+                    if key not in recorded_keys:
+                        raise RuntimeError(
+                            f"Planner requested a rebuild for {key}, but no build record was produced; "
+                            "refusing to advance source_sig"
+                        )
                     entry["source_sig"]=pending
                 entries[key]=entry
 
