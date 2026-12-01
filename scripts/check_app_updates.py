@@ -1081,30 +1081,7 @@ def main() -> int:
         full = build_full_matrix()
         logging.info(f"Full matrix: {len(full)} (app, source, arch) entries")
 
-        if FORCE_FULL and not SINGLE_APP_ONLY:
-            logging.info("FORCE_FULL_REBUILD=true -> rebuilding everything")
-            old_manifest = None
-        else:
-            old_manifest = fetch_existing_manifest()
-
-        existing_apks = fetch_existing_apk_names()
-        logging.info(f"Existing release has {len(existing_apks)} APK assets")
-
-        if old_manifest is None and not FORCE_FULL and not SINGLE_APP_ONLY:
-            # No manifest yet -> first incremental run; rebuild everything once
-            # to populate it. (Future runs will be incremental.)
-            emit_full_rebuild("no manifest in existing release (first incremental run)")
-            return 0
-
-        build_mx, carry_over, new_entries = plan_incremental(
-            full, old_manifest, existing_apks)
-
         if SINGLE_APP_ONLY:
-            if old_manifest is None:
-                raise RuntimeError(
-                    "Single-app build requires an existing manifest.json so other apps "
-                    "can be preserved in the rolling release. Run a normal build once first."
-                )
             selected = [
                 item for item in load_patch_config()
                 if item.get("app_name") == SINGLE_APP_NAME
@@ -1115,47 +1092,45 @@ def main() -> int:
                     f"Unknown or ambiguous SINGLE_APP_NAME={SINGLE_APP_NAME!r}; "
                     f"configured apps: {configured}"
                 )
-            selected_pair = (selected[0]["app_name"], selected[0]["source"])
-            if not any(
-                (entry["app_name"], entry["source"]) == selected_pair
-                for entry in full
-            ):
-                raise RuntimeError(f"No build matrix entries found for {selected_pair}")
-
-            # A focused build must not discard other apps that happened to have
-            # pending updates. Keep their currently published APK references in
-            # the manifest; the next normal run will process their updates.
-            missing_other_apks = [
-                entry for entry in full
-                if (entry["app_name"], entry["source"]) != selected_pair
-                and not (new_entries.get(make_manifest_key(
-                    entry["app_name"], entry["source"], entry["arch"]
-                ), {}).get("apk") or "").strip()
-            ]
-            if missing_other_apks:
-                raise RuntimeError(
-                    "Cannot safely run a single-app build: other configured apps "
-                    "have no APK recorded in manifest.json: "
-                    + ", ".join(sorted({
-                        f"{entry['app_name']}/{entry['source']}/{entry['arch']}"
-                        for entry in missing_other_apks
-                    }))
-                )
-
             build_mx = [{
-                "app_name": selected_pair[0],
-                "source": selected_pair[1],
+                "app_name": selected[0]["app_name"],
+                "source": selected[0]["source"],
             }]
-            carry_over = sorted({
-                str(entry.get("apk") or "").strip()
-                for entry in new_entries.values()
-                if (entry.get("app_name"), entry.get("source")) != selected_pair
-                and str(entry.get("apk") or "").strip()
-            })
-            logging.info(
-                "SINGLE_APP_ONLY=true -> forcing only %s/%s; preserving %d other APK(s)",
-                selected_pair[0], selected_pair[1], len(carry_over)
+            Path("build_matrix.json").write_text(json.dumps(build_mx), encoding="utf-8")
+            Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
+            Path("new_manifest.json").write_text(
+                json.dumps({"entries": {}}, indent=2), encoding="utf-8"
             )
+            write_gh_output("build_matrix", json.dumps(build_mx))
+            write_gh_output("has_updates", "true")
+            write_gh_output("update_count", "1")
+            write_gh_output("total_count", str(len(full)))
+            write_gh_output("carry_count", "0")
+            write_gh_output("incremental", "false")
+            logging.info(
+                "SINGLE_APP_ONLY=true -> building only %s/%s; "
+                "the rolling release and all other app releases are left untouched",
+                selected[0]["app_name"], selected[0]["source"]
+            )
+            return 0
+
+        if FORCE_FULL:
+            logging.info("FORCE_FULL_REBUILD=true -> rebuilding everything")
+            old_manifest = None
+        else:
+            old_manifest = fetch_existing_manifest()
+
+        existing_apks = fetch_existing_apk_names()
+        logging.info(f"Existing release has {len(existing_apks)} APK assets")
+
+        if old_manifest is None and not FORCE_FULL:
+            # No manifest yet -> first incremental run; rebuild everything once
+            # to populate it. (Future runs will be incremental.)
+            emit_full_rebuild("no manifest in existing release (first incremental run)")
+            return 0
+
+        build_mx, carry_over, new_entries = plan_incremental(
+            full, old_manifest, existing_apks)
 
         Path("build_matrix.json").write_text(json.dumps(build_mx), encoding="utf-8")
         Path("carry_over.json").write_text(json.dumps(carry_over), encoding="utf-8")
