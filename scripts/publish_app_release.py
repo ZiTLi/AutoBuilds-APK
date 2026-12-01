@@ -20,6 +20,7 @@ def main():
     ap.add_argument("--app",required=True); ap.add_argument("--source",required=True)
     ap.add_argument("--apks-dir",type=Path,default=Path("release-apks"))
     ap.add_argument("--records-dir",type=Path,default=Path("build_records"))
+    ap.add_argument("--planner-manifest",type=Path,default=Path("new_manifest.json"))
     a=ap.parse_args()
     repo=os.environ.get("GITHUB_REPOSITORY","")
     if not repo or "/" not in repo: raise RuntimeError("GITHUB_REPOSITORY is missing")
@@ -57,7 +58,61 @@ def main():
     label=LABELS.get(a.app,a.app.replace("-"," ").title())
     title=f"{label} {appver} v{patchver}"
     tag=f"{a.app}-v{safe(appver)}-v{safe(patchver)}"
-    entries={r["key"]:r for _,r in records}
+    # Preserve planner state (source signatures, configured versions and
+    # version-detection metadata) in each dedicated release manifest.
+    entries={}
+    recorded_keys={record["key"] for _,record in records}
+    if a.planner_manifest.is_file():
+        planner=json.loads(a.planner_manifest.read_text(encoding="utf-8"))
+        planner_entries=planner.get("entries",{})
+        if not isinstance(planner_entries,dict):
+            raise RuntimeError("Planner manifest entries must be an object")
+        for key,value in planner_entries.items():
+            if (str(value.get("app_name","")).lower()==a.app.lower()
+                    and str(value.get("source","")).lower()==a.source.lower()):
+                entry=dict(value)
+                pending=entry.pop("pending_source_sig","")
+                if pending:
+                    if key not in recorded_keys:
+                        raise RuntimeError(
+                            f"Planner requested a rebuild for {key}, but no build record was produced; "
+                            "refusing to advance source_sig"
+                        )
+                    entry["source_sig"]=pending
+                entries[key]=entry
+
+    for apk,record in records:
+        key=record["key"]
+        entry=entries.get(key,{})
+        entry.update({
+            "app_name":a.app,
+            "source":a.source,
+            "arch":record.get("arch","universal"),
+            "apk":apk.name,
+            "package_id":record["package_id"],
+            "built_version":record.get("resolved_version",""),
+            "built_at":record.get("built_at",""),
+            "dates":record.get("dates",{}),
+            "version_agnostic":bool(record.get("version_agnostic")),
+        })
+        if record.get("version_mode"):
+            entry["version_mode"]=record["version_mode"]
+        entries[key]=entry
+
+    if not entries:
+        raise RuntimeError(f"No planner/build manifest entries found for {a.app}/{a.source}")
+    for key, entry in entries.items():
+        missing = [
+            field for field in ("apk", "package_id", "built_version", "source_sig")
+            if not str(entry.get(field) or "").strip()
+        ]
+        if missing:
+            raise RuntimeError(
+                f"Incomplete dedicated manifest entry {key}: missing {', '.join(missing)}"
+            )
+        if entry.get("pending_source_sig"):
+            raise RuntimeError(f"Unresolved pending source signature for {key}")
+
     manifest={"schema":1,"app_name":a.app,"source":a.source,"app_version":appver,
               "patch_version":patchver,"release_tag":tag,"release_title":title,"entries":entries}
     manifest_path=a.apks_dir/f"manifest-{a.app}-{a.source}.json"

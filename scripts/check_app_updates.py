@@ -4,7 +4,7 @@ Incremental update checker for Morphe AutoBuilds.
 
 Strategy:
 1. Read patch-config.json + arch-config.json -> full expected matrix.
-2. Fetch existing 'latest' release manifest (manifest.json asset, if present).
+2. Load the latest manifest asset from each configured app's dedicated release.
 3. For each (app, source, arch):
    - Determine current configured app version (from apps/<platform>/<app>.json).
    - Determine current patch-source signature (latest GitHub release tag(s) of
@@ -45,8 +45,6 @@ ARCH_CONFIG = REPO_ROOT / "arch-config.json"
 SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 
-MANIFEST_NAME = "manifest.json"
-RELEASE_TAG = "latest"
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
@@ -677,56 +675,97 @@ def _get_repo_owner_name() -> Optional[Tuple[str, str]]:
     return owner, name
 
 
-def fetch_existing_manifest() -> Optional[dict]:
-    # Incremental state is stored on this repository's GitHub Release.
-    rc, _, err = run_gh(["release", "download", RELEASE_TAG,
-                         "--pattern", MANIFEST_NAME, "--clobber"])
-    if rc != 0:
-        msg = err.strip()[:120]
-        logging.info(f"No existing '{MANIFEST_NAME}' on '{RELEASE_TAG}' ({msg})")
-        return None
-    try:
-        with open(MANIFEST_NAME, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception as e:
-        logging.warning(f"Bad manifest.json: {e}")
-        return None
-
-
-def fetch_existing_apk_names() -> List[str]:
+def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
+    """Build the incremental state from the latest dedicated release of each configured app/source."""
     repo = _get_repo_owner_name()
-    if repo:
-        owner, name = repo
-        rc, out, _ = run_gh(
-            ["api", f"repos/{owner}/{name}/releases/tags/{RELEASE_TAG}", "--jq", ".id"]
-        )
-        rel_id = out.strip() if rc == 0 else ""
-        if rel_id:
-            rc, out, _ = run_gh(
-                [
-                    "api",
-                    "--paginate",
-                    f"repos/{owner}/{name}/releases/{rel_id}/assets?per_page=100",
-                    "--jq",
-                    ".[].name",
-                ],
-                timeout=300,
-            )
-            if rc == 0:
-                names = [ln.strip() for ln in out.splitlines() if ln.strip()]
-                return [n for n in names if n.endswith(".apk")]
+    if not repo:
+        logging.error("GITHUB_REPOSITORY is missing; cannot read dedicated releases")
+        return None, []
 
-    rc, out, _ = run_gh(["release", "view", RELEASE_TAG, "--json", "assets"])
+    owner, name = repo
+    rc, out, err = run_gh([
+        "api", "--paginate", "--slurp", f"repos/{owner}/{name}/releases?per_page=100"
+    ], timeout=300)
     if rc != 0:
-        return []
+        logging.error(f"Could not list dedicated releases: {err.strip()}")
+        return None, []
+
     try:
-        return [
-            a.get("name", "")
-            for a in json.loads(out).get("assets", [])
-            if a.get("name", "").endswith(".apk")
+        pages = json.loads(out)
+        if not isinstance(pages, list):
+            raise ValueError("GitHub releases response is not an array")
+        releases = (
+            [release for page in pages for release in page]
+            if pages and isinstance(pages[0], list)
+            else pages
+        )
+    except Exception as exc:
+        logging.error(f"Invalid GitHub releases response: {exc}")
+        return None, []
+
+    merged = {"entries": {}}
+    apk_names: List[str] = []
+    missing = []
+    import tempfile
+
+    for item in load_patch_config():
+        app = str(item.get("app_name") or "").strip()
+        source = str(item.get("source") or "").strip()
+        if not app or not source:
+            continue
+        asset_name = f"manifest-{app}-{source}.json"
+        candidates = [
+            rel for rel in releases
+            if not rel.get("draft") and not rel.get("prerelease")
+            and any(asset.get("name") == asset_name for asset in rel.get("assets", []))
         ]
-    except Exception:
-        return []
+        candidates.sort(key=lambda rel: rel.get("published_at") or "", reverse=True)
+        if not candidates:
+            missing.append(f"{app}/{source}")
+            continue
+
+        release = candidates[0]
+        tag = release.get("tag_name")
+        with tempfile.TemporaryDirectory(prefix="app-manifest-") as temp_dir:
+            rc, _, err = run_gh([
+                "release", "download", str(tag), "--repo", f"{owner}/{name}",
+                "--pattern", asset_name, "--dir", temp_dir, "--clobber"
+            ], timeout=300)
+            manifest_path = Path(temp_dir) / asset_name
+            if rc != 0 or not manifest_path.is_file():
+                logging.error(f"Could not download {asset_name} from {tag}: {err.strip()}")
+                return None, []
+            try:
+                data = json.loads(manifest_path.read_text(encoding="utf-8"))
+                entries = data.get("entries", {})
+                if not isinstance(entries, dict) or not entries:
+                    raise ValueError("manifest entries are empty or invalid")
+                if str(data.get("app_name", "")).lower() != app.lower() or str(data.get("source", "")).lower() != source.lower():
+                    raise ValueError("manifest app/source does not match patch-config")
+                for key, value in entries.items():
+                    merged["entries"][key] = value
+            except Exception as exc:
+                logging.error(f"Invalid {asset_name} in {tag}: {exc}")
+                return None, []
+
+        release_apks = [
+            asset.get("name", "") for asset in release.get("assets", [])
+            if str(asset.get("name", "")).lower().endswith(".apk")
+        ]
+        apk_names.extend(release_apks)
+        logging.info(f"  Loaded {app}/{source}: {tag}, {len(release_apks)} APK(s)")
+
+    if missing:
+        logging.error("Dedicated release manifests are missing for: " + ", ".join(missing))
+        return None, []
+
+    if not merged["entries"]:
+        logging.error("No entries found in dedicated release manifests")
+        return None, []
+
+    logging.info(f"Loaded {len(merged['entries'])} manifest entries from dedicated releases")
+    return merged, sorted(set(apk_names))
+
 
 
 # ---------------------------------------------------------------------------
@@ -853,7 +892,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             )
             carried_apk = ""
         # built_version is the version actually shipped in the carried APK
-        # (populated post-build by record_build.py -> merge_manifest.py). Carry
+        # (populated post-build by record_build.py and the dedicated release publisher). Carry
         # it forward so we can compare it against the store's newest version.
         old_built_ver = (old or {}).get("built_version", "")
         if old:
@@ -878,7 +917,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             # apk filename is filled in *after* build by the workflow; for now
             # carry over whatever the old manifest had so we know what to keep.
             "apk": carried_apk,
-            # Persisted by merge_manifest.py after a successful build: how the
+            # Persisted in the dedicated manifest after a successful build: how the
             # builder chose the version (store "latest" for version-agnostic
             # patches, or a patch-declared version). Carried forward so the
             # planner keeps applying the right rebuild rule.
@@ -974,7 +1013,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             build_matrix.append(entry)
             # IMPORTANT: for rebuild entries, keep the OLD source_sig in the
             # manifest. Store the current (new) sig in 'pending_source_sig'.
-            # merge_manifest.py will promote it to 'source_sig' only after a
+            # dedicated release publisher will promote it to 'source_sig' only after a
             # successful build writes a build record. This prevents a failed
             # build from "consuming" the signature change: if the build fails
             # the next planner run will still see old_sig != cur_sig and retry.
@@ -1062,10 +1101,30 @@ def emit_full_rebuild(reason: str) -> None:
     full = build_full_matrix()
     Path("build_matrix.json").write_text(json.dumps(full), encoding="utf-8")
     Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
-    # Empty manifest -> next run will treat everything as 'new-entry' until a
-    # successful build writes a fresh manifest.
+    # Seed the manifest with planner metadata even on the first migration
+    # run. The dedicated publisher promotes pending_source_sig only after the
+    # corresponding APK build record is present and published successfully.
+    seeded_entries = {}
+    for item in full:
+        app = item["app_name"]
+        source = item["source"]
+        arch = item["arch"]
+        key = make_manifest_key(app, source, arch)
+        seeded_entries[key] = {
+            "app_name": app,
+            "source": source,
+            "arch": arch,
+            "config_version": load_app_config_version(app),
+            "source_sig": "",
+            "pending_source_sig": get_source_signature(source),
+            "apk": "",
+            "built_version": "",
+            "version_agnostic": False,
+            "version_mode": "",
+            "package_id": "",
+        }
     Path("new_manifest.json").write_text(
-        json.dumps({"entries": {}}, indent=2), encoding="utf-8")
+        json.dumps({"entries": seeded_entries}, indent=2), encoding="utf-8")
     write_gh_output("build_matrix", json.dumps(full))
     write_gh_output("has_updates", "true" if full else "false")
     write_gh_output("update_count", str(len(full)))
@@ -1083,9 +1142,9 @@ def main() -> int:
             logging.info("FORCE_FULL_REBUILD=true -> rebuilding everything")
             old_manifest = None
         else:
-            old_manifest = fetch_existing_manifest()
-
-        existing_apks = fetch_existing_apk_names()
+            old_manifest, existing_apks = fetch_dedicated_release_state()
+        if FORCE_FULL:
+            existing_apks = []
         logging.info(f"Existing release has {len(existing_apks)} APK assets")
 
         if old_manifest is None and not FORCE_FULL:
