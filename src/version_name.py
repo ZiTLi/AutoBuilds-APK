@@ -127,9 +127,19 @@ def _replace_manifest_version_name(data: bytes, new_value: str) -> bytes:
     if kind != 0x0003 or header_size != 8 or total_size != len(data):
         raise ValueError("APK manifest is not valid Android binary XML")
 
-    chunks = []
+    rebuilt_chunks = []
     pos = header_size
     pool_info = None
+    strings = None
+    utf8 = False
+    raw_strings = b""
+    raw_styles = b""
+    flags = 0
+    style_offsets_existing = []
+    android_ns = None
+    attr_name = None
+    new_index = None
+    replaced = 0
     while pos < len(data):
         if pos + 8 > len(data):
             raise ValueError("Truncated Android XML chunk")
@@ -138,8 +148,17 @@ def _replace_manifest_version_name(data: bytes, new_value: str) -> bytes:
             raise ValueError("Invalid Android XML chunk bounds")
         chunk = data[pos:pos + c_size]
         if c_kind == 0x0001:
+            if strings is not None:
+                raise ValueError("Android binary XML contains multiple string pools")
+            strings, utf8, raw_strings, raw_styles, flags, style_offsets_existing = _parse_string_pool(chunk)
             _, old_header, old_size, old_count, style_count, _, old_strings_start, old_styles_start = struct.unpack_from("<HHIIIIII", chunk)
             offsets = list(struct.unpack_from(f"<{old_count}I", chunk, old_header)) if old_count else []
+            try:
+                android_ns = strings.index(ANDROID_NS)
+                attr_name = strings.index(VERSION_NAME_ATTR)
+            except ValueError as exc:
+                raise ValueError("Manifest string pool is missing android namespace or versionName") from exc
+            new_index = len(strings)
             style_start = old_header + old_count * 4
             style_offsets_existing = list(struct.unpack_from(f"<{style_count}I", chunk, style_start)) if style_count else []
 
@@ -175,6 +194,8 @@ def _replace_manifest_version_name(data: bytes, new_value: str) -> bytes:
                 )
             rebuilt_chunks.append(rebuilt)
         elif c_kind == 0x0102:
+            if strings is None or new_index is None:
+                raise ValueError("Android binary XML string pool must precede manifest elements")
             if len(chunk) < 36:
                 raise ValueError("Truncated manifest root element")
             ext = struct.unpack_from("<I", chunk, 2)[0]
