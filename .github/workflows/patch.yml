@@ -204,8 +204,8 @@ jobs:
           path: build_records/
           if-no-files-found: ignore
 
-  create-single-release:
-    name: Create Single Release
+  publish-app-releases:
+    name: Publish Independent App Releases
     needs: [check-updates, build-apps]
     runs-on: ubuntu-latest
     if: always() && needs.check-updates.outputs.has_updates == 'true' && needs.build-apps.result == 'success'
@@ -236,35 +236,15 @@ jobs:
           pattern: build-records-*
         continue-on-error: true
 
-      - name: Check if Any APKs Were Built
-        id: check-apks
-        run: |
-          built_count=$(find ./all-apks -name "*.apk" 2>/dev/null | wc -l)
-          echo "Built APKs: $built_count"
-
-          if [ "$built_count" -eq 0 ]; then
-            echo "❌ No rebuilt APKs available"
-            echo "skip_release=true" >> $GITHUB_OUTPUT
-          else
-            echo "✅ $built_count rebuilt APK(s) ready for release"
-            echo "skip_release=false" >> $GITHUB_OUTPUT
-          fi
-      
-      - name: Collect All APKs
-        if: steps.check-apks.outputs.skip_release == 'false'
+      - name: Collect Rebuilt APKs
         run: |
           mkdir -p ./release-apks
-          echo "📦 Collecting rebuilt APKs..."
           find ./all-apks -name "*.apk" -exec cp -f {} ./release-apks/ \; 2>/dev/null || true
-
-          echo "📁 APKs ready for release:"
-          ls -la ./release-apks/
-
-          final_count=$(ls -1 ./release-apks/*.apk 2>/dev/null | wc -l || echo "0")
-          echo "📊 Total APKs: $final_count"
+          count=$(find ./release-apks -maxdepth 1 -name "*.apk" | wc -l)
+          echo "Rebuilt APKs available for dedicated releases: $count"
+          test "$count" -gt 0
 
       - name: Prepare Build Records
-        if: steps.check-apks.outputs.skip_release == 'false'
         run: |
           mkdir -p build_records
           if [ -d ./all-records ]; then
@@ -273,46 +253,11 @@ jobs:
           echo "Build records prepared:"
           ls -la ./build_records/
 
-      - name: Build Final Manifest
-        if: steps.check-apks.outputs.skip_release == 'false'
-        run: |
-          echo "🧾 Building manifest.json from build-plan + build records..."
-          # The new_manifest.json (post-plan baseline) lives in the build-plan artifact.
-          if [ -f ./build-plan/new_manifest.json ]; then
-            cp ./build-plan/new_manifest.json ./new_manifest.json
-          fi
-          # Re-read Package IDs from the final patched APK artifacts now, then write
-          # those exact values into manifest.json before any release is uploaded.
-          python scripts/merge_manifest.py
-          if [ -f manifest.json ]; then
-            echo "✅ manifest.json built:"
-            jq '.entries | length' manifest.json || true
-            cp manifest.json ./release-apks/manifest.json
-          fi
-
-      - name: Validate GitHub Auth
-        if: steps.check-apks.outputs.skip_release == 'false'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python scripts/validate_github_auth.py
-
-      - name: Publish to GitHub Releases
-        if: steps.check-apks.outputs.skip_release == 'false'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          python scripts/github_publish_release.py --apks-dir ./release-apks --tag latest
-
       - name: Validate release notes scripts
-        if: steps.check-apks.outputs.skip_release == 'false'
         run: |
           python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py
 
       - name: Publish independent release for every rebuilt app
-        if: steps.check-apks.outputs.skip_release == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -327,19 +272,11 @@ jobs:
             fi
           done < <(jq -c '.patch_list[]' patch-config.json)
 
-      - name: Publish Summary
-        if: steps.check-apks.outputs.skip_release == 'false'
-        run: |
-          count=$(ls -1 ./release-apks/*.apk 2>/dev/null | wc -l)
-          echo "Published $count APK(s) plus manifest to the release."
-
-
   sync-obtainium:
     name: Sync Obtainium Import List
-    needs: [check-updates, build-apps, create-single-release]
+    needs: [check-updates, build-apps, publish-app-releases]
     runs-on: ubuntu-latest
-    # Sync after a successful release, or on a no-update run (the current
-    # latest release already contains all APKs). Never publish a new list
+    # Sync after a successful release, or on a no-update run (the dedicated app releases already contain the current APKs). Never publish a new list
     # after a failed build.
     if: >-
       always() &&
@@ -348,12 +285,12 @@ jobs:
         (
           needs.check-updates.outputs.has_updates == 'true' &&
           needs.build-apps.result == 'success' &&
-          needs.create-single-release.result == 'success'
+          needs.publish-app-releases.result == 'success'
         ) ||
         (
           needs.check-updates.outputs.has_updates != 'true' &&
           needs.build-apps.result == 'skipped' &&
-          needs.create-single-release.result == 'skipped'
+          needs.publish-app-releases.result == 'skipped'
         )
       )
     permissions:
@@ -392,7 +329,7 @@ jobs:
 
   cleanup:
     name: Cleanup Workflow Runs
-    needs: [build-apps, create-single-release]
+    needs: [build-apps, publish-app-releases]
     runs-on: ubuntu-latest
     if: always()
     permissions:
