@@ -1128,9 +1128,9 @@ def main() -> int:
             logging.info("FORCE_FULL_REBUILD=true -> rebuilding everything")
             old_manifest = None
         else:
-            old_manifest = fetch_existing_manifest()
-
-        existing_apks = fetch_existing_apk_names()
+            old_manifest, existing_apks = fetch_dedicated_release_state()
+        if FORCE_FULL:
+            existing_apks = []
         logging.info(f"Existing release has {len(existing_apks)} APK assets")
 
         if old_manifest is None and not FORCE_FULL:
