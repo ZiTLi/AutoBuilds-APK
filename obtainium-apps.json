@@ -2,8 +2,8 @@
   {
     "id": "cn.wps.moffice_eng",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
-    "author": "ZiTLi",
-    "name": "WPS Office (GinaArena)",
+    "author": "APK 26.11.1 | Патч 2.16.0",
+    "name": "WPS Office (ginarena)",
     "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
   },
   {
