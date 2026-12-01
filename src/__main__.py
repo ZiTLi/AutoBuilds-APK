@@ -514,9 +514,14 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         original_metadata = version_name.read_metadata(output_apk)
         if not original_metadata["version_name"]:
             raise RuntimeError(f"APK for {app_name} has an empty original versionName")
-        expected_version_name = (
-            f"{original_metadata['app_label']} "
-            f"{original_metadata['version_name']} v{patch_version}"
+        # Brand versionName consistently for every app, based on the patch
+        # ecosystem detected above. Preserve the APK's exact app-label casing.
+        branding = "Morphe" if is_morphe else "ReVanced"
+        expected_version_name = version_name.build_version_name(
+            app_label=original_metadata["app_label"],
+            app_version=original_metadata["version_name"],
+            patch_version=patch_version,
+            branding=branding,
         )
         metadata_snapshot = output_apk.with_name(output_apk.name + ".metadata.json")
         version_name.save_snapshot(output_apk, metadata_snapshot)
