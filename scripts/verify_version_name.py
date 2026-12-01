@@ -41,8 +41,19 @@ def main():
           f"{original['app_label']!r} -> {current['app_label']!r}")
 
     entries = _entry_hashes(apk)
-    check("All non-manifest APK entries unchanged", entries == before["entries"],
-          f"{len(entries)} payloads compared")
+    baseline_entries = before["entries"]
+    if entries != baseline_entries:
+        added = sorted(set(entries) - set(baseline_entries))
+        removed = sorted(set(baseline_entries) - set(entries))
+        changed = sorted(
+            name for name in set(entries) & set(baseline_entries)
+            if entries[name] != baseline_entries[name]
+        )
+        print(f"[DIAGNOSTIC] Added entries ({len(added)}): {added[:20]}", flush=True)
+        print(f"[DIAGNOSTIC] Removed entries ({len(removed)}): {removed[:20]}", flush=True)
+        print(f"[DIAGNOSTIC] Changed entries ({len(changed)}): {changed[:20]}", flush=True)
+    check("All non-manifest APK entries unchanged", entries == baseline_entries,
+          f"{len(entries)} final payloads; {len(baseline_entries)} baseline payloads")
 
     with zipfile.ZipFile(apk, "r") as archive:
         bad = archive.testzip()
