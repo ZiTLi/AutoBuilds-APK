@@ -50,9 +50,13 @@
 
    // Read versions from the repository's existing GitHub release tags.
    // No app/version data is stored in this page or in obtainium-apps.json.
-   const releasesResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
-   if(!releasesResponse.ok) throw new Error('Не удалось загрузить версии релизов ('+releasesResponse.status+')');
-   const releases=await releasesResponse.json();
+   let releases=[];
+   try{
+     const releasesResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+     if(releasesResponse.ok) releases=await releasesResponse.json();
+   }catch(error){
+     console.warn('Не удалось загрузить версии релизов:',error);
+   }
 
    function releaseVersions(app){
      const appTitle=(app.name||app.id).split(' (')[0].trim();
