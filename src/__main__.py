@@ -516,7 +516,9 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         }.get(arch, ["lib/x86/*", "lib/x86_64/*"])
         stripped = utils.strip_zip_entries(output_apk, strip_patterns)
 
-        need_align = stripped
+        # Apktool rebuilds the WPS APK manifest, so re-align that APK even
+        # when no ABI libraries were stripped.
+        need_align = stripped or app_name == "wps-office"
         if app_name in ("tiktok", "twitter", "x-new"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)
@@ -536,7 +538,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 aligned_apk = output_apk.with_suffix(".aligned.apk")
                 utils.run_process([zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)])
                 aligned_apk.replace(output_apk)
-            elif app_name in ("tiktok", "twitter", "x-new"):
+            elif app_name in ("tiktok", "twitter", "x-new", "wps-office"):
                 raise RuntimeError("zipalign not found")
 
         try:
