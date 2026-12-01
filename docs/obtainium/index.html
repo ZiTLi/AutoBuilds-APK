@@ -48,29 +48,43 @@
    const apps=await response.json();
    if(!Array.isArray(apps)||apps.length===0) throw new Error('Список приложений пуст или имеет неверный формат');
 
-   // Read versions from the repository's existing GitHub release tags.
-   // No app/version data is stored in this page or in obtainium-apps.json.
-   let releases=[];
+   // Read build versions from the existing manifest.json attached to
+   // the repository's "latest" release. Fall back to its APK filenames.
+   let manifestEntries=[];
+   let releaseApks=[];
    try{
-     const releasesResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
-     if(releasesResponse.ok) releases=await releasesResponse.json();
+     const latestResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases/tags/latest',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+     if(latestResponse.ok){
+       const latestRelease=await latestResponse.json();
+       const manifestAsset=(latestRelease.assets||[]).find(asset=>asset.name==='manifest.json');
+       if(manifestAsset&&manifestAsset.url){
+         const manifestResponse=await fetch(manifestAsset.url,{headers:{'Accept':'application/octet-stream'},cache:'no-store'});
+         if(manifestResponse.ok){
+           const manifest=await manifestResponse.json();
+           manifestEntries=Object.values(manifest.entries||{});
+         }
+       }
+       releaseApks=Array.from((latestRelease.body||'').matchAll(/^\\s*-\\s+(\\S+\\.apk)\\b/gm),match=>match[1]);
+     }
    }catch(error){
-     console.warn('Не удалось загрузить версии релизов:',error);
+     console.warn('Не удалось загрузить manifest.json релиза:',error);
    }
 
    function releaseVersions(app){
+     const parts=(app.name||'').match(/\\(([^)]+)\\)\\s*$/);
+     const source=(parts?parts[1]:'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
      const appTitle=(app.name||app.id).split(' (')[0].trim();
      const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-     const prefix=slug+'-v';
-     for(const release of releases){
-       const tag=String(release.tag_name||'');
-       if(!tag.startsWith(prefix)) continue;
-       const versions=tag.slice(prefix.length);
-       const separator=versions.lastIndexOf('-v');
-       if(separator<=0||separator===versions.length-2) continue;
-       return {apk:versions.slice(0,separator),patch:versions.slice(separator+2)};
-     }
-     return null;
+     const sourceMarker='-'+source+'-v';
+     const entry=manifestEntries.find(item=>String(item.app_name||'').toLowerCase()===slug&&String(item.source||'').toLowerCase()===source&&item.apk);
+     const filename=(entry&&entry.apk)||releaseApks.find(name=>name.startsWith(slug+'-v')&&name.includes(sourceMarker));
+     if(!filename) return null;
+     const start=slug+'-v';
+     if(!filename.startsWith(start)) return null;
+     const remainder=filename.slice(start.length).replace(/\\.apk$/i,'');
+     const separator=remainder.lastIndexOf(sourceMarker);
+     if(separator<=0||separator+sourceMarker.length>=remainder.length) return null;
+     return {apk:remainder.slice(0,separator),patch:remainder.slice(separator+sourceMarker.length)};
    }
 
    // Obtainium supports the plural /apps/ deep link. Use it directly,
