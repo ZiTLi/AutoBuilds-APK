@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import re
 import sys
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -23,8 +22,6 @@ APPS_DIR = ROOT / "apps"
 OUTPUT = ROOT / "obtainium-apps.json"
 REPO_URL = "https://github.com/ZiTLi/AutoBuilds-APK"
 AUTHOR = "ZiTLi"
-RELEASES_API = "https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases?per_page=100"
-_RELEASES: list[dict[str, Any]] | None = None
 
 APP_LABELS = {
     "youtube": "YouTube",
@@ -73,21 +70,6 @@ def display_label(value: str, aliases: dict[str, str]) -> str:
     return aliases.get(value.lower(), value.replace("-", " ").replace("_", " ").title())
 
 
-def obtainium_author(app: str, source: str) -> str:
-    global _RELEASES
-    if app != "wps-office" or source != "ginarena":
-        return AUTHOR
-
-    if _RELEASES is None:
-        request = urllib.request.Request(RELEASES_API, headers={"Accept": "application/vnd.github+json", "User-Agent": "AutoBuilds-APK"})
-        with urllib.request.urlopen(request, timeout=20) as response:
-            _RELEASES = json.loads(response.read().decode("utf-8"))
-    pattern = re.compile(r"^wps-office-v(.+)-v(.+)$")
-    for release in _RELEASES:
-        match = pattern.match(str(release.get("tag_name") or ""))
-        if match:
-            return f"APK {match.group(1)} | Патч {match.group(2)}"
-    raise ValueError("No published WPS Office (ginarena) release found")
 
 def generate() -> list[dict[str, str]]:
     config = load_json(PATCH_CONFIG)
@@ -126,7 +108,7 @@ def generate() -> list[dict[str, str]]:
         entries.append({
             "id": package_id,
             "url": REPO_URL,
-            "author": obtainium_author(app, source),
+            "author": AUTHOR,
             "name": f"{app_label} ({source_label})",
             "additionalSettings": json.dumps(settings, ensure_ascii=False, separators=(",", ":")),
         })
