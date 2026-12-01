@@ -167,7 +167,7 @@ def _replace_manifest_version_name(data: bytes, new_value: str) -> bytes:
                 "<HHIIIIII", 0x0001, old_header, rebuilt_size,
                 old_count + 1, style_count, flags, new_strings_start, new_styles_start
             )
-            rebuilt = header + chunk[8:old_header] + arrays + array_padding + new_raw + raw_styles
+            rebuilt = header + chunk[28:old_header] + arrays + array_padding + new_raw + raw_styles
             if len(rebuilt) != rebuilt_size:
                 raise ValueError(
                     f"String pool reconstruction size mismatch: "
