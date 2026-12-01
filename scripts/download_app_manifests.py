@@ -10,7 +10,8 @@ def main():
  repo=os.environ.get("GITHUB_REPOSITORY","")
  if not repo: raise RuntimeError("GITHUB_REPOSITORY is missing")
  cfg=json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
- releases=json.loads(run(["gh","api",f"repos/{repo}/releases?per_page=100"]))
+ pages=json.loads(run(["gh","api","--paginate","--slurp",f"repos/{repo}/releases?per_page=100"]))
+ releases=[rel for page in pages for rel in page] if pages and isinstance(pages[0],list) else pages
  out=Path("app-manifests"); out.mkdir(exist_ok=True)
  for item in cfg["patch_list"]:
   app=item["app_name"]; source=item["source"]; asset=f"manifest-{app}-{source}.json"
