@@ -95,8 +95,17 @@ def main():
 
     if not entries:
         raise RuntimeError(f"No planner/build manifest entries found for {a.app}/{a.source}")
-    if any(entry.get("pending_source_sig") for entry in entries.values()):
-        raise RuntimeError(f"Unresolved pending source signature for {a.app}/{a.source}")
+    for key, entry in entries.items():
+        missing = [
+            field for field in ("apk", "package_id", "built_version", "source_sig")
+            if not str(entry.get(field) or "").strip()
+        ]
+        if missing:
+            raise RuntimeError(
+                f"Incomplete dedicated manifest entry {key}: missing {', '.join(missing)}"
+            )
+        if entry.get("pending_source_sig"):
+            raise RuntimeError(f"Unresolved pending source signature for {key}")
 
     manifest={"schema":1,"app_name":a.app,"source":a.source,"app_version":appver,
               "patch_version":patchver,"release_tag":tag,"release_title":title,"entries":entries}
