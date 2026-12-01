@@ -44,6 +44,8 @@ jobs:
         run: |
           python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/check_app_updates.py src/__main__.py
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
+          python tests/test_update_planner.py
+          python tests/test_record_build.py
 
       - name: Validate GitHub Auth
         env:
@@ -79,7 +81,7 @@ jobs:
           name: build-plan
           path: |
             new_manifest.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 1
 
   patch-apps:
@@ -232,7 +234,6 @@ jobs:
         with:
           path: ./all-records
           pattern: build-records-*
-        continue-on-error: true
 
       - name: Collect Rebuilt APKs
         run: |
@@ -269,7 +270,11 @@ jobs:
           while IFS= read -r item; do
             app=$(jq -r '.app_name' <<< "$item")
             source=$(jq -r '.source' <<< "$item")
-            if compgen -G "./release-apks/${app}-*.apk" > /dev/null && compgen -G "./build_records/${app}__${source}__*.json" > /dev/null; then
+            if compgen -G "./release-apks/${app}-*.apk" > /dev/null; then
+              if ! compgen -G "./build_records/${app}__${source}__*.json" > /dev/null; then
+                echo "ERROR: APKs exist but build records are missing for $app/$source"
+                exit 1
+              fi
               python scripts/publish_app_release.py --app "$app" --source "$source" --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json
             else
               echo "No rebuilt APK for $app/$source; dedicated release unchanged."
