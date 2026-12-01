@@ -99,7 +99,7 @@ jobs:
 
       - name: Test release changelog selection
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/merge_manifest.py scripts/check_app_updates.py scripts/set_apk_version_name.py src/__main__.py
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/merge_manifest.py scripts/check_app_updates.py src/__main__.py
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
 
       - name: Validate GitHub Auth
@@ -220,15 +220,6 @@ jobs:
             echo "Waiting... ($i/30)"
             sleep 5
           done
-
-      - name: Install Apktool for WPS versionName
-        if: matrix.app_name == 'wps-office'
-        run: |
-          APKTOOL_VERSION=3.0.3
-          curl -fsSL "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" -o "$RUNNER_TEMP/apktool.jar"
-          echo "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  $RUNNER_TEMP/apktool.jar" | sha256sum -c -
-          echo "APKTOOL_JAR=$RUNNER_TEMP/apktool.jar" >> "$GITHUB_ENV"
-          java -jar "$RUNNER_TEMP/apktool.jar" --version
 
       - name: Build APK
         env:
