@@ -224,6 +224,13 @@ def main():
     patch_sources = source_changelogs(a.source)
     build_times = sorted({r.get("built_at", "") for r in records if r.get("built_at")})
     arches = sorted({r.get("arch", "не указана") for r in records})
+    app_release_date = next((
+        r.get("dates", {}).get("apk", {}).get("published_at")
+        for r in records
+        if isinstance(r.get("dates"), dict)
+        and isinstance(r.get("dates", {}).get("apk"), dict)
+        and r.get("dates", {}).get("apk", {}).get("published_at")
+    ), "")
     published_at = a.published_at or os.environ.get("RELEASE_PUBLISHED_AT", "")
 
     patch_sections = []
@@ -243,10 +250,16 @@ def main():
     patch_version_match = re.search(r"\bv(.+)$", a.title)
     patch_version = patch_version_match.group(1).strip() if patch_version_match else "Не указана"
     compiled = ", ".join(kyiv(x) for x in build_times) if build_times else "Не указана"
+    if app_release_date:
+        app_release_is_date_only = bool(re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", str(app_release_date)))
+        app_release_display = str(app_release_date) if app_release_is_date_only else kyiv(app_release_date) + " (Киев)"
+    else:
+        app_release_display = "Не указана"
     build_lines = [
         "## Сборка",
         f"- Приложение: {app_label}",
         f"- Версия приложения: {records[0].get('resolved_version') or 'Не указана'}",
+        f"- Релиз приложения: {app_release_display}",
         f"- Версия патчей: {patch_version}",
         f"- Источник: {a.source}",
         f"- Архитектуры: {', '.join(arches)}",
