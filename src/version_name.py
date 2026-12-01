@@ -48,7 +48,7 @@ def build_version_name(app_label: str, app_version: str, patch_version: str, bra
     for field, value in values.items():
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{field} must be a non-empty string")
-        if "\\n" in value or "\\r" in value:
+        if "\n" in value or "\r" in value:
             raise ValueError(f"{field} must be a single-line string")
 
     label = " ".join(app_label.split())
