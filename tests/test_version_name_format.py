@@ -32,6 +32,12 @@ class BuildVersionNameTests(unittest.TestCase):
             "Morphe Google Photos 1.2 v3",
         )
 
+    def test_brand_prefix_detection_is_case_insensitive(self):
+        self.assertEqual(
+            build_version_name("morphe Google Photos", "1.2", "3", "Morphe"),
+            "morphe Google Photos 1.2 v3",
+        )
+
     def test_framework_brand_is_selected_generically(self):
         self.assertEqual(
             build_version_name("YouTube", "20.1", "4.0", "ReVanced"),
