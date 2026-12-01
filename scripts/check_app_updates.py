@@ -50,8 +50,6 @@ RELEASE_TAG = "latest"
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
-SINGLE_APP_ONLY = os.environ.get("SINGLE_APP_ONLY", "false").lower() in ("true", "1", "yes")
-SINGLE_APP_NAME = os.environ.get("SINGLE_APP_NAME", "").strip()
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -1081,39 +1079,6 @@ def main() -> int:
         full = build_full_matrix()
         logging.info(f"Full matrix: {len(full)} (app, source, arch) entries")
 
-        if SINGLE_APP_ONLY:
-            selected = [
-                item for item in load_patch_config()
-                if item.get("app_name") == SINGLE_APP_NAME
-            ]
-            if len(selected) != 1:
-                configured = sorted({item.get("app_name", "") for item in load_patch_config()})
-                raise RuntimeError(
-                    f"Unknown or ambiguous SINGLE_APP_NAME={SINGLE_APP_NAME!r}; "
-                    f"configured apps: {configured}"
-                )
-            build_mx = [{
-                "app_name": selected[0]["app_name"],
-                "source": selected[0]["source"],
-            }]
-            Path("build_matrix.json").write_text(json.dumps(build_mx), encoding="utf-8")
-            Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
-            Path("new_manifest.json").write_text(
-                json.dumps({"entries": {}}, indent=2), encoding="utf-8"
-            )
-            write_gh_output("build_matrix", json.dumps(build_mx))
-            write_gh_output("has_updates", "true")
-            write_gh_output("update_count", "1")
-            write_gh_output("total_count", str(len(full)))
-            write_gh_output("carry_count", "0")
-            write_gh_output("incremental", "false")
-            logging.info(
-                "SINGLE_APP_ONLY=true -> building only %s/%s; "
-                "the rolling release and all other app releases are left untouched",
-                selected[0]["app_name"], selected[0]["source"]
-            )
-            return 0
-
         if FORCE_FULL:
             logging.info("FORCE_FULL_REBUILD=true -> rebuilding everything")
             old_manifest = None
@@ -1155,16 +1120,6 @@ def main() -> int:
     except Exception as e:
         logging.error(f"check_app_updates failed: {e}")
         traceback.print_exc()
-        if SINGLE_APP_ONLY:
-            # Never fall back to a full rebuild when the operator explicitly
-            # requested one app; that could publish an unintended full matrix.
-            write_gh_output("build_matrix", "[]")
-            write_gh_output("has_updates", "false")
-            write_gh_output("update_count", "0")
-            write_gh_output("total_count", "0")
-            write_gh_output("carry_count", "0")
-            write_gh_output("incremental", "false")
-            return 1
         emit_full_rebuild(f"unexpected error: {e}")
         return 0  # Never fail the workflow over a planning error.
 
