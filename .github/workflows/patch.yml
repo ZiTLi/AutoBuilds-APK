@@ -11,23 +11,6 @@ on:
         type: boolean
         required: false
         default: false
-      single_app_only:
-        description: "Force a rebuild of only the selected app and update only its dedicated release"
-        type: boolean
-        required: false
-        default: false
-      app_to_build:
-        description: "App to build when single-app mode is enabled"
-        type: choice
-        required: false
-        default: wps-office
-        options:
-          - wps-office
-          - google-photos
-          - youtube
-          - reddit
-          - youtube-music
-          - tiktok
   schedule:
     - cron: '0 6 * * *'  # Daily at 6 AM UTC
 
@@ -120,8 +103,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
-          SINGLE_APP_ONLY: ${{ inputs.single_app_only || 'false' }}
-          SINGLE_APP_NAME: ${{ inputs.app_to_build || 'wps-office' }}
         run: |
           python scripts/check_app_updates.py
 
@@ -348,7 +329,7 @@ jobs:
           ls -la ./build_records/
 
       - name: Build Final Manifest
-        if: steps.check-apks.outputs.skip_release == 'false' && inputs.single_app_only != true
+        if: steps.check-apks.outputs.skip_release == 'false'
         run: |
           echo "🧾 Building manifest.json from build-plan + build records..."
           # The new_manifest.json (post-plan baseline) lives in the build-plan artifact.
@@ -403,15 +384,9 @@ jobs:
 
       - name: Publish Summary
         if: steps.check-apks.outputs.skip_release == 'false'
-        env:
-          SINGLE_APP_ONLY: ${{ inputs.single_app_only || 'false' }}
         run: |
           count=$(ls -1 ./release-apks/*.apk 2>/dev/null | wc -l)
-          if [ "$SINGLE_APP_ONLY" = "true" ]; then
-            echo "Published $count APK(s) to the selected app's dedicated release. Rolling release left untouched."
-          else
-            echo "Published $count APK(s) plus manifest to the rolling release."
-          fi
+          echo "Published $count APK(s) plus manifest to the release."
 
 
   sync-obtainium:
