@@ -153,7 +153,7 @@ def _replace_manifest_version_name(data: bytes, new_value: str) -> bytes:
 
             encoded_new_string = _encode_pool_string(new_value, utf8)
             new_raw = raw_strings + encoded_new_string
-            new_raw += b"\\0" * ((-len(new_raw)) % 4)
+            new_raw += b"\0" * ((-len(new_raw)) % 4)
 
             new_strings_start = old_strings_start + 4
             new_styles_start = new_strings_start + len(new_raw) if old_styles_start else 0
