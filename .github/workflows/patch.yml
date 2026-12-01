@@ -42,7 +42,7 @@ jobs:
 
       - name: Test release changelog selection
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/merge_manifest.py scripts/check_app_updates.py src/__main__.py
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/check_app_updates.py src/__main__.py
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
 
       - name: Validate GitHub Auth
@@ -78,8 +78,6 @@ jobs:
         with:
           name: build-plan
           path: |
-            build_matrix.json
-            carry_over.json
             new_manifest.json
           if-no-files-found: warn
           retention-days: 1
@@ -221,7 +219,7 @@ jobs:
         with:
           name: build-plan
           path: ./build-plan
-        continue-on-error: true
+        # Required: dedicated release publishing needs the planner state.
 
       - name: Download All APK Artifacts
         uses: actions/download-artifact@v7
