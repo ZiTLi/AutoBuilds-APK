@@ -3,7 +3,7 @@
     "id": "cn.wps.moffice_eng",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "WPS Office (ginarena)",
+    "name": "WPS Office (GinaArena)",
     "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\"}"
   },
   {
