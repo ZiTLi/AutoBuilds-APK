@@ -56,6 +56,7 @@
      const latestResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases/tags/latest',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
      if(latestResponse.ok){
        const latestRelease=await latestResponse.json();
+       releaseApks=Array.from((latestRelease.body||'').matchAll(/^\s*-\s+(\S+\.apk)\b/gm),match=>match[1]);
        const manifestAsset=(latestRelease.assets||[]).find(asset=>asset.name==='manifest.json');
        if(manifestAsset&&manifestAsset.url){
          const manifestResponse=await fetch(manifestAsset.url,{headers:{'Accept':'application/octet-stream'},cache:'no-store'});
@@ -64,7 +65,6 @@
            manifestEntries=Object.values(manifest.entries||{});
          }
        }
-       releaseApks=Array.from((latestRelease.body||'').matchAll(/^\s*-\s+(\S+\.apk)\b/gm),match=>match[1]);
      }
    }catch(error){
      console.warn('Не удалось загрузить manifest.json релиза:',error);
