@@ -44,6 +44,10 @@ def _entry(apk="app-universal-src-v1.0.apk", built="1.0", sig="sig-1",
         "apk": apk,
         "built_version": built,
         "version_agnostic": agnostic,
+        # Planner state from a successfully published APK includes its verified
+        # package ID. Keep it in the shared fixture so these tests isolate the
+        # version/rebuild rules rather than triggering the legacy-manifest guard.
+        "package_id": "com.example.app",
     }
 
 
@@ -96,6 +100,14 @@ def test_patch_source_change_triggers_rebuild():
 def test_new_app_entry_triggers_rebuild():
     build, _, _ = _plan(_entry(apk="", built=""), store_latest="1.0", current_sig="sig-1")
     assert build == [{"app_name": "app", "source": "src"}]
+
+
+def test_legacy_manifest_without_package_id_triggers_rebuild():
+    entry = _entry()
+    entry.pop("package_id")
+    build, carry, _ = _plan(entry, store_latest="1.0")
+    assert build == [{"app_name": "app", "source": "src"}]
+    assert carry == []
 
 
 def main():
