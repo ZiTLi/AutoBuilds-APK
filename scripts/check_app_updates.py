@@ -1090,7 +1090,7 @@ def main() -> int:
         existing_apks = fetch_existing_apk_names()
         logging.info(f"Existing release has {len(existing_apks)} APK assets")
 
-        if old_manifest is None and not FORCE_FULL:
+        if old_manifest is None and not FORCE_FULL and not SINGLE_APP_ONLY:
             # No manifest yet -> first incremental run; rebuild everything once
             # to populate it. (Future runs will be incremental.)
             emit_full_rebuild("no manifest in existing release (first incremental run)")
