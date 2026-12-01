@@ -7,11 +7,13 @@ from pathlib import Path
 from os import getenv
 import subprocess
 import shutil
+import sys
 from src import (
     r2,
     utils,
     release,
-    downloader
+    downloader,
+    version_name
 )
 
 def _should_retry_with_older_version(output: str | None) -> bool:
@@ -502,28 +504,47 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         }.get(arch, ["lib/x86/*", "lib/x86_64/*"])
         stripped = utils.strip_zip_entries(output_apk, strip_patterns)
 
-        need_align = stripped
         if app_name in ("tiktok", "twitter", "x-new"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)
-            need_align = True
 
-        if need_align:
-            zipalign = shutil.which("zipalign")
-            if not zipalign:
-                for cand in (
-                    Path(apksigner).with_name("zipalign"),
-                    Path(apksigner).with_name("zipalign.exe"),
-                ):
-                    if cand.exists():
-                        zipalign = str(cand)
-                        break
-            if zipalign:
-                aligned_apk = output_apk.with_suffix(".aligned.apk")
-                utils.run_process([zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)])
-                aligned_apk.replace(output_apk)
-            elif app_name in ("tiktok", "twitter", "x-new"):
-                raise RuntimeError("zipalign not found")
+        # Capture the patched APK baseline after all existing transformations.
+        # The universal versionName rewrite must be the final manifest mutation
+        # before zipaligning and signing.
+        original_metadata = version_name.read_metadata(output_apk)
+        if not original_metadata["version_name"]:
+            raise RuntimeError(f"APK for {app_name} has an empty original versionName")
+        expected_version_name = (
+            f"{original_metadata['app_label']} "
+            f"{original_metadata['version_name']} v{patch_version}"
+        )
+        metadata_snapshot = output_apk.with_name(output_apk.name + ".metadata.json")
+        version_name.save_snapshot(output_apk, metadata_snapshot)
+        logging.info(
+            "Updating APK versionName: %r -> %r",
+            original_metadata["version_name"], expected_version_name
+        )
+        version_name.set_version_name(output_apk, expected_version_name)
+
+        # Rewriting AndroidManifest.xml changes ZIP offsets. Every APK must be
+        # zipaligned after this rewrite and before its final signature.
+        zipalign = shutil.which("zipalign")
+        if not zipalign:
+            for cand in (
+                Path(apksigner).with_name("zipalign"),
+                Path(apksigner).with_name("zipalign.exe"),
+            ):
+                if cand.exists():
+                    zipalign = str(cand)
+                    break
+        if not zipalign:
+            metadata_snapshot.unlink(missing_ok=True)
+            raise RuntimeError("zipalign not found; refusing to sign an unaligned APK")
+        aligned_apk = output_apk.with_suffix(".aligned.apk")
+        utils.run_process([
+            zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)
+        ])
+        aligned_apk.replace(output_apk)
 
         try:
             utils.run_process([
@@ -547,6 +568,18 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 "--ks-key-alias", "public",
                 "--in", str(output_apk), "--out", str(signed_apk)
             ], capture=True, stream=True)
+
+        try:
+            utils.run_process([
+                sys.executable, "scripts/verify_version_name.py",
+                "--before", str(metadata_snapshot),
+                "--apk", str(signed_apk),
+                "--expected", expected_version_name,
+                "--apksigner", str(apksigner),
+                "--zipalign", str(zipalign),
+            ], capture=True, stream=True)
+        finally:
+            metadata_snapshot.unlink(missing_ok=True)
 
         output_apk.unlink(missing_ok=True)
         print(f"✅ APK built: {signed_apk.name}")
