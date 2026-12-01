@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"
 REPO_URL="https://github.com/ZiTLi/AutoBuilds-APK"
-LABELS={"wps-office":"WPS Office","google-photos":"Google Photos","youtube":"YouTube","youtube-music":"YouTube Music"}
+LABELS={"wps-office":"WPS Office","google-photos":"Google Photos","youtube":"YouTube","youtube-music":"YouTube Music","tiktok":"TikTok"}
 def main():
  cfg=json.loads(CONFIG.read_text(encoding="utf-8")); items=cfg.get("patch_list")
  if not isinstance(items,list) or not items: raise ValueError("patch_list must be a non-empty array")
