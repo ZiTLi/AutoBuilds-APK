@@ -4,7 +4,7 @@ Incremental update checker for Morphe AutoBuilds.
 
 Strategy:
 1. Read patch-config.json + arch-config.json -> full expected matrix.
-2. Fetch existing 'latest' release manifest (manifest.json asset, if present).
+2. Load the latest manifest asset from each configured app's dedicated release.
 3. For each (app, source, arch):
    - Determine current configured app version (from apps/<platform>/<app>.json).
    - Determine current patch-source signature (latest GitHub release tag(s) of
@@ -45,8 +45,6 @@ ARCH_CONFIG = REPO_ROOT / "arch-config.json"
 SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 
-MANIFEST_NAME = "manifest.json"
-RELEASE_TAG = "latest"
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
@@ -763,15 +761,6 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
     logging.info(f"Loaded {len(merged['entries'])} manifest entries from dedicated releases")
     return merged, sorted(set(apk_names))
 
-
-def fetch_existing_manifest() -> Optional[dict]:
-    manifest, _ = fetch_dedicated_release_state()
-    return manifest
-
-
-def fetch_existing_apk_names() -> List[str]:
-    _, names = fetch_dedicated_release_state()
-    return names
 
 
 # ---------------------------------------------------------------------------
