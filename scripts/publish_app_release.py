@@ -4,8 +4,7 @@ import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
 from record_build import extract_package_id
-
-LABELS = {"wps-office":"WPS Office","google-photos":"Google Photos","youtube":"YouTube","youtube-music":"YouTube Music","tiktok":"TikTok"}
+from src.app_naming import build_release_title
 def gh(args):
     env=os.environ.copy()
     if not (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN")): raise RuntimeError("Missing GitHub token")
@@ -55,8 +54,7 @@ def main():
         patchvers.add(m.group(1))
     if len(patchvers)!=1: raise RuntimeError(f"Conflicting patch versions across architectures: {patchvers}")
     appver=next(iter(appvers)); patchver=next(iter(patchvers))
-    label=LABELS.get(a.app,a.app.replace("-"," ").title())
-    title=f"{label} {appver} v{patchver}"
+    title=build_release_title(a.app, appver, patchver)
     tag=f"{a.app}-v{safe(appver)}-v{safe(patchver)}"
     # Preserve planner state (source signatures, configured versions and
     # version-detection metadata) in each dedicated release manifest.
