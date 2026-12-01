@@ -64,14 +64,14 @@
            manifestEntries=Object.values(manifest.entries||{});
          }
        }
-       releaseApks=Array.from((latestRelease.body||'').matchAll(/^\\s*-\\s+(\\S+\\.apk)\\b/gm),match=>match[1]);
+       releaseApks=Array.from((latestRelease.body||'').matchAll(/^\s*-\s+(\S+\.apk)\b/gm),match=>match[1]);
      }
    }catch(error){
      console.warn('Не удалось загрузить manifest.json релиза:',error);
    }
 
    function releaseVersions(app){
-     const parts=(app.name||'').match(/\\(([^)]+)\\)\\s*$/);
+     const parts=(app.name||'').match(/\(([^)]+)\)\s*$/);
      const source=(parts?parts[1]:'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
      const appTitle=(app.name||app.id).split(' (')[0].trim();
      const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -81,7 +81,7 @@
      if(!filename) return null;
      const start=slug+'-v';
      if(!filename.startsWith(start)) return null;
-     const remainder=filename.slice(start.length).replace(/\\.apk$/i,'');
+     const remainder=filename.slice(start.length).replace(/\.apk$/i,'');
      const separator=remainder.lastIndexOf(sourceMarker);
      if(separator<=0||separator+sourceMarker.length>=remainder.length) return null;
      return {apk:remainder.slice(0,separator),patch:remainder.slice(separator+sourceMarker.length)};
