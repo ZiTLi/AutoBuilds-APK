@@ -12,7 +12,7 @@ on:
         required: false
         default: false
       single_app_only:
-        description: "Force a rebuild of only the selected app; preserve all other published APKs"
+        description: "Force a rebuild of only the selected app and update only its dedicated release"
         type: boolean
         required: false
         default: false
@@ -226,6 +226,7 @@ jobs:
         run: |
           APKTOOL_VERSION=3.0.3
           curl -fsSL "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" -o "$RUNNER_TEMP/apktool.jar"
+          echo "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  $RUNNER_TEMP/apktool.jar" | sha256sum -c -
           echo "APKTOOL_JAR=$RUNNER_TEMP/apktool.jar" >> "$GITHUB_ENV"
           java -jar "$RUNNER_TEMP/apktool.jar" --version
 
