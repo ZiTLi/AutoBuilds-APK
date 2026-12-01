@@ -32,7 +32,7 @@ APP_LABELS = {
 SOURCE_LABELS = {
     "anddea": "Anddea",
     "rvx": "RVX",
-    "ginarena": "ginarena",
+    "ginarena": "GinaArena",
     "akash-sriram": "Akash-Sriram",
 }
 
