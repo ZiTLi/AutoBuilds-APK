@@ -239,7 +239,7 @@ def _entry_hashes(apk: Path) -> dict[str, str]:
             raise ValueError(f"Corrupt APK entry: {bad}")
         for name in names:
             upper = name.upper()
-            if name.endswith("/") or name == "AndroidManifest.xml" or (
+            if name.endswith("/") or name in ("AndroidManifest.xml", "stamp-cert-sha256") or (
                 upper.startswith("META-INF/") and upper.endswith((".RSA", ".DSA", ".EC", ".SF", ".MF"))
             ):
                 continue
