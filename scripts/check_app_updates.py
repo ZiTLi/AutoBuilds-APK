@@ -684,16 +684,21 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
 
     owner, name = repo
     rc, out, err = run_gh([
-        "api", f"repos/{owner}/{name}/releases?per_page=100"
+        "api", "--paginate", "--slurp", f"repos/{owner}/{name}/releases?per_page=100"
     ], timeout=300)
     if rc != 0:
         logging.error(f"Could not list dedicated releases: {err.strip()}")
         return None, []
 
     try:
-        releases = json.loads(out)
-        if not isinstance(releases, list):
+        pages = json.loads(out)
+        if not isinstance(pages, list):
             raise ValueError("GitHub releases response is not an array")
+        releases = (
+            [release for page in pages for release in page]
+            if pages and isinstance(pages[0], list)
+            else pages
+        )
     except Exception as exc:
         logging.error(f"Invalid GitHub releases response: {exc}")
         return None, []
@@ -887,7 +892,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             )
             carried_apk = ""
         # built_version is the version actually shipped in the carried APK
-        # (populated post-build by record_build.py -> merge_manifest.py). Carry
+        # (populated post-build by record_build.py and the dedicated release publisher). Carry
         # it forward so we can compare it against the store's newest version.
         old_built_ver = (old or {}).get("built_version", "")
         if old:
@@ -912,7 +917,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             # apk filename is filled in *after* build by the workflow; for now
             # carry over whatever the old manifest had so we know what to keep.
             "apk": carried_apk,
-            # Persisted by merge_manifest.py after a successful build: how the
+            # Persisted in the dedicated manifest after a successful build: how the
             # builder chose the version (store "latest" for version-agnostic
             # patches, or a patch-declared version). Carried forward so the
             # planner keeps applying the right rebuild rule.
@@ -1008,7 +1013,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             build_matrix.append(entry)
             # IMPORTANT: for rebuild entries, keep the OLD source_sig in the
             # manifest. Store the current (new) sig in 'pending_source_sig'.
-            # merge_manifest.py will promote it to 'source_sig' only after a
+            # dedicated release publisher will promote it to 'source_sig' only after a
             # successful build writes a build record. This prevents a failed
             # build from "consuming" the signature change: if the build fails
             # the next planner run will still see old_sig != cur_sig and retry.
