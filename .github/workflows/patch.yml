@@ -253,9 +253,15 @@ jobs:
           echo "Build records prepared:"
           ls -la ./build_records/
 
+      - name: Prepare Incremental Manifest
+        run: |
+          test -s ./build-plan/new_manifest.json
+          cp ./build-plan/new_manifest.json ./new_manifest.json
+          echo "Planner manifest entries: $(jq '.entries | length' new_manifest.json)"
+
       - name: Validate release notes scripts
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/check_app_updates.py
 
       - name: Publish independent release for every rebuilt app
         env:
@@ -266,7 +272,7 @@ jobs:
             app=$(jq -r '.app_name' <<< "$item")
             source=$(jq -r '.source' <<< "$item")
             if compgen -G "./release-apks/${app}-*.apk" > /dev/null && compgen -G "./build_records/${app}__${source}__*.json" > /dev/null; then
-              python scripts/publish_app_release.py --app "$app" --source "$source" --apks-dir ./release-apks --records-dir ./build_records
+              python scripts/publish_app_release.py --app "$app" --source "$source" --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json
             else
               echo "No rebuilt APK for $app/$source; dedicated release unchanged."
             fi
