@@ -216,6 +216,9 @@ def _replace_manifest_version_name(data: bytes, new_value: str) -> bytes:
             rebuilt_chunks.append(bytes(mutable))
         else:
             rebuilt_chunks.append(chunk)
+        pos += c_size
+    if strings is None:
+        raise ValueError("Android binary XML has no string pool")
     if replaced != 1:
         raise ValueError("Could not locate exactly one android:versionName attribute")
     result = bytearray(data[:8] + b"".join(rebuilt_chunks))
