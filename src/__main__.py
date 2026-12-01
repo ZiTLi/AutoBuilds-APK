@@ -482,6 +482,20 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 f"Could not detect patch version from: {patches}"
             )
 
+        # WPS Office's Android versionName mirrors its dedicated GitHub Release
+        # title so Obtainium can reconcile the installed and source versions.
+        # Keep Android versionCode untouched; it remains the upstream value.
+        if app_name == "wps-office":
+            if patch_version == "unknown":
+                raise RuntimeError("Cannot set WPS Office versionName: patch version is unknown")
+            version_name = f"WPS Office {version} v{patch_version}"
+            logging.info(f"Setting WPS Office Android versionName to: {version_name}")
+            utils.run_process([
+                "python", "scripts/set_apk_version_name.py",
+                "--apk", str(output_apk),
+                "--version-name", version_name,
+            ], capture=True, stream=True)
+
         # Use one filename convention for every patch source. Keep the app
         # version first (before the source and patch version), matching the
         # established Anddea-style naming convention.
@@ -502,7 +516,9 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         }.get(arch, ["lib/x86/*", "lib/x86_64/*"])
         stripped = utils.strip_zip_entries(output_apk, strip_patterns)
 
-        need_align = stripped
+        # Apktool rebuilds the WPS APK manifest, so re-align that APK even
+        # when no ABI libraries were stripped.
+        need_align = stripped or app_name == "wps-office"
         if app_name in ("tiktok", "twitter", "x-new"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)
@@ -522,7 +538,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
                 aligned_apk = output_apk.with_suffix(".aligned.apk")
                 utils.run_process([zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)])
                 aligned_apk.replace(output_apk)
-            elif app_name in ("tiktok", "twitter", "x-new"):
+            elif app_name in ("tiktok", "twitter", "x-new", "wps-office"):
                 raise RuntimeError("zipalign not found")
 
         try:
