@@ -677,56 +677,101 @@ def _get_repo_owner_name() -> Optional[Tuple[str, str]]:
     return owner, name
 
 
-def fetch_existing_manifest() -> Optional[dict]:
-    # Incremental state is stored on this repository's GitHub Release.
-    rc, _, err = run_gh(["release", "download", RELEASE_TAG,
-                         "--pattern", MANIFEST_NAME, "--clobber"])
+def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
+    """Build the incremental state from the latest dedicated release of each configured app/source."""
+    repo = _get_repo_owner_name()
+    if not repo:
+        logging.error("GITHUB_REPOSITORY is missing; cannot read dedicated releases")
+        return None, []
+
+    owner, name = repo
+    rc, out, err = run_gh([
+        "api", f"repos/{owner}/{name}/releases?per_page=100"
+    ], timeout=300)
     if rc != 0:
-        msg = err.strip()[:120]
-        logging.info(f"No existing '{MANIFEST_NAME}' on '{RELEASE_TAG}' ({msg})")
-        return None
+        logging.error(f"Could not list dedicated releases: {err.strip()}")
+        return None, []
+
     try:
-        with open(MANIFEST_NAME, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception as e:
-        logging.warning(f"Bad manifest.json: {e}")
-        return None
+        releases = json.loads(out)
+        if not isinstance(releases, list):
+            raise ValueError("GitHub releases response is not an array")
+    except Exception as exc:
+        logging.error(f"Invalid GitHub releases response: {exc}")
+        return None, []
+
+    merged = {"entries": {}}
+    apk_names: List[str] = []
+    missing = []
+    import tempfile
+
+    for item in load_patch_config():
+        app = str(item.get("app_name") or "").strip()
+        source = str(item.get("source") or "").strip()
+        if not app or not source:
+            continue
+        asset_name = f"manifest-{app}-{source}.json"
+        candidates = [
+            rel for rel in releases
+            if not rel.get("draft") and not rel.get("prerelease")
+            and any(asset.get("name") == asset_name for asset in rel.get("assets", []))
+        ]
+        candidates.sort(key=lambda rel: rel.get("published_at") or "", reverse=True)
+        if not candidates:
+            missing.append(f"{app}/{source}")
+            continue
+
+        release = candidates[0]
+        tag = release.get("tag_name")
+        with tempfile.TemporaryDirectory(prefix="app-manifest-") as temp_dir:
+            rc, _, err = run_gh([
+                "release", "download", str(tag), "--repo", f"{owner}/{name}",
+                "--pattern", asset_name, "--dir", temp_dir, "--clobber"
+            ], timeout=300)
+            manifest_path = Path(temp_dir) / asset_name
+            if rc != 0 or not manifest_path.is_file():
+                logging.error(f"Could not download {asset_name} from {tag}: {err.strip()}")
+                return None, []
+            try:
+                data = json.loads(manifest_path.read_text(encoding="utf-8"))
+                entries = data.get("entries", {})
+                if not isinstance(entries, dict) or not entries:
+                    raise ValueError("manifest entries are empty or invalid")
+                if str(data.get("app_name", "")).lower() != app.lower() or str(data.get("source", "")).lower() != source.lower():
+                    raise ValueError("manifest app/source does not match patch-config")
+                for key, value in entries.items():
+                    merged["entries"][key] = value
+            except Exception as exc:
+                logging.error(f"Invalid {asset_name} in {tag}: {exc}")
+                return None, []
+
+        release_apks = [
+            asset.get("name", "") for asset in release.get("assets", [])
+            if str(asset.get("name", "")).lower().endswith(".apk")
+        ]
+        apk_names.extend(release_apks)
+        logging.info(f"  Loaded {app}/{source}: {tag}, {len(release_apks)} APK(s)")
+
+    if missing:
+        logging.error("Dedicated release manifests are missing for: " + ", ".join(missing))
+        return None, []
+
+    if not merged["entries"]:
+        logging.error("No entries found in dedicated release manifests")
+        return None, []
+
+    logging.info(f"Loaded {len(merged['entries'])} manifest entries from dedicated releases")
+    return merged, sorted(set(apk_names))
+
+
+def fetch_existing_manifest() -> Optional[dict]:
+    manifest, _ = fetch_dedicated_release_state()
+    return manifest
 
 
 def fetch_existing_apk_names() -> List[str]:
-    repo = _get_repo_owner_name()
-    if repo:
-        owner, name = repo
-        rc, out, _ = run_gh(
-            ["api", f"repos/{owner}/{name}/releases/tags/{RELEASE_TAG}", "--jq", ".id"]
-        )
-        rel_id = out.strip() if rc == 0 else ""
-        if rel_id:
-            rc, out, _ = run_gh(
-                [
-                    "api",
-                    "--paginate",
-                    f"repos/{owner}/{name}/releases/{rel_id}/assets?per_page=100",
-                    "--jq",
-                    ".[].name",
-                ],
-                timeout=300,
-            )
-            if rc == 0:
-                names = [ln.strip() for ln in out.splitlines() if ln.strip()]
-                return [n for n in names if n.endswith(".apk")]
-
-    rc, out, _ = run_gh(["release", "view", RELEASE_TAG, "--json", "assets"])
-    if rc != 0:
-        return []
-    try:
-        return [
-            a.get("name", "")
-            for a in json.loads(out).get("assets", [])
-            if a.get("name", "").endswith(".apk")
-        ]
-    except Exception:
-        return []
+    _, names = fetch_dedicated_release_state()
+    return names
 
 
 # ---------------------------------------------------------------------------
