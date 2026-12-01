@@ -52,7 +52,7 @@ class BuildVersionNameTests(unittest.TestCase):
             ("", "1.2", "3"),
             ("google-photos", "", "3"),
             ("google-photos", "1.2", ""),
-            ("google-photos", "1.2\\n3", "4"),
+            ("google-photos", "1.2\n3", "4"),
         ]:
             with self.subTest(args=args):
                 with self.assertRaises(ValueError):
