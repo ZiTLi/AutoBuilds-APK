@@ -38,7 +38,7 @@
     "id": "com.zhiliaoapp.musically",
     "url": "https://github.com/ZiTLi/AutoBuilds-APK",
     "author": "ZiTLi",
-    "name": "Tiktok (icysymmetra)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^tiktok-v.*-icysymmetra-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Tiktok .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "name": "TikTok (icysymmetra)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^tiktok-v.*-icysymmetra-v.*\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^TikTok .+ v.+$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   }
 ]
