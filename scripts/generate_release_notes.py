@@ -251,7 +251,7 @@ def main():
     patch_version = patch_version_match.group(1).strip() if patch_version_match else "Не указана"
     compiled = ", ".join(kyiv(x) for x in build_times) if build_times else "Не указана"
     if app_release_date:
-        app_release_is_date_only = bool(re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", str(app_release_date)))
+        app_release_is_date_only = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(app_release_date)))
         app_release_display = str(app_release_date) if app_release_is_date_only else kyiv(app_release_date) + " (Киев)"
     else:
         app_release_display = "Не указана"
