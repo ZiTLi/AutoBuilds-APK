@@ -354,7 +354,7 @@ jobs:
           python scripts/validate_github_auth.py
 
       - name: Publish to GitHub Releases
-        if: steps.check-apks.outputs.skip_release == 'false' && inputs.single_app_only != true
+        if: steps.check-apks.outputs.skip_release == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
