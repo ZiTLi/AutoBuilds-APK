@@ -1,17 +1,58 @@
 #!/usr/bin/env python3
-"""Generate Obtainium JSON from the dedicated release manifest of every configured app/source."""
+"""Generate Obtainium JSON and per-app feed pages from the dedicated release
+manifest of every configured app/source.
+
+Each app/source gets its own tiny static page under docs/feed/<app>-<source>.html
+containing only that app's own APK download link(s), served via GitHub Pages.
+Obtainium's "HTML" source type tracks that page directly instead of the whole
+repository's release feed, so it never sees any other app's releases and has
+nothing to filter out (no more "N hidden by filters" noise in Obtainium).
+"""
 import json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
 from src.channel import channel_for_entry
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"; STATUS_OUTPUT=ROOT/"obtainium-status.json"
+FEED_DIR=ROOT/"docs"/"feed"
 REPO_URL="https://github.com/ZiTLi/AutoBuilds-APK"
+PAGES_BASE="https://zitli.github.io/AutoBuilds-APK/feed"
 LABELS={"wps-office":"WPS Office","google-photos":"Google Photos","youtube":"YouTube","youtube-music":"YouTube Music","tiktok":"TikTok"}
+
+FEED_PAGE_TEMPLATE = """<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} - feed</title>
+<style>
+ :root{{color-scheme:dark}}
+ body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+      background:#0d1117;color:#e6edf3;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}}
+ main{{width:min(100%,520px);padding:28px 26px;border:1px solid #30363d;border-radius:14px;background:#161b22}}
+ h1{{font-size:19px;margin:0 0 4px}}
+ .version{{color:#8b949e;font-size:13px;margin:0 0 20px}}
+ a.dl{{display:block;padding:11px 18px;margin-top:8px;border-radius:9px;background:#238636;
+      color:#fff;text-decoration:none;font-weight:650}}
+ a.dl:hover{{background:#2ea043}}
+</style>
+</head>
+<body>
+<main>
+ <h1>{title}</h1>
+ <p class="version">APK {appver} | Патч {patchver}</p>
+{links}
+</main>
+</body>
+</html>
+"""
+
+
 def main():
  cfg=json.loads(CONFIG.read_text(encoding="utf-8")); items=cfg.get("patch_list")
  if not isinstance(items,list) or not items: raise ValueError("patch_list must be a non-empty array")
  result=[]; status_result=[]; seen=set()
+ FEED_DIR.mkdir(parents=True,exist_ok=True)
  for item in items:
   app=str(item.get("app_name","")).strip().lower(); source=str(item.get("source","")).strip().lower()
   if not app or not source or (app,source) in seen: raise ValueError(f"Invalid/duplicate config entry: {item}")
@@ -46,13 +87,30 @@ def main():
      f"active={ids}, other={other_ids}. A single Obtainium installation cannot safely migrate."
     )
   appver=str(data.get("app_version","")); patchver=str(data.get("patch_version",""))
+  release_tag=str(data.get("release_tag") or "")
+  if not release_tag: raise ValueError(f"Manifest missing release_tag for {app}/{source}: {path}")
   title=LABELS.get(app,app.replace("-"," ").title())
-  settings={"apkFilterRegEx":"^"+re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
-            "autoApkFilterByArch":True,"installerMode":"system",
-            "filterReleaseTitlesByRegEx":"^"+re.escape(title)+r" .+ v.+(?: DEV)?$",
-            "releaseTitleAsVersion":True,"verifyLatestTag":False}
+
+  # One link per published APK entry (today always exactly one: "universal").
+  apk_names=sorted({str(v.get("apk") or "") for v in entries.values() if v.get("apk")})
+  if not apk_names: raise ValueError(f"Manifest has no apk filenames for {app}/{source}: {path}")
+  links_html="\n".join(
+   f' <a class="dl" href="{REPO_URL}/releases/download/{release_tag}/{name}">Скачать APK{(" ("+arch+")") if (arch:=next((v.get("arch") for v in entries.values() if v.get("apk")==name),"")) and arch!="universal" else ""}</a>'
+   for name in apk_names
+  )
+  FEED_DIR.joinpath(f"{app}-{source}.html").write_text(
+   FEED_PAGE_TEMPLATE.format(title=f"{title} ({source})",appver=appver,patchver=patchver,links=links_html),
+   encoding="utf-8",
+  )
+
+  settings={
+   "versionExtractionRegEx":re.escape(app)+r"-v([\d][\w.]*)-"+re.escape(source)+r"-v",
+   "matchGroupToUse":"$1",
+   "apkFilterRegEx":re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
+   "installerMode":"system",
+  }
   package_id=next(iter(ids))
-  result.append({"id":package_id,"url":REPO_URL,"author":"ZiTLi",
+  result.append({"id":package_id,"url":f"{PAGES_BASE}/{app}-{source}.html","author":"ZiTLi",
    "name":f"{title} ({source})","additionalSettings":json.dumps(settings,separators=(",",":"))})
   status_result.append({"id":package_id,"app_name":app,"source":source,"channel":channel,
                         "display_name":f"{title} ({source})"})
