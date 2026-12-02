@@ -25,6 +25,19 @@ def main():
   if not isinstance(entries,dict) or not entries: raise ValueError(f"Manifest has no entries: {path}")
   ids={str(v.get("package_id","")).strip() for v in entries.values()}
   if "" in ids or len(ids)!=1: raise ValueError(f"Package ID missing/conflicting in {path}: {ids}")
+  other_channel="dev" if channel=="auto" else "auto"
+  counterpart=MANIFEST_DIR/f"{app}__{source}__{other_channel}.json"
+  if counterpart.is_file():
+   other_data=json.loads(counterpart.read_text(encoding="utf-8"))
+   other_entries=other_data.get("entries",{})
+   other_ids={str(v.get("package_id","")).strip() for v in other_entries.values()}
+   if "" in other_ids or len(other_ids)!=1:
+    raise ValueError(f"Package ID missing/conflicting in counterpart manifest {counterpart}: {other_ids}")
+   if other_ids != ids:
+    raise ValueError(
+     f"Package ID changed between AUTO and DEV for {app}/{source}: "
+     f"active={ids}, other={other_ids}. A single Obtainium installation cannot safely migrate."
+    )
   appver=str(data.get("app_version","")); patchver=str(data.get("patch_version",""))
   title=LABELS.get(app,app.replace("-"," ").title())
   settings={"apkFilterRegEx":"^"+re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
