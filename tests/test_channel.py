@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.channel import (
-    apk_filename, channel_for_entry, is_auto_entry, manifest_asset_name,
+    apk_filename, channel_for_entry, extract_patch_version, is_auto_entry, manifest_asset_name,
     release_matches_channel, release_tag, release_title,
 )
 
@@ -56,3 +56,21 @@ if __name__ == "__main__":
         test_case()
         print(f"ok  {test_case.__name__}")
     print(f"\n{len(tests)} channel tests passed")
+
+
+def test_patch_version_parser_accepts_only_matching_channel_suffix():
+    assert extract_patch_version(
+        "youtube-v21.45.90-rvx-v1.57.0.apk", "youtube", "rvx", "auto"
+    ) == "1.57.0"
+    assert extract_patch_version(
+        "youtube-v21.45.90-rvx-v1.57.0-dev.apk", "youtube", "rvx", "dev"
+    ) == "1.57.0"
+    for filename, channel in (
+        ("youtube-v21.45.90-rvx-v1.57.0-dev.apk", "auto"),
+        ("youtube-v21.45.90-rvx-v1.57.0.apk", "dev"),
+    ):
+        try:
+            extract_patch_version(filename, "youtube", "rvx", channel)
+        except ValueError:
+            continue
+        raise AssertionError("mismatched APK channel must be rejected")
