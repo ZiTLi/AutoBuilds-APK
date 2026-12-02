@@ -29,6 +29,7 @@ def test_real_build_outputs_are_recognised():
         "instagram-arm64-v8a-piko-v430.0.0.53.80.apk", "instagram"
     )
     assert is_app_build_output("google-news-universal-morphe-patches-v5.163.0.947799485.apk", "google-news")
+    assert is_app_build_output("youtube-v21.45.90-rvx-v1.57.0-dev.apk", "youtube")
 
 
 def test_tool_and_mirror_downloads_are_rejected():
@@ -48,6 +49,7 @@ def test_empty_inputs_are_rejected():
 def test_version_extraction_still_works_for_scoped_names():
     assert extract_version("discord-armeabi-v7a-morphe-patches-v351.11.apk") == "351.11"
     assert extract_version("hush-unpacker-0.25.0.apk") == ""
+    assert extract_version("youtube-v21.45.90-rvx-v1.57.0-dev.apk") == "21.45.90"
 
 
 def test_planner_rejects_foreign_manifest_apks():
