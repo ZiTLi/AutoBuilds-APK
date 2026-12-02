@@ -47,9 +47,8 @@ jobs:
       - name: Validate Python scripts and run tests
         run: |
           python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/check_app_updates.py scripts/download_app_manifests.py scripts/update_obtainium.py scripts/resolve_manual_channel.py src/channel.py src/__main__.py
-          python -m py_compile scripts/resolve_manual_channel.py
           python tests/test_channel.py
-          python -m py_compile src/app_naming.py src/channel.py src/version_name.py scripts/verify_version_name.py
+          python -m py_compile src/app_naming.py src/version_name.py scripts/verify_version_name.py
           python -m unittest discover -s tests -p 'test_version_name_format.py' -v
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
           python tests/test_update_planner.py
