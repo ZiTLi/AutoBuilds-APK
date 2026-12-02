@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Publish all APK architectures for one configured app/source as one versioned release."""
-import argparse, json, os, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from record_build import extract_package_id
 from src.app_naming import build_release_title
-from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title, extract_patch_version
+from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title, extract_patch_version, release_matches_channel
 def gh(args):
     env=os.environ.copy()
     if not (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN")): raise RuntimeError("Missing GitHub token")
@@ -16,6 +16,61 @@ def gh(args):
     if p.returncode: raise RuntimeError((p.stderr or p.stdout).strip())
     return p.stdout.strip()
 def safe(s): return re.sub(r"[^A-Za-z0-9._+-]+","-",s).strip("-")
+
+def verify_counterpart_package_id(repo, app, source, channel, package_id):
+    """Reject a channel publication that would break the existing Obtainium identity."""
+    other_channel = "dev" if channel == "auto" else "auto"
+    asset = manifest_asset_name(app, source, other_channel)
+    releases = json.loads(gh([
+        "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"
+    ]))
+    releases = (
+        [release for page in releases for release in page]
+        if releases and isinstance(releases[0], list)
+        else releases
+    )
+    candidates = [
+        release for release in releases
+        if not release.get("draft")
+        and not release.get("prerelease")
+        and release_matches_channel(str(release.get("tag_name", "")), other_channel)
+        and any(item.get("name") == asset for item in release.get("assets", []))
+    ]
+    candidates.sort(key=lambda item: item.get("published_at") or "", reverse=True)
+    if not candidates:
+        print(f"No prior {other_channel.upper()} manifest for {app}/{source}; first channel publication.")
+        return
+
+    tag = candidates[0]["tag_name"]
+    with tempfile.TemporaryDirectory(prefix="counterpart-manifest-") as temp_dir:
+        gh([
+            "release", "download", tag, "--repo", repo,
+            "--pattern", asset, "--dir", temp_dir, "--clobber",
+        ])
+        manifest_path = Path(temp_dir) / asset
+        if not manifest_path.is_file():
+            raise RuntimeError(f"Could not download counterpart manifest {asset} from {tag}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    if (str(manifest.get("app_name", "")).lower() != app.lower()
+            or str(manifest.get("source", "")).lower() != source.lower()
+            or str(manifest.get("channel", "")).lower() != other_channel):
+        raise RuntimeError(f"Counterpart manifest metadata mismatch: {asset} from {tag}")
+    entries = manifest.get("entries", {})
+    ids = {
+        str(value.get("package_id", "")).strip()
+        for value in entries.values()
+    } if isinstance(entries, dict) else set()
+    if len(ids) != 1 or "" in ids:
+        raise RuntimeError(f"Counterpart manifest has missing/conflicting Package IDs: {ids}")
+    if ids != {package_id}:
+        raise RuntimeError(
+            f"Package ID continuity check failed for {app}/{source}: "
+            f"new {channel.upper()} APK={package_id}, existing {other_channel.upper()}={ids}. "
+            "Refusing to publish a second Obtainium identity."
+        )
+    print(f"Verified Package ID continuity across AUTO and DEV: {package_id}")
+
 
 def main():
     ap=argparse.ArgumentParser()
@@ -54,6 +109,8 @@ def main():
         raise RuntimeError(
             f"Conflicting Package IDs across {a.app}/{a.source} final APKs: {sorted(package_ids)}"
         )
+
+    verify_counterpart_package_id(repo, a.app, a.source, channel, next(iter(package_ids)))
 
     appvers={str(r.get("resolved_version","")) for _,r in records}
     if "" in appvers or len(appvers)!=1: raise RuntimeError(f"Conflicting/missing app versions: {appvers}")
