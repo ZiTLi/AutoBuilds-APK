@@ -52,41 +52,36 @@
    const channelById=new Map(channelStatus.map(item=>[item.id,item.channel]));
    if(!Array.isArray(apps)||apps.length===0) throw new Error('Список приложений пуст или имеет неверный формат');
 
-   // Read versions from each app's own dedicated release manifest.
-   const releaseVersionsByKey=new Map();
-   try{
-     const releasesResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
-     if(!releasesResponse.ok) throw new Error('GitHub Releases API: '+releasesResponse.status);
-     const releases=await releasesResponse.json();
-     for(const app of apps){
-       const parts=(app.name||'').match(/\(([^)]+)\)\s*$/);
-       const source=(parts?parts[1]:'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-       const appTitle=(app.name||app.id).split(' (')[0].trim();
-       const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-       if(!source||!slug) continue;
-       const activeChannel=channelById.get(app.id)||'auto';
-       const assetName=activeChannel==='dev'?'manifest-dev-'+slug+'-'+source+'.json':'manifest-'+slug+'-'+source+'.json';
-       const candidates=releases.filter(rel=>!rel.draft&&!rel.prerelease&&(rel.assets||[]).some(asset=>asset.name===assetName));
-       candidates.sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||'')));
-       if(!candidates.length) continue;
-       const asset=candidates[0].assets.find(item=>item.name===assetName);
-       const manifestResponse=await fetch(asset.url,{headers:{'Accept':'application/octet-stream'},cache:'no-store'});
-       if(!manifestResponse.ok) continue;
-       const manifest=await manifestResponse.json();
-       if(manifest.app_name===slug&&manifest.source===source){
-         releaseVersionsByKey.set(slug+'|'+source,{apk:manifest.app_version,patch:manifest.patch_version});
-       }
-     }
-   }catch(error){
-     console.warn('Не удалось загрузить манифесты отдельных релизов:',error);
-   }
-
+   // Read the displayed versions from each dedicated GitHub release title.
+   // Do not download release assets in the browser: GitHub's asset API may
+   // return metadata/redirects instead of JSON and is not a reliable CORS source.
+   const releasesResponse=await fetch('https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases?per_page=100',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+   if(!releasesResponse.ok) throw new Error('GitHub Releases API: '+releasesResponse.status);
+   const releases=await releasesResponse.json();
+   const channelByPair=new Map(channelStatus.map(item=>[(item.app_name+'|'+item.source).toLowerCase(),item.channel]));
    function releaseVersions(app){
-     const parts=(app.name||'').match(/\(([^)]+)\)\s*$/);
+     const parts=(app.name||'').match(/\\(([^)]+)\\)\\s*$/);
      const source=(parts?parts[1]:'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
      const appTitle=(app.name||app.id).split(' (')[0].trim();
      const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-     return releaseVersionsByKey.get(slug+'|'+source)||null;
+     const activeChannel=channelByPair.get((slug+'|'+source).toLowerCase())||'auto';
+     const escapeRegExp=value=>value.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');
+     const titlePattern=new RegExp('^'+escapeRegExp(appTitle)+'\\\\s+(.+?)\\\\s+v(.+?)(?:\\\\s+DEV)?$','i');
+     const expectedManifest=activeChannel==='dev'?'manifest-dev-'+slug+'-'+source+'.json':'manifest-'+slug+'-'+source+'.json';
+     const legacyManifest='manifest-'+slug+'-'+source+'.json';
+     const matches=releases.filter(rel=>{
+       if(rel.draft||rel.prerelease) return false;
+       const title=String(rel.name||'');
+       const isDev=String(rel.tag_name||'').startsWith('dev-')||/\\\\sDEV$/i.test(title);
+       if((activeChannel==='dev')!==isDev) return false;
+       const assets=rel.assets||[];
+       return assets.some(asset=>asset.name===expectedManifest||(activeChannel==='dev'&&asset.name===legacyManifest));
+     }).sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||'')));
+     for(const rel of matches){
+       const match=String(rel.name||'').match(titlePattern);
+       if(match) return {apk:match[1],patch:match[2]};
+     }
+     return null;
    }
 
    // Obtainium supports the plural /apps/ deep link. Use it directly,
