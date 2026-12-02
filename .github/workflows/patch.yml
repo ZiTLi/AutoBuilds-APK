@@ -46,8 +46,8 @@ jobs:
 
       - name: Validate Python scripts and run tests
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/check_app_updates.py scripts/download_app_manifests.py scripts/update_obtainium.py src/__main__.py
-          python -m py_compile src/app_naming.py src/version_name.py scripts/verify_version_name.py
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/check_app_updates.py scripts/download_app_manifests.py scripts/update_obtainium.py scripts/resolve_manual_channel.py src/channel.py src/__main__.py
+          python -m py_compile src/app_naming.py src/channel.py src/version_name.py scripts/verify_version_name.py
           python -m unittest discover -s tests -p 'test_version_name_format.py' -v
           python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
           python tests/test_update_planner.py
@@ -346,13 +346,13 @@ jobs:
 
       - name: Commit Obtainium List If Changed
         run: |
-          if git diff --quiet -- obtainium-apps.json; then
+          if git diff --quiet -- obtainium-apps.json obtainium-status.json; then
             echo "Obtainium list is already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add obtainium-apps.json
+          git add obtainium-apps.json obtainium-status.json
           git commit -m "Update Obtainium app list"
           git push
 
