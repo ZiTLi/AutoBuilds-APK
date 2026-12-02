@@ -22,6 +22,11 @@ def main():
     ap.add_argument("--apks-dir",type=Path,default=Path("release-apks"))
     ap.add_argument("--records-dir",type=Path,default=Path("build_records"))
     ap.add_argument("--planner-manifest",type=Path,default=Path("new_manifest.json"))
+    ap.add_argument(
+        "--allow-partial-arches",
+        action="store_true",
+        help="Keep prior manifest state for architectures not rebuilt in a manual run",
+    )
     a=ap.parse_args()
     repo=os.environ.get("GITHUB_REPOSITORY","")
     if not repo or "/" not in repo: raise RuntimeError("GITHUB_REPOSITORY is missing")
@@ -74,11 +79,24 @@ def main():
                 pending=entry.pop("pending_source_sig","")
                 if pending:
                     if key not in recorded_keys:
-                        raise RuntimeError(
-                            f"Planner requested a rebuild for {key}, but no build record was produced; "
-                            "refusing to advance source_sig"
-                        )
-                    entry["source_sig"]=pending
+                        if not a.allow_partial_arches:
+                            raise RuntimeError(
+                                f"Planner requested a rebuild for {key}, but no build record was produced; "
+                                "refusing to advance source_sig"
+                            )
+                        # A manual run may intentionally build only one ABI.
+                        # Preserve the old source signature and APK for an
+                        # already-published architecture so the next planner
+                        # run will still detect and rebuild it. If this is a
+                        # first publication with no prior APK/signature, omit
+                        # the unbuilt architecture; its missing row will force
+                        # a build on the next normal run.
+                        if not entry.get("apk") or not entry.get("source_sig"):
+                            print(f"Skipping unbuilt architecture without prior release state: {key}")
+                            continue
+                        print(f"Keeping prior release state for unbuilt architecture: {key}")
+                    else:
+                        entry["source_sig"]=pending
                 entries[key]=entry
 
     for apk,record in records:
