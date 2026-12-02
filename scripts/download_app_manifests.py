@@ -24,7 +24,18 @@ def main():
    if not release_matches_channel(str(rel.get("tag_name","")),channel): continue
    if any(a.get("name")==asset for a in rel.get("assets",[])):
     candidates.append(rel)
-  if not candidates: raise RuntimeError(f"No published dedicated release manifest found for {app}/{source}")
+  selected_channel=channel
+  if not candidates:
+   # A channel toggle may precede its first publication. Keep the stable
+   # Obtainium import usable by temporarily reading the previous channel's
+   # manifest; the active channel is still recorded in the status metadata.
+   selected_channel="dev" if channel=="auto" else "auto"
+   asset=manifest_asset_name(app,source,selected_channel)
+   candidates=[rel for rel in releases
+               if not rel.get("draft") and not rel.get("prerelease")
+               and release_matches_channel(str(rel.get("tag_name","")),selected_channel)
+               and any(a.get("name")==asset for a in rel.get("assets",[]))]
+  if not candidates: raise RuntimeError(f"No published dedicated release manifest found for {app}/{source} in either channel")
   candidates.sort(key=lambda r:r.get("published_at") or "",reverse=True)
   tag=candidates[0]["tag_name"]
   dest=out/f"{app}__{source}.json"
@@ -32,7 +43,7 @@ def main():
   downloaded=out/asset
   if not downloaded.is_file(): raise RuntimeError(f"Download did not produce {asset}")
   downloaded.replace(dest)
-  print(f"{app}/{source} [{channel}]: {tag} -> {dest}")
+  print(f"{app}/{source}: active={channel}, manifest={selected_channel}, release={tag} -> {dest}")
 if __name__=="__main__":
  try: main()
  except Exception as e: print(f"ERROR: {e}",file=sys.stderr); sys.exit(1)
