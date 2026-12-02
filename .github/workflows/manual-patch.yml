@@ -282,16 +282,17 @@ jobs:
             --records-dir ./manual-output/build_records \
             --planner-manifest ./manual-output/new_manifest.json \
             --allow-partial-arches
+          python scripts/record_channel_publication.py --app "$APP_NAME" --source "$SOURCE" --channel "$CHANNEL"
 
           python scripts/download_app_manifests.py
           python scripts/update_obtainium.py
 
-          if git diff --quiet -- obtainium-apps.json obtainium-status.json; then
+          if git diff --quiet -- patch-config.json obtainium-apps.json obtainium-status.json; then
             echo "Obtainium list is already up to date."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add obtainium-apps.json obtainium-status.json
+            git add patch-config.json obtainium-apps.json obtainium-status.json
             git commit -m "Update Obtainium app list after manual release"
             git push
           fi
