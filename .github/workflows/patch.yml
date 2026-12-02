@@ -1,5 +1,9 @@
 name: Auto Build and Release Morphe
 
+concurrency:
+  group: app-channel-publication
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
@@ -67,6 +71,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
+          CHANNEL: auto
         run: |
           python scripts/check_app_updates.py
 
@@ -104,7 +109,7 @@ jobs:
           MATRIX='${{ needs.check-updates.outputs.build_matrix }}'
           if [ -z "$MATRIX" ] || [ "$MATRIX" = "null" ]; then
             echo "Empty matrix from check; falling back to full patch-config.json"
-            MATRIX=$(jq -c '.patch_list' patch-config.json)
+            MATRIX=$(jq -c '[.patch_list[] | select((.auto // true) == true) | . + {channel:"auto"}]' patch-config.json)
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Matrix: $MATRIX" | head -c 1000
@@ -165,6 +170,7 @@ jobs:
           APP_NAME: ${{ matrix.app_name }}
           SOURCE: ${{ matrix.source }}
           ARCH: ${{ matrix.arch }}
+          CHANNEL: ${{ matrix.channel || 'auto' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
         run: |
@@ -289,11 +295,11 @@ jobs:
                 echo "ERROR: APKs exist but build records are missing for $app/$source"
                 exit 1
               fi
-              python scripts/publish_app_release.py --app "$app" --source "$source" --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json
+              python scripts/publish_app_release.py --app "$app" --source "$source" --channel auto --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json
             else
               echo "No rebuilt APK for $app/$source; dedicated release unchanged."
             fi
-          done < <(jq -c '.patch_list[]' patch-config.json)
+          done < <(jq -c '.patch_list[] | select((.auto // true) == true)' patch-config.json)
 
   sync-obtainium:
     name: Sync Obtainium Import List
