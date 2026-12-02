@@ -4,17 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       app_name:
-        description: 'App name (from apps/ folder)'
+        description: 'Active app name from patch-config.json'
         required: true
         type: string
         default: 'youtube'
       source:
-        description: 'Source name (from sources/ folder)'
+        description: 'Active patch source from patch-config.json'
         required: true
         type: string
-        default: 'revanced'
+        default: 'rvx'
       version:
-        description: 'Specific version (leave empty for latest)'
+        description: 'Specific app version (leave empty for latest)'
         required: false
         type: string
         default: ''
@@ -28,13 +28,14 @@ on:
           - universal
         default: 'universal'
       replace_in_release:
-        description: 'Publish/Replace APK in GitHub Release'
+        description: 'Publish/replace APK in the dedicated app release'
         required: true
         type: boolean
         default: true
 
 jobs:
-  manual-patch:
+  manual-build:
+    name: Build Selected App
     runs-on: ubuntu-latest
     services:
       flaresolverr:
@@ -43,24 +44,13 @@ jobs:
           - 8192:8191
         options: --shm-size=1gb
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
-
-      - name: Set Specific Version (if provided)
-        if: inputs.version != ''
-        run: |
-          for dir in apps/apkmirror apps/apkpure apps/uptodown; do
-            config_file="$dir/${{ inputs.app_name }}.json"
-            if [ -f "$config_file" ]; then
-              echo "Updating $config_file with version ${{ inputs.version }}"
-              python3 -c "import json; p='$config_file'; c=json.load(open(p)); c['version']='${{ inputs.version }}'; json.dump(c, open(p, 'w'), indent=2)"
-              echo "Updated: $config_file"
-              break
-            fi
-          done
+        with:
+          persist-credentials: false
 
       - name: Install Python
         uses: actions/setup-python@v6
@@ -69,8 +59,8 @@ jobs:
 
       - name: Install Dependencies
         run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install requests beautifulsoup4
 
       - name: Setup Java 21
         uses: actions/setup-java@v5
@@ -82,73 +72,170 @@ jobs:
         run: |
           echo "Waiting for FlareSolverr to be ready..."
           for i in $(seq 1 30); do
-            if curl -s http://localhost:8192/ > /dev/null 2>&1; then
+            if curl -fsS http://localhost:8192/ > /dev/null 2>&1; then
               echo "FlareSolverr is ready."
-              break
+              exit 0
             fi
-            echo "Waiting... ($i/30)"
             sleep 5
           done
+          echo "FlareSolverr did not become ready in time."
+          exit 1
 
-      - name: Build APK
+      - name: Plan, Build and Record
         env:
           APP_NAME: ${{ inputs.app_name }}
           SOURCE: ${{ inputs.source }}
+          REQUESTED_VERSION: ${{ inputs.version }}
           ARCH: ${{ inputs.architecture }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
         run: |
-          echo "Building ${{ inputs.app_name }} with ${{ inputs.source }} for ${{ inputs.architecture }} architecture..."
+          set -euo pipefail
+
+          BACKUP_FILE="$RUNNER_TEMP/manual-app-config-backup.json"
+          CONFIG_PATH_FILE="$RUNNER_TEMP/manual-app-config-path"
+          restore_config() {
+            if [ -f "$BACKUP_FILE" ] && [ -f "$CONFIG_PATH_FILE" ]; then
+              config_path="$(cat "$CONFIG_PATH_FILE")"
+              cp "$BACKUP_FILE" "$config_path"
+              echo "Restored original app configuration: $config_path"
+            fi
+          }
+          trap restore_config EXIT
+
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import shutil
+          from pathlib import Path
+
+          app = os.environ["APP_NAME"].strip()
+          source = os.environ["SOURCE"].strip()
+          version = os.environ.get("REQUESTED_VERSION", "").strip()
+          if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", app):
+              raise SystemExit(f"Invalid app name: {app!r}")
+          if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", source):
+              raise SystemExit(f"Invalid source name: {source!r}")
+          if version and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]*", version):
+              raise SystemExit(f"Invalid version format: {version!r}")
+
+          patch_config = json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
+          active = {
+              (str(item.get("app_name", "")).strip(), str(item.get("source", "")).strip())
+              for item in patch_config.get("patch_list", [])
+          }
+          if (app, source) not in active:
+              raise SystemExit(f"{app}/{source} is not an active entry in patch-config.json")
+          if not Path("sources", f"{source}.json").is_file():
+              raise SystemExit(f"Source configuration not found: sources/{source}.json")
+
+          config_path = None
+          for platform in ("apkmirror", "apkpure", "uptodown", "aptoide"):
+              candidate = Path("apps", platform, f"{app}.json")
+              if candidate.is_file():
+                  config_path = candidate
+                  break
+          if config_path is None:
+              raise SystemExit(f"No provider config found for {app}")
+
+          if version:
+              backup = Path(os.environ["RUNNER_TEMP"]) / "manual-app-config-backup.json"
+              path_file = Path(os.environ["RUNNER_TEMP"]) / "manual-app-config-path"
+              shutil.copy2(config_path, backup)
+              path_file.write_text(str(config_path), encoding="utf-8")
+              data = json.loads(config_path.read_text(encoding="utf-8"))
+              data["version"] = version
+              config_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              print(f"Temporarily pinned {app} to version {version}")
+          else:
+              print(f"Using latest configured app version for {app}")
+          PY
+
+          echo "Creating planner manifest for the selected manual build..."
+          python scripts/check_app_updates.py
+
+          echo "Building $APP_NAME with $SOURCE for $ARCH..."
           python -m src
 
-      - name: Find Built APK
-        id: find-apk
-        run: |
-          apk_files=$(ls -1 "${{ inputs.app_name }}"-*.apk 2>/dev/null)
-          if [ -z "$apk_files" ]; then
-            echo "No APK files found"
+          mkdir -p manual-output/apks manual-output/build_records
+          shopt -s nullglob
+          apks=("$APP_NAME"-*.apk)
+          if [ ${#apks[@]} -eq 0 ]; then
+            echo "No APK files were produced for $APP_NAME"
             exit 1
           fi
 
-          {
-            echo "apk_files<<EOF"
-            echo "$apk_files"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
+          for apk in "${apks[@]}"; do
+            APK_PATH="$apk" python scripts/record_build.py
+            cp "$apk" manual-output/apks/
+          done
+          cp build_records/*.json manual-output/build_records/
+          test -s new_manifest.json
+          cp new_manifest.json manual-output/new_manifest.json
+          echo "Prepared ${#apks[@]} APK(s) and build records."
 
-          echo "apk_count=$(echo "$apk_files" | wc -l)" >> "$GITHUB_OUTPUT"
-          echo "Found these APKs:"
-          echo "$apk_files"
-
-      - name: Upload as Artifact
+      - name: Upload Manual Build Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: manual-apk-${{ inputs.app_name }}-${{ inputs.architecture }}
-          path: "${{ inputs.app_name }}-*.apk"
-          if-no-files-found: ignore
+          name: manual-build-output
+          path: manual-output/
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Publish to GitHub Releases
-        if: inputs.replace_in_release == true
-        uses: softprops/action-gh-release@v3
+  publish-manual-release:
+    name: Publish to Dedicated App Release
+    needs: manual-build
+    if: inputs.replace_in_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
         with:
-          tag_name: "${{ inputs.app_name }}-${{ inputs.source }}-latest"
-          name: "${{ inputs.app_name }} (${{ inputs.source }})"
-          files: "${{ inputs.app_name }}-*.apk"
-          make_latest: "false"
+          python-version: '3.11'
 
-      - name: Publish Summary
-        if: inputs.replace_in_release == true
+      - name: Install Dependencies
         run: |
-          count=$(ls -1 "${{ inputs.app_name }}"-*.apk 2>/dev/null | wc -l)
-          echo "Published $count APK(s) to GitHub Release."
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Cleanup Version Override
-        if: always() && inputs.version != ''
+      - name: Download Manual Build Artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: manual-build-output
+          path: ./manual-output
+
+      - name: Publish Dedicated Release and Sync Obtainium
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          SOURCE: ${{ inputs.source }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for dir in apps/apkmirror apps/apkpure apps/uptodown; do
-            config_file="$dir/${{ inputs.app_name }}.json"
-            if [ -f "$config_file" ]; then
-              echo "Resetting version in $config_file"
-              python3 -c "import json; p='$config_file'; c=json.load(open(p)); c['version']=''; json.dump(c, open(p, 'w'), indent=2)"
-            fi
-          done
+          set -euo pipefail
+          python scripts/publish_app_release.py \
+            --app "$APP_NAME" \
+            --source "$SOURCE" \
+            --apks-dir ./manual-output/apks \
+            --records-dir ./manual-output/build_records \
+            --planner-manifest ./manual-output/new_manifest.json
+
+          python scripts/download_app_manifests.py
+          python scripts/update_obtainium.py
+
+          if git diff --quiet -- obtainium-apps.json; then
+            echo "Obtainium list is already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add obtainium-apps.json
+            git commit -m "Update Obtainium app list after manual release"
+            git push
+          fi
