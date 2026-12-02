@@ -134,7 +134,7 @@ jobs:
               backup = backup_dir / name
               shutil.copy2(path, backup)
               (backup_dir / f"{name}.path").write_text(str(path), encoding="utf-8")
-              path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+              path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
           # Manual builds are intentionally independent of the scheduler's active matrix.
           # Temporarily expose only the requested pair to the planner; restore both files
@@ -179,7 +179,7 @@ jobs:
               (backup_dir / "app-config.json.path").write_text(str(config_path), encoding="utf-8")
               data = json.loads(config_path.read_text(encoding="utf-8"))
               data["version"] = version
-              config_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+              config_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
               print(f"Temporarily pinned {app} to version {version}")
           else:
               print(f"Using latest configured app version for {app}")
