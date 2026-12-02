@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0d1117">
-  <title>Приложения для Obtainium — ZiTLi</title>
+  <title>Импорт для Obtainium</title>
   <style>
     :root{color-scheme:dark}*{box-sizing:border-box}
     body{margin:0;min-height:100vh;padding:32px 18px;background:#0d1117;color:#e6edf3;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -36,7 +36,7 @@
     <a class="bulk-import" id="bulk-link">Импортировать все</a>
   </section>
   <section id="apps" aria-live="polite"></section>
-  <div class="footer"><a href="https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json">Скачать полный JSON-список</a> · <a href="https://github.com/ZiTLi/AutoBuilds-APK">Репозиторий</a></div>
+  <div class="footer"><a href="https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json">JSON-список</a> · <a href="https://github.com/ZiTLi/AutoBuilds-APK">Репозиторий</a></div>
 </main>
 <script>
 (async()=>{
@@ -99,7 +99,7 @@
      if(!group.length) continue;
      const section=document.createElement('section');
      const heading=document.createElement('h2');
-     heading.textContent=channel==='dev'?'DEV — тестовые сборки':'AUTO — основные сборки';
+     heading.textContent=channel==='dev'?'DEV — тестовые сборки':'Основные сборки';
      heading.style.cssText='font-size:18px;margin:24px 0 8px';
      section.append(heading);
      for(const app of group){
