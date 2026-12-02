@@ -4,13 +4,13 @@ import json,re,sys
 from pathlib import Path
 from src.channel import channel_for_entry
 ROOT=Path(__file__).resolve().parent.parent
-CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"
+CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"; STATUS_OUTPUT=ROOT/"obtainium-status.json"
 REPO_URL="https://github.com/ZiTLi/AutoBuilds-APK"
 LABELS={"wps-office":"WPS Office","google-photos":"Google Photos","youtube":"YouTube","youtube-music":"YouTube Music","tiktok":"TikTok"}
 def main():
  cfg=json.loads(CONFIG.read_text(encoding="utf-8")); items=cfg.get("patch_list")
  if not isinstance(items,list) or not items: raise ValueError("patch_list must be a non-empty array")
- result=[]; seen=set()
+ result=[]; status_result=[]; seen=set()
  for item in items:
   app=str(item.get("app_name","")).strip().lower(); source=str(item.get("source","")).strip().lower()
   if not app or not source or (app,source) in seen: raise ValueError(f"Invalid/duplicate config entry: {item}")
@@ -30,10 +30,14 @@ def main():
             "autoApkFilterByArch":True,"installerMode":"system",
             "filterReleaseTitlesByRegEx":"^"+re.escape(title)+r" .+ v.+(?: DEV)?$",
             "releaseTitleAsVersion":True,"verifyLatestTag":False}
-  result.append({"id":next(iter(ids)),"url":REPO_URL,"author":"ZiTLi",
+  package_id=next(iter(ids))
+  result.append({"id":package_id,"url":REPO_URL,"author":"ZiTLi",
    "name":f"{title} ({source})","additionalSettings":json.dumps(settings,separators=(",",":"))})
+  status_result.append({"id":package_id,"app_name":app,"source":source,"channel":channel,
+                        "display_name":f"{title} ({source})"})
  if len({x["id"] for x in result})!=len(result): raise ValueError("Duplicate Android package IDs across configured entries")
  OUTPUT.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+ STATUS_OUTPUT.write_text(json.dumps(status_result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  print(f"Generated {len(result)} stable Obtainium entries from {len(seen)} active-channel manifests")
 if __name__=="__main__":
  try: main()
