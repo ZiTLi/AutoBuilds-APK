@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from record_build import extract_version_from_filename
 
 from src.channel import (
-    apk_filename, channel_for_entry, extract_patch_version, is_auto_entry, manifest_asset_name,
+    apk_filename, channel_for_entry, extract_patch_version, is_auto_entry, manifest_asset_name, normalize_channel,
     release_matches_channel, release_tag, release_title,
 )
 
@@ -75,6 +75,16 @@ def test_record_build_extracts_app_version_from_dev_filename():
     assert extract_version_from_filename(
         "youtube-v21.45.90-rvx-v1.57.0-dev.apk", "youtube", "rvx"
     ) == "21.45.90"
+
+
+
+
+def test_unsupported_channel_names_are_rejected():
+    try:
+        normalize_channel("preview")
+    except ValueError:
+        return
+    raise AssertionError("unsupported release channels must be rejected")
 
 
 
