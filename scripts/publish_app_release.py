@@ -30,6 +30,7 @@ def main():
         help="Keep prior manifest state for architectures not rebuilt in a manual run",
     )
     a=ap.parse_args()
+    channel=normalize_channel(a.channel)
     repo=os.environ.get("GITHUB_REPOSITORY","")
     if not repo or "/" not in repo: raise RuntimeError("GITHUB_REPOSITORY is missing")
     records=[]
@@ -66,7 +67,6 @@ def main():
         patchvers.add(m.group(1))
     if len(patchvers)!=1: raise RuntimeError(f"Conflicting patch versions across architectures: {patchvers}")
     appver=next(iter(appvers)); patchver=next(iter(patchvers))
-    channel=normalize_channel(a.channel)
     title=release_title(build_release_title(a.app, appver, patchver), channel)
     tag=release_tag(a.app, safe(appver), safe(patchver), channel)
     # Preserve planner state (source signatures, configured versions and
