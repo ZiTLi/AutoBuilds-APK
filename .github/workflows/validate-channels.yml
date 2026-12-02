@@ -1,0 +1,51 @@
+name: Validate Build Channels
+
+on:
+  push:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - "patch-config.json"
+      - "src/**"
+      - "scripts/**"
+      - "tests/**"
+      - "docs/obtainium/**"
+      - "obtainium-status.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile changed Python entry points
+        run: |
+          python -m py_compile \
+            src/channel.py src/__main__.py \
+            scripts/check_app_updates.py scripts/download_app_manifests.py \
+            scripts/update_obtainium.py scripts/publish_app_release.py \
+            scripts/generate_release_notes.py scripts/record_build.py \
+            scripts/resolve_manual_channel.py
+
+      - name: Run offline regression tests
+        run: |
+          python tests/test_channel.py
+          python tests/test_record_build.py
+          python tests/test_update_planner.py
+          python -m unittest discover -s tests -p "test_version_name_format.py" -v
+          python -m unittest discover -s tests -p "test_release_notes_changelog.py" -v

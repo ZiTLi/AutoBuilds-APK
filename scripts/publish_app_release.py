@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from record_build import extract_package_id
 from src.app_naming import build_release_title
+from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title, extract_patch_version
 def gh(args):
     env=os.environ.copy()
     if not (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN")): raise RuntimeError("Missing GitHub token")
@@ -19,6 +20,7 @@ def safe(s): return re.sub(r"[^A-Za-z0-9._+-]+","-",s).strip("-")
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--app",required=True); ap.add_argument("--source",required=True)
+    ap.add_argument("--channel", choices=("auto", "dev"), default=os.environ.get("CHANNEL", "auto"))
     ap.add_argument("--apks-dir",type=Path,default=Path("release-apks"))
     ap.add_argument("--records-dir",type=Path,default=Path("build_records"))
     ap.add_argument("--planner-manifest",type=Path,default=Path("new_manifest.json"))
@@ -28,6 +30,7 @@ def main():
         help="Keep prior manifest state for architectures not rebuilt in a manual run",
     )
     a=ap.parse_args()
+    channel=normalize_channel(a.channel)
     repo=os.environ.get("GITHUB_REPOSITORY","")
     if not repo or "/" not in repo: raise RuntimeError("GITHUB_REPOSITORY is missing")
     records=[]
@@ -56,13 +59,11 @@ def main():
     if "" in appvers or len(appvers)!=1: raise RuntimeError(f"Conflicting/missing app versions: {appvers}")
     patchvers=set()
     for apk,_ in records:
-        m=re.match(rf"^{re.escape(a.app)}-v.+-{re.escape(a.source)}-v(.+)\.apk$",apk.name)
-        if not m: raise RuntimeError(f"Unexpected APK filename: {apk.name}")
-        patchvers.add(m.group(1))
+        patchvers.add(extract_patch_version(apk.name, a.app, a.source, channel))
     if len(patchvers)!=1: raise RuntimeError(f"Conflicting patch versions across architectures: {patchvers}")
     appver=next(iter(appvers)); patchver=next(iter(patchvers))
-    title=build_release_title(a.app, appver, patchver)
-    tag=f"{a.app}-v{safe(appver)}-v{safe(patchver)}"
+    title=release_title(build_release_title(a.app, appver, patchver), channel)
+    tag=release_tag(a.app, safe(appver), safe(patchver), channel)
     # Preserve planner state (source signatures, configured versions and
     # version-detection metadata) in each dedicated release manifest.
     entries={}
@@ -131,9 +132,9 @@ def main():
         if entry.get("pending_source_sig"):
             raise RuntimeError(f"Unresolved pending source signature for {key}")
 
-    manifest={"schema":1,"app_name":a.app,"source":a.source,"app_version":appver,
+    manifest={"schema":1,"app_name":a.app,"source":a.source,"channel":channel,"app_version":appver,
               "patch_version":patchver,"release_tag":tag,"release_title":title,"entries":entries}
-    manifest_path=a.apks_dir/f"manifest-{a.app}-{a.source}.json"
+    manifest_path=a.apks_dir/manifest_asset_name(a.app,a.source,channel)
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     exists=subprocess.run(["gh","release","view",tag,"--repo",repo],capture_output=True,text=True,env={**os.environ,"GH_TOKEN":os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN","")}).returncode==0
     def generate(published_at=""):

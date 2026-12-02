@@ -46,6 +46,10 @@
    const response=await fetch('https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-apps.json',{cache:'no-store'});
    if(!response.ok) throw new Error('Не удалось загрузить список ('+response.status+')');
    const apps=await response.json();
+   const statusResponse=await fetch('https://raw.githubusercontent.com/ZiTLi/AutoBuilds-APK/main/obtainium-status.json',{cache:'no-store'});
+   if(!statusResponse.ok) throw new Error('Не удалось загрузить статусы каналов ('+statusResponse.status+')');
+   const channelStatus=await statusResponse.json();
+   const channelById=new Map(channelStatus.map(item=>[item.id,item.channel]));
    if(!Array.isArray(apps)||apps.length===0) throw new Error('Список приложений пуст или имеет неверный формат');
 
    // Read versions from each app's own dedicated release manifest.
@@ -60,7 +64,8 @@
        const appTitle=(app.name||app.id).split(' (')[0].trim();
        const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
        if(!source||!slug) continue;
-       const assetName='manifest-'+slug+'-'+source+'.json';
+       const activeChannel=channelById.get(app.id)||'auto';
+       const assetName=activeChannel==='dev'?'manifest-dev-'+slug+'-'+source+'.json':'manifest-'+slug+'-'+source+'.json';
        const candidates=releases.filter(rel=>!rel.draft&&!rel.prerelease&&(rel.assets||[]).some(asset=>asset.name===assetName));
        candidates.sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||'')));
        if(!candidates.length) continue;
@@ -89,20 +94,28 @@
    document.getElementById('bulk-link').href='obtainium://apps/'+encodeURIComponent(JSON.stringify(apps));
    document.getElementById('bulk').hidden=false;
 
-   for(const app of apps){
-     const deepLink='obtainium://app/'+encodeURIComponent(JSON.stringify(app));
-     const redirect='https://apps.obtainium.imranr.dev/redirect?r='+encodeURIComponent(deepLink);
-     const row=document.createElement('article');
-     row.className='app';
-     const info=document.createElement('div');
-     const name=document.createElement('div');
-     name.className='name'; name.textContent=app.name||app.id;
-     const meta=document.createElement('div');
-     meta.className='meta'; const versions=releaseVersions(app); meta.textContent=versions?('APK '+versions.apk+' | Патч '+versions.patch):'Версия релиза не найдена';
-     info.append(name,meta);
-     const link=document.createElement('a');
-     link.className='import'; link.href=redirect; link.textContent='Импорт';
-     row.append(info,link); list.append(row);
+   for(const channel of ['auto','dev']){
+     const group=apps.filter(app=>(channelById.get(app.id)||'auto')===channel);
+     if(!group.length) continue;
+     const section=document.createElement('section');
+     const heading=document.createElement('h2');
+     heading.textContent=channel==='dev'?'DEV — тестовые сборки':'AUTO — основные сборки';
+     heading.style.cssText='font-size:18px;margin:24px 0 8px';
+     section.append(heading);
+     for(const app of group){
+       const deepLink='obtainium://app/'+encodeURIComponent(JSON.stringify(app));
+       const redirect='https://apps.obtainium.imranr.dev/redirect?r='+encodeURIComponent(deepLink);
+       const row=document.createElement('article'); row.className='app';
+       const info=document.createElement('div');
+       const name=document.createElement('div'); name.className='name'; name.textContent=app.name||app.id;
+       const meta=document.createElement('div'); meta.className='meta';
+       const versions=releaseVersions(app);
+       meta.textContent=versions?('APK '+versions.apk+' | Патч '+versions.patch):'Версия релиза не найдена';
+       info.append(name,meta);
+       const link=document.createElement('a'); link.className='import'; link.href=redirect; link.textContent='Импорт';
+       row.append(info,link); section.append(row);
+     }
+     list.append(section);
    }
    status.textContent='Доступно приложений: '+apps.length;
  }catch(error){status.textContent='Ошибка: '+error.message}

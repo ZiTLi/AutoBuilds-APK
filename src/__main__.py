@@ -15,6 +15,7 @@ from src import (
     downloader,
     version_name
 )
+from src.channel import apk_filename, normalize_channel
 
 def _should_retry_with_older_version(output: str | None) -> bool:
     """Detect common patterns that indicate the chosen app version is not
@@ -487,8 +488,9 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         # Use one filename convention for every patch source. Keep the app
         # version first (before the source and patch version), matching the
         # established Anddea-style naming convention.
+        channel = normalize_channel(getenv("CHANNEL", "auto"))
         signed_apk = Path(
-            f"{app_name}-v{version}-{source}-v{patch_version}.apk"
+            apk_filename(app_name, version, source, patch_version, channel)
         )
 
         apksigner = utils.find_apksigner()

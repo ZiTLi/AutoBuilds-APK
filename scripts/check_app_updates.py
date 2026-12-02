@@ -44,10 +44,14 @@ PATCH_CONFIG = REPO_ROOT / "patch-config.json"
 ARCH_CONFIG = REPO_ROOT / "arch-config.json"
 SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
-
+sys.path.insert(0, str(REPO_ROOT))
+from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
+CHANNEL = normalize_channel(os.environ.get("CHANNEL", "auto"))
+ONLY_APP = os.environ.get("ONLY_APP", "").strip().lower()
+ONLY_SOURCE = os.environ.get("ONLY_SOURCE", "").strip().lower()
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -85,7 +89,17 @@ def run_gh(args: List[str], timeout: int = 120) -> Tuple[int, str, str]:
 
 def load_patch_config() -> List[dict]:
     with PATCH_CONFIG.open("r", encoding="utf-8") as f:
-        return json.load(f).get("patch_list", [])
+        entries = json.load(f).get("patch_list", [])
+    selected = []
+    for entry in entries:
+        if ("auto" if is_auto_entry(entry) else "dev") != CHANNEL:
+            continue
+        if ONLY_APP and str(entry.get("app_name", "")).lower() != ONLY_APP:
+            continue
+        if ONLY_SOURCE and str(entry.get("source", "")).lower() != ONLY_SOURCE:
+            continue
+        selected.append(entry)
+    return selected
 
 
 def load_arch_config() -> Dict[Tuple[str, str], List[str]]:
@@ -188,7 +202,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src import utils as provider_utils
 from record_build import extract_version_from_filename
-
 _repo_sig_cache: Dict[Tuple[str, str, str, str], str] = {}
 
 # Cached raw release dicts keyed by (user, repo, tag). Shared by the source
@@ -715,10 +728,11 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
         source = str(item.get("source") or "").strip()
         if not app or not source:
             continue
-        asset_name = f"manifest-{app}-{source}.json"
+        asset_name = manifest_asset_name(app, source, CHANNEL)
         candidates = [
             rel for rel in releases
             if not rel.get("draft") and not rel.get("prerelease")
+            and release_matches_channel(str(rel.get("tag_name", "")), CHANNEL)
             and any(asset.get("name") == asset_name for asset in rel.get("assets", []))
         ]
         candidates.sort(key=lambda rel: rel.get("published_at") or "", reverse=True)
@@ -790,7 +804,7 @@ def build_full_matrix() -> List[dict]:
             if key in seen:
                 continue
             seen.add(key)
-            matrix.append({"app_name": app, "source": src, "arch": arch})
+            matrix.append({"app_name": app, "source": src, "arch": arch, "channel": CHANNEL})
     return matrix
 
 
@@ -824,7 +838,7 @@ def _apk_belongs_to_app(apk_name: str, app: str) -> bool:
     )
 
 
-def _recover_apk_from_release(app: str, arch: str, existing_apks: List[str]) -> str:
+def _recover_apk_from_release(app: str, source: str, arch: str, existing_apks: List[str]) -> str:
     a = (app or "").lower()
     rarch = (arch or "").lower()
     candidates: List[str] = []
@@ -899,15 +913,15 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         old_built_ver = (old or {}).get("built_version", "")
         if old:
             if not carried_apk or carried_apk not in existing_apk_set:
-                recovered = _recover_apk_from_release(app, arch, existing_apks)
+                recovered = _recover_apk_from_release(app, src, arch, existing_apks)
                 if recovered:
                     carried_apk = recovered
                     # Recovered filename carries its own version; re-derive it
                     # rather than trusting the (possibly stale) stored value.
-                    old_built_ver = extract_version_from_filename(recovered)
+                    old_built_ver = extract_version_from_filename(recovered, app, src)
 
         if not old_built_ver and carried_apk:
-            old_built_ver = extract_version_from_filename(carried_apk)
+            old_built_ver = extract_version_from_filename(carried_apk, app, src)
 
         new_entries[mkey] = {
             "app_name": app,
