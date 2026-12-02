@@ -13,11 +13,11 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
 from src.channel import channel_for_entry
+from src.app_naming import get_app_label
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"; STATUS_OUTPUT=ROOT/"obtainium-status.json"
 FEED_DIR=ROOT/"docs"/"feed"
 REPO_URL="https://github.com/ZiTLi/AutoBuilds-APK"
 PAGES_BASE="https://zitli.github.io/AutoBuilds-APK/feed"
-LABELS={"wps-office":"WPS Office","google-photos":"Google Photos","youtube":"YouTube","youtube-music":"YouTube Music","tiktok":"TikTok"}
 
 FEED_PAGE_TEMPLATE = """<!doctype html>
 <html lang="ru">
@@ -89,7 +89,7 @@ def main():
   appver=str(data.get("app_version","")); patchver=str(data.get("patch_version",""))
   release_tag=str(data.get("release_tag") or "")
   if not release_tag: raise ValueError(f"Manifest missing release_tag for {app}/{source}: {path}")
-  title=LABELS.get(app,app.replace("-"," ").title())
+  title=get_app_label(app)
 
   # One link per published APK entry (today always exactly one: "universal").
   apk_names=sorted({str(v.get("apk") or "") for v in entries.values() if v.get("apk")})
@@ -103,9 +103,17 @@ def main():
    encoding="utf-8",
   )
 
+  # The real APK's AndroidManifest versionName (what Obtainium reads on-device
+  # and compares against) is set by src/app_naming.build_version_name() to
+  # exactly f"{title} {app_version} v{patch_version}" - NOT just the bare app
+  # version. versionExtractionRegEx/matchGroupToUse must reproduce that exact
+  # string, or Obtainium cannot reconcile "installed" vs "latest" and
+  # permanently falls back to pseudo-versioning for that app (confirmed live:
+  # it silently flips the app's own additionalSettings to disable version
+  # detection the first time the formats fail to match).
   settings={
-   "versionExtractionRegEx":re.escape(app)+r"-v([\d][\w.]*)-"+re.escape(source)+r"-v",
-   "matchGroupToUse":"$1",
+   "versionExtractionRegEx":re.escape(app)+r"-v([\d][\w.]*)-"+re.escape(source)+r"-v(.+?)(?:-dev)?\.apk$",
+   "matchGroupToUse":f"{title} $1 v$2",
    "apkFilterRegEx":re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
    "installerMode":"system",
   }
