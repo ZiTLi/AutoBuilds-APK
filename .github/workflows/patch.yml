@@ -361,13 +361,13 @@ jobs:
 
       - name: Commit Obtainium List If Changed
         run: |
-          if git diff --quiet -- obtainium-apps.json obtainium-status.json; then
+          git add obtainium-apps.json obtainium-status.json docs/feed
+          if git diff --cached --quiet; then
             echo "Obtainium list is already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add obtainium-apps.json obtainium-status.json
           git commit -m "Update Obtainium app list"
           git push
 
