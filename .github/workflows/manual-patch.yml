@@ -92,10 +92,11 @@ jobs:
         env:
           APP_NAME: ${{ inputs.app_name }}
           SOURCE: ${{ inputs.source }}
+          PUBLISH_RELEASE: ${{ inputs.replace_in_release }}
         run: |
           set -euo pipefail
           python scripts/resolve_manual_channel.py --app "$APP_NAME" --source "$SOURCE"
-          if ! git diff --quiet -- patch-config.json; then
+          if [[ "$PUBLISH_RELEASE" == "true" ]] && ! git diff --quiet -- patch-config.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add patch-config.json
