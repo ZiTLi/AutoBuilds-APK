@@ -117,7 +117,6 @@ def load_app_config(app_name: str) -> Tuple[Optional[dict], Optional[str]]:
             try:
                 with fp.open("r", encoding="utf-8") as f:
                     data = json.load(f)
-                return data, platform
             except (OSError, json.JSONDecodeError) as exc:
                 raise RuntimeError(f"Invalid app configuration {fp}: {exc}") from exc
             if not isinstance(data, dict):
