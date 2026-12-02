@@ -241,7 +241,8 @@ jobs:
             --source "$SOURCE" \
             --apks-dir ./manual-output/apks \
             --records-dir ./manual-output/build_records \
-            --planner-manifest ./manual-output/new_manifest.json
+            --planner-manifest ./manual-output/new_manifest.json \
+            --allow-partial-arches
 
           python scripts/download_app_manifests.py
           python scripts/update_obtainium.py
