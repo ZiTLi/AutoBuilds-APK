@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+from record_build import extract_version_from_filename
 
 from src.channel import (
     apk_filename, channel_for_entry, extract_patch_version, is_auto_entry, manifest_asset_name,
@@ -66,6 +68,14 @@ def test_patch_version_parser_accepts_only_matching_channel_suffix():
         except ValueError:
             continue
         raise AssertionError("mismatched APK channel must be rejected")
+
+
+
+def test_record_build_extracts_app_version_from_dev_filename():
+    assert extract_version_from_filename(
+        "youtube-v21.45.90-rvx-v1.57.0-dev.apk", "youtube", "rvx"
+    ) == "21.45.90"
+
 
 
 if __name__ == "__main__":
