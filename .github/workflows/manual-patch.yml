@@ -131,6 +131,22 @@ jobs:
           if not Path("sources", f"{source}.json").is_file():
               raise SystemExit(f"Source configuration not found: sources/{source}.json")
 
+          arch_config = json.loads(Path("arch-config.json").read_text(encoding="utf-8"))
+          configured_arches = next(
+              (
+                  item.get("arches", ["universal"])
+                  for item in arch_config
+                  if item.get("app_name") == app and item.get("source") == source
+              ),
+              ["universal"],
+          )
+          selected_arch = os.environ.get("ARCH", "universal").strip()
+          if selected_arch not in configured_arches:
+              raise SystemExit(
+                  f"Architecture {selected_arch!r} is not configured for {app}/{source}. "
+                  f"Allowed: {', '.join(configured_arches)}"
+              )
+
           config_path = None
           for platform in ("apkmirror", "apkpure", "uptodown", "aptoide"):
               candidate = Path("apps", platform, f"{app}.json")
