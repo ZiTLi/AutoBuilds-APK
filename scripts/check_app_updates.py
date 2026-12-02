@@ -838,7 +838,7 @@ def _apk_belongs_to_app(apk_name: str, app: str) -> bool:
     )
 
 
-def _recover_apk_from_release(app: str, arch: str, existing_apks: List[str]) -> str:
+def _recover_apk_from_release(app: str, source: str, arch: str, existing_apks: List[str]) -> str:
     a = (app or "").lower()
     rarch = (arch or "").lower()
     candidates: List[str] = []
@@ -913,15 +913,15 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         old_built_ver = (old or {}).get("built_version", "")
         if old:
             if not carried_apk or carried_apk not in existing_apk_set:
-                recovered = _recover_apk_from_release(app, arch, existing_apks)
+                recovered = _recover_apk_from_release(app, src, arch, existing_apks)
                 if recovered:
                     carried_apk = recovered
                     # Recovered filename carries its own version; re-derive it
                     # rather than trusting the (possibly stale) stored value.
-                    old_built_ver = extract_version_from_filename(recovered)
+                    old_built_ver = extract_version_from_filename(recovered, app, src)
 
         if not old_built_ver and carried_apk:
-            old_built_ver = extract_version_from_filename(carried_apk)
+            old_built_ver = extract_version_from_filename(carried_apk, app, src)
 
         new_entries[mkey] = {
             "app_name": app,
