@@ -2,6 +2,7 @@
 """Generate Obtainium JSON from the dedicated release manifest of every configured app/source."""
 import json,re,sys
 from pathlib import Path
+from src.channel import channel_for_entry
 ROOT=Path(__file__).resolve().parent.parent
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"
 REPO_URL="https://github.com/ZiTLi/AutoBuilds-APK"
@@ -17,20 +18,23 @@ def main():
   path=MANIFEST_DIR/f"{app}__{source}.json"
   if not path.is_file(): raise FileNotFoundError(f"Missing dedicated release manifest: {path}")
   data=json.loads(path.read_text(encoding="utf-8")); entries=data.get("entries",{})
+  channel=channel_for_entry(item)
+  manifest_channel=str(data.get("channel") or "auto").lower()
+  if manifest_channel != channel: raise ValueError(f"Wrong channel manifest for {app}/{source}: expected {channel}, got {manifest_channel}")
   if not isinstance(entries,dict) or not entries: raise ValueError(f"Manifest has no entries: {path}")
   ids={str(v.get("package_id","")).strip() for v in entries.values()}
   if "" in ids or len(ids)!=1: raise ValueError(f"Package ID missing/conflicting in {path}: {ids}")
   appver=str(data.get("app_version","")); patchver=str(data.get("patch_version",""))
   title=LABELS.get(app,app.replace("-"," ").title())
-  settings={"apkFilterRegEx":"^"+re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*\.apk$",
+  settings={"apkFilterRegEx":"^"+re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
             "autoApkFilterByArch":True,"installerMode":"system",
-            "filterReleaseTitlesByRegEx":"^"+re.escape(title)+r" .+ v.+$",
+            "filterReleaseTitlesByRegEx":"^"+re.escape(title)+r" .+ v.+(?: DEV)?$",
             "releaseTitleAsVersion":True,"verifyLatestTag":False}
   result.append({"id":next(iter(ids)),"url":REPO_URL,"author":"ZiTLi",
    "name":f"{title} ({source})","additionalSettings":json.dumps(settings,separators=(",",":"))})
  if len({x["id"] for x in result})!=len(result): raise ValueError("Duplicate Android package IDs across configured entries")
  OUTPUT.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
- print(f"Generated {len(result)} Obtainium entries from {len(seen)} dedicated manifests")
+ print(f"Generated {len(result)} stable Obtainium entries from {len(seen)} active-channel manifests")
 if __name__=="__main__":
  try: main()
  except Exception as e: print(f"ERROR: {e}",file=sys.stderr); sys.exit(1)
