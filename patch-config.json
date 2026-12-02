@@ -2,27 +2,33 @@
   "patch_list": [
     {
       "app_name": "wps-office",
-      "source": "ginarena"
+      "source": "ginarena",
+      "auto": true
     },
     {
       "app_name": "google-photos",
-      "source": "akash-sriram"
+      "source": "akash-sriram",
+      "auto": true
     },
     {
       "app_name": "youtube",
-      "source": "rvx"
+      "source": "rvx",
+      "auto": true
     },
     {
       "app_name": "reddit",
-      "source": "morphe"
+      "source": "morphe",
+      "auto": true
     },
     {
       "app_name": "youtube-music",
-      "source": "rvx"
+      "source": "rvx",
+      "auto": true
     },
     {
       "app_name": "tiktok",
-      "source": "icysymmetra"
+      "source": "icysymmetra",
+      "auto": true
     }
   ]
 }
