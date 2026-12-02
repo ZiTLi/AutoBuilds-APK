@@ -758,6 +758,11 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
                     raise ValueError("manifest entries are empty or invalid")
                 if str(data.get("app_name", "")).lower() != app.lower() or str(data.get("source", "")).lower() != source.lower():
                     raise ValueError("manifest app/source does not match patch-config")
+                manifest_channel = str(data.get("channel") or "auto").lower()
+                if manifest_channel != CHANNEL:
+                    raise ValueError(
+                        f"manifest channel {manifest_channel!r} does not match active channel {CHANNEL!r}"
+                    )
                 for key, value in entries.items():
                     merged["entries"][key] = value
             except Exception as exc:
