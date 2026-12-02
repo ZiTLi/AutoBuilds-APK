@@ -102,8 +102,10 @@ def load_patch_config() -> List[dict]:
             continue
         if ONLY_SOURCE and source != ONLY_SOURCE:
             continue
-        last_channel = entry.get("last_channel")
-        if last_channel is not None and normalize_channel(last_channel) != CHANNEL:
+        # Legacy entries without last_channel are treated as having last
+        # published in AUTO, matching the pre-channel configuration behavior.
+        last_channel = normalize_channel(entry.get("last_channel") or "auto")
+        if last_channel != CHANNEL:
             CHANNEL_MIGRATIONS.add((app, source))
         selected.append(entry)
     return selected
