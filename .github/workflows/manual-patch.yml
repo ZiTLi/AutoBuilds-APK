@@ -87,6 +87,20 @@ jobs:
           echo "FlareSolverr did not become ready in time."
           exit 1
 
+      - name: Validate channel pipeline before building
+        run: |
+          python -m py_compile \
+            src/channel.py src/__main__.py \
+            scripts/check_app_updates.py scripts/download_app_manifests.py \
+            scripts/update_obtainium.py scripts/publish_app_release.py \
+            scripts/record_build.py scripts/resolve_manual_channel.py \
+            scripts/record_channel_publication.py
+          python tests/test_channel.py
+          python tests/test_update_planner.py
+          python tests/test_record_build.py
+          python -m unittest discover -s tests -p 'test_version_name_format.py' -v
+          python -m unittest discover -s tests -p 'test_release_notes_changelog.py' -v
+
       - name: Resolve and persist release channel
         id: resolve-channel
         env:
