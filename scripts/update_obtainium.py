@@ -34,7 +34,7 @@ def main():
    other_data=json.loads(counterpart.read_text(encoding="utf-8"))
    if (str(other_data.get("app_name","")).lower()!=app
        or str(other_data.get("source","")).lower()!=source
-       or str(other_data.get("channel","")).lower()!=other_channel):
+       or str(other_data.get("channel") or "auto").lower()!=other_channel):
     raise ValueError(f"Counterpart manifest metadata mismatch: {counterpart}")
    other_entries=other_data.get("entries",{})
    other_ids={str(v.get("package_id","")).strip() for v in other_entries.values()}
