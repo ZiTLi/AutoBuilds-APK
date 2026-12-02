@@ -65,3 +65,27 @@ def validate_unique_package_ids(entries: list[dict]) -> None:
                 f"and {pair[0]}/{pair[1]}"
             )
         owners[package_id] = pair
+
+
+def extract_patch_version(apk_name: str, app: str, source: str, channel: str) -> str:
+    """Extract the patch version and verify the APK filename's channel."""
+    channel = normalize_channel(channel)
+    stem = apk_name[:-4] if apk_name.lower().endswith(".apk") else apk_name
+    prefix = f"{app}-v"
+    marker = f"-{source}-v"
+    if not stem.startswith(prefix):
+        raise ValueError(f"Unexpected APK filename for {app}: {apk_name}")
+    app_and_source, separator, patch_version = stem[len(prefix):].partition(marker)
+    if not separator or not app_and_source or not patch_version:
+        raise ValueError(f"Unexpected APK filename for {app}/{source}: {apk_name}")
+    is_dev_name = patch_version.endswith("-dev")
+    if is_dev_name:
+        patch_version = patch_version[:-4]
+    if (channel == "dev") != is_dev_name:
+        raise ValueError(
+            f"APK channel mismatch: {apk_name} is "
+            f"{'dev' if is_dev_name else 'auto'}, expected {channel}"
+        )
+    if not patch_version:
+        raise ValueError(f"Empty patch version in APK filename: {apk_name}")
+    return patch_version
