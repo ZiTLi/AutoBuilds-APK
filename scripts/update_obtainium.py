@@ -21,7 +21,7 @@ def main():
   data=json.loads(path.read_text(encoding="utf-8")); entries=data.get("entries",{})
   channel=channel_for_entry(item)
   manifest_channel=str(data.get("channel") or "auto").lower()
-  if manifest_channel != channel: raise ValueError(f"Wrong channel manifest for {app}/{source}: expected {channel}, got {manifest_channel}")
+  if manifest_channel != channel: print(f"Using previous {manifest_channel} manifest while {channel} channel is awaiting its first release: {app}/{source}",file=sys.stderr)
   if not isinstance(entries,dict) or not entries: raise ValueError(f"Manifest has no entries: {path}")
   ids={str(v.get("package_id","")).strip() for v in entries.values()}
   if "" in ids or len(ids)!=1: raise ValueError(f"Package ID missing/conflicting in {path}: {ids}")
