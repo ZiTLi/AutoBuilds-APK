@@ -50,6 +50,7 @@ from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, r
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
 CHANNEL = normalize_channel(os.environ.get("CHANNEL", "auto"))
+CHANNEL_MIGRATIONS: set[tuple[str, str]] = set()
 ONLY_APP = os.environ.get("ONLY_APP", "").strip().lower()
 ONLY_SOURCE = os.environ.get("ONLY_SOURCE", "").strip().lower()
 
@@ -90,14 +91,20 @@ def run_gh(args: List[str], timeout: int = 120) -> Tuple[int, str, str]:
 def load_patch_config() -> List[dict]:
     with PATCH_CONFIG.open("r", encoding="utf-8") as f:
         entries = json.load(f).get("patch_list", [])
+    CHANNEL_MIGRATIONS.clear()
     selected = []
     for entry in entries:
         if ("auto" if is_auto_entry(entry) else "dev") != CHANNEL:
             continue
-        if ONLY_APP and str(entry.get("app_name", "")).lower() != ONLY_APP:
+        app = str(entry.get("app_name", "")).lower()
+        source = str(entry.get("source", "")).lower()
+        if ONLY_APP and app != ONLY_APP:
             continue
-        if ONLY_SOURCE and str(entry.get("source", "")).lower() != ONLY_SOURCE:
+        if ONLY_SOURCE and source != ONLY_SOURCE:
             continue
+        last_channel = entry.get("last_channel")
+        if last_channel is not None and normalize_channel(last_channel) != CHANNEL:
+            CHANNEL_MIGRATIONS.add((app, source))
         selected.append(entry)
     return selected
 
@@ -951,6 +958,8 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         }
 
         reasons: List[str] = []
+        if (app, src) in CHANNEL_MIGRATIONS:
+            reasons.append("channel-migration")
         if FORCE_FULL:
             reasons.append("force-rebuild")
         if not old:
