@@ -40,7 +40,7 @@ jobs:
             scripts/check_app_updates.py scripts/download_app_manifests.py \
             scripts/update_obtainium.py scripts/publish_app_release.py \
             scripts/generate_release_notes.py scripts/record_build.py \
-            scripts/resolve_manual_channel.py
+            scripts/resolve_manual_channel.py scripts/record_channel_publication.py
 
       - name: Run offline regression tests
         run: |
