@@ -6,6 +6,9 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/deploy-pages.yml"
+  workflow_run:
+    workflows: ["Auto Build and Release Morphe", "Manual Patch and Update"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +22,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -26,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
