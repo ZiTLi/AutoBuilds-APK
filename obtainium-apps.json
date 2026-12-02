@@ -1,51 +1,51 @@
 [
   {
     "id": "cn.wps.moffice_eng",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/wps-office-ginarena.html",
     "author": "ZiTLi",
     "name": "WPS Office (ginarena)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^wps\\\\-office-v.*-ginarena-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^WPS\\\\ Office .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"wps\\\\-office-v([\\\\d][\\\\w.]*)-ginarena-v\",\"matchGroupToUse\":\"$1\",\"apkFilterRegEx\":\"wps\\\\-office-v.*-ginarena-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "app.morphe.android.apps.photos",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-photos-akash-sriram.html",
     "author": "ZiTLi",
     "name": "Google Photos (akash-sriram)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^google\\\\-photos-v.*-akash\\\\-sriram-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Google\\\\ Photos .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"google\\\\-photos-v([\\\\d][\\\\w.]*)-akash\\\\-sriram-v\",\"matchGroupToUse\":\"$1\",\"apkFilterRegEx\":\"google\\\\-photos-v.*-akash\\\\-sriram-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "anddea.youtube",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube-rvx.html",
     "author": "ZiTLi",
     "name": "YouTube (rvx)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^YouTube .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"youtube-v([\\\\d][\\\\w.]*)-rvx-v\",\"matchGroupToUse\":\"$1\",\"apkFilterRegEx\":\"youtube-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.reddit.frontpage",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/reddit-morphe.html",
     "author": "ZiTLi",
     "name": "Reddit (morphe)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^reddit-v.*-morphe-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Reddit .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"reddit-v([\\\\d][\\\\w.]*)-morphe-v\",\"matchGroupToUse\":\"$1\",\"apkFilterRegEx\":\"reddit-v.*-morphe-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "anddea.youtube.music",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube-music-rvx.html",
     "author": "ZiTLi",
     "name": "YouTube Music (rvx)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^youtube\\\\-music-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^YouTube\\\\ Music .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"youtube\\\\-music-v([\\\\d][\\\\w.]*)-rvx-v\",\"matchGroupToUse\":\"$1\",\"apkFilterRegEx\":\"youtube\\\\-music-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.zhiliaoapp.musically",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/tiktok-icysymmetra.html",
     "author": "ZiTLi",
     "name": "TikTok (icysymmetra)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^tiktok-v.*-icysymmetra-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^TikTok .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"tiktok-v([\\\\d][\\\\w.]*)-icysymmetra-v\",\"matchGroupToUse\":\"$1\",\"apkFilterRegEx\":\"tiktok-v.*-icysymmetra-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.rarlab.rar",
-    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/rar-rushiranpise.html",
     "author": "ZiTLi",
     "name": "Rar (rushiranpise)",
-    "additionalSettings": "{\"apkFilterRegEx\":\"^rar-v.*-rushiranpise-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Rar .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"rar-v([\\\\d][\\\\w.]*)-rushiranpise-v\",\"matchGroupToUse\":\"$1\",\"apkFilterRegEx\":\"rar-v.*-rushiranpise-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]
