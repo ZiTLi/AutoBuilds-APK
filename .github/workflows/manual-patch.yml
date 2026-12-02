@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       app_name:
-        description: 'Active app name from patch-config.json'
+        description: 'Application key with an available provider configuration'
         required: true
         type: string
         default: 'youtube'
       source:
-        description: 'Active patch source from patch-config.json'
+        description: 'Any configured patch source from sources/'
         required: true
         type: string
         default: 'rvx'
@@ -93,16 +93,20 @@ jobs:
         run: |
           set -euo pipefail
 
-          BACKUP_FILE="$RUNNER_TEMP/manual-app-config-backup.json"
-          CONFIG_PATH_FILE="$RUNNER_TEMP/manual-app-config-path"
-          restore_config() {
-            if [ -f "$BACKUP_FILE" ] && [ -f "$CONFIG_PATH_FILE" ]; then
-              config_path="$(cat "$CONFIG_PATH_FILE")"
-              cp "$BACKUP_FILE" "$config_path"
-              echo "Restored original app configuration: $config_path"
-            fi
+          BACKUP_DIR="$RUNNER_TEMP/manual-config-backups"
+          mkdir -p "$BACKUP_DIR"
+
+          restore_configs() {
+            for name in patch-config.json arch-config.json app-config.json; do
+              backup="$BACKUP_DIR/$name"
+              if [ -f "$backup" ]; then
+                target="$(cat "$BACKUP_DIR/$name.path")"
+                cp "$backup" "$target"
+                echo "Restored original configuration: $target"
+              fi
+            done
           }
-          trap restore_config EXIT
+          trap restore_configs EXIT
 
           python - <<'PY'
           import json
@@ -114,38 +118,52 @@ jobs:
           app = os.environ["APP_NAME"].strip()
           source = os.environ["SOURCE"].strip()
           version = os.environ.get("REQUESTED_VERSION", "").strip()
+          selected_arch = os.environ.get("ARCH", "universal").strip()
+
           if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", app):
               raise SystemExit(f"Invalid app name: {app!r}")
           if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", source):
               raise SystemExit(f"Invalid source name: {source!r}")
+          if selected_arch not in {"universal", "arm64-v8a", "armeabi-v7a"}:
+              raise SystemExit(f"Unsupported architecture: {selected_arch!r}")
           if version and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]*", version):
               raise SystemExit(f"Invalid version format: {version!r}")
 
-          patch_config = json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
-          active = {
-              (str(item.get("app_name", "")).strip(), str(item.get("source", "")).strip())
-              for item in patch_config.get("patch_list", [])
-          }
-          if (app, source) not in active:
-              raise SystemExit(f"{app}/{source} is not an active entry in patch-config.json")
-          if not Path("sources", f"{source}.json").is_file():
-              raise SystemExit(f"Source configuration not found: sources/{source}.json")
+          backup_dir = Path(os.environ["RUNNER_TEMP"]) / "manual-config-backups"
+          def backup_and_write(path: Path, name: str, data: dict | list) -> None:
+              backup = backup_dir / name
+              shutil.copy2(path, backup)
+              (backup_dir / f"{name}.path").write_text(str(path), encoding="utf-8")
+              path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
 
-          arch_config = json.loads(Path("arch-config.json").read_text(encoding="utf-8"))
-          configured_arches = next(
-              (
-                  item.get("arches", ["universal"])
-                  for item in arch_config
-                  if item.get("app_name") == app and item.get("source") == source
-              ),
-              ["universal"],
-          )
-          selected_arch = os.environ.get("ARCH", "universal").strip()
-          if selected_arch not in configured_arches:
-              raise SystemExit(
-                  f"Architecture {selected_arch!r} is not configured for {app}/{source}. "
-                  f"Allowed: {', '.join(configured_arches)}"
-              )
+          # Manual builds are intentionally independent of the scheduler's active matrix.
+          # Temporarily expose only the requested pair to the planner; restore both files
+          # on every exit so this never changes the checked-out repository configuration.
+          patch_path = Path("patch-config.json")
+          patch_data = json.loads(patch_path.read_text(encoding="utf-8"))
+          if not isinstance(patch_data, dict):
+              raise SystemExit("patch-config.json must contain a JSON object")
+          patch_data["patch_list"] = [{"app_name": app, "source": source}]
+          backup_and_write(patch_path, "patch-config.json", patch_data)
+
+          source_path = Path("sources", f"{source}.json")
+          if not source_path.is_file():
+              raise SystemExit(f"Source configuration not found: {source_path}")
+
+          arch_path = Path("arch-config.json")
+          arch_data = json.loads(arch_path.read_text(encoding="utf-8"))
+          if not isinstance(arch_data, list):
+              raise SystemExit("arch-config.json must contain a JSON array")
+          arch_data = [
+              item for item in arch_data
+              if not (item.get("app_name") == app and item.get("source") == source)
+          ]
+          arch_data.append({
+              "app_name": app,
+              "source": source,
+              "arches": [selected_arch],
+          })
+          backup_and_write(arch_path, "arch-config.json", arch_data)
 
           config_path = None
           for platform in ("apkmirror", "apkpure", "uptodown", "aptoide"):
@@ -157,19 +175,19 @@ jobs:
               raise SystemExit(f"No provider config found for {app}")
 
           if version:
-              backup = Path(os.environ["RUNNER_TEMP"]) / "manual-app-config-backup.json"
-              path_file = Path(os.environ["RUNNER_TEMP"]) / "manual-app-config-path"
-              shutil.copy2(config_path, backup)
-              path_file.write_text(str(config_path), encoding="utf-8")
+              shutil.copy2(config_path, backup_dir / "app-config.json")
+              (backup_dir / "app-config.json.path").write_text(str(config_path), encoding="utf-8")
               data = json.loads(config_path.read_text(encoding="utf-8"))
               data["version"] = version
-              config_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              config_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
               print(f"Temporarily pinned {app} to version {version}")
           else:
               print(f"Using latest configured app version for {app}")
+
+          print(f"Manual target: {app}/{source}/{selected_arch} (independent of patch-config active matrix)")
           PY
 
-          echo "Creating planner manifest for the selected manual build..."
+          echo "Creating a temporary planner manifest for the manually selected app/source..."
           python scripts/check_app_updates.py
 
           echo "Building $APP_NAME with $SOURCE for $ARCH..."
