@@ -1,1 +1,1 @@
-- Show the progress bar
++ Show the progress bar
