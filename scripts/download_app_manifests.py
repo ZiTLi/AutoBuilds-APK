@@ -2,6 +2,7 @@
 """Download the latest dedicated manifest asset for every active patch-config entry."""
 import json,os,subprocess,sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from src.channel import channel_for_entry, manifest_asset_name, release_matches_channel
 def run(args):
  p=subprocess.run(args,text=True,capture_output=True,env={**os.environ,"GH_TOKEN":os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN","")})
