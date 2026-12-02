@@ -64,11 +64,12 @@
        const appTitle=(app.name||app.id).split(' (')[0].trim();
        const slug=appTitle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
        if(!source||!slug) continue;
-       const assetNames=['manifest-'+slug+'-'+source+'.json','manifest-dev-'+slug+'-'+source+'.json'];
-       const candidates=releases.filter(rel=>!rel.draft&&!rel.prerelease&&(rel.assets||[]).some(asset=>assetNames.includes(asset.name)));
+       const activeChannel=channelById.get(app.id)||'auto';
+       const assetName=activeChannel==='dev'?'manifest-dev-'+slug+'-'+source+'.json':'manifest-'+slug+'-'+source+'.json';
+       const candidates=releases.filter(rel=>!rel.draft&&!rel.prerelease&&(rel.assets||[]).some(asset=>asset.name===assetName));
        candidates.sort((a,b)=>String(b.published_at||'').localeCompare(String(a.published_at||'')));
        if(!candidates.length) continue;
-       const asset=candidates[0].assets.find(item=>assetNames.includes(item.name));
+       const asset=candidates[0].assets.find(item=>item.name===assetName);
        const manifestResponse=await fetch(asset.url,{headers:{'Accept':'application/octet-stream'},cache:'no-store'});
        if(!manifestResponse.ok) continue;
        const manifest=await manifestResponse.json();
