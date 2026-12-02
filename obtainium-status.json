@@ -7,14 +7,14 @@
     "display_name": "WPS Office (ginarena)"
   },
   {
-    "id": "com.google.android.apps.photos",
+    "id": "app.morphe.android.apps.photos",
     "app_name": "google-photos",
     "source": "akash-sriram",
     "channel": "auto",
     "display_name": "Google Photos (akash-sriram)"
   },
   {
-    "id": "com.google.android.youtube",
+    "id": "anddea.youtube",
     "app_name": "youtube",
     "source": "rvx",
     "channel": "auto",
@@ -28,7 +28,7 @@
     "display_name": "Reddit (morphe)"
   },
   {
-    "id": "com.google.android.apps.youtube.music",
+    "id": "anddea.youtube.music",
     "app_name": "youtube-music",
     "source": "rvx",
     "channel": "auto",
