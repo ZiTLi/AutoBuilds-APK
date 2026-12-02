@@ -2,8 +2,9 @@
 """Generate Obtainium JSON from the dedicated release manifest of every configured app/source."""
 import json,re,sys
 from pathlib import Path
-from src.channel import channel_for_entry
 ROOT=Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(ROOT))
+from src.channel import channel_for_entry
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"; STATUS_OUTPUT=ROOT/"obtainium-status.json"
 REPO_URL="https://github.com/ZiTLi/AutoBuilds-APK"
 LABELS={"wps-office":"WPS Office","google-photos":"Google Photos","youtube":"YouTube","youtube-music":"YouTube Music","tiktok":"TikTok"}
