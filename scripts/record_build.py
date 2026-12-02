@@ -48,7 +48,7 @@ def detect_arch_from_filename(apk_name: str, default: str = "universal") -> str:
     return default
 
 
-def extract_version_from_filename(apk_name: str) -> str:
+def extract_version_from_filename(apk_name: str, app_name: str = "", source: str = "") -> str:
     """Extract the app version from the APK filename.
 
     APKs are named ``{app}-{arch}-{name}-v{version}.apk``, e.g.
@@ -72,6 +72,14 @@ def extract_version_from_filename(apk_name: str) -> str:
     if not apk_name:
         return ""
     stem = apk_name[:-4] if apk_name.lower().endswith(".apk") else apk_name
+    if app_name and source:
+        unified = re.match(
+            rf"^{re.escape(app_name)}-v(.+?)-{re.escape(source)}-v",
+            stem,
+            flags=re.IGNORECASE,
+        )
+        if unified:
+            return unified.group(1).strip()
     # Current unified names put the app version first:
     # {app}-v{app_version}-{source}-v{patch_version}.apk
     # Legacy RVX names put the app version last, so preserve their old parsing.
@@ -206,7 +214,7 @@ def main() -> int:
     resolved_version = (
         unified.group(1).strip()
         if unified
-        else extract_version_from_filename(apk_name)
+        else extract_version_from_filename(apk_name, app, src)
     )
 
     REC_DIR.mkdir(parents=True, exist_ok=True)
