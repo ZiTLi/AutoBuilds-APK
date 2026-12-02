@@ -1,0 +1,44 @@
+[
+  {
+    "id": "cn.wps.moffice_eng",
+    "app_name": "wps-office",
+    "source": "ginarena",
+    "channel": "auto",
+    "display_name": "WPS Office (ginarena)"
+  },
+  {
+    "id": "app.morphe.android.apps.photos",
+    "app_name": "google-photos",
+    "source": "akash-sriram",
+    "channel": "auto",
+    "display_name": "Google Photos (akash-sriram)"
+  },
+  {
+    "id": "anddea.youtube",
+    "app_name": "youtube",
+    "source": "rvx",
+    "channel": "auto",
+    "display_name": "YouTube (rvx)"
+  },
+  {
+    "id": "com.reddit.frontpage",
+    "app_name": "reddit",
+    "source": "morphe",
+    "channel": "auto",
+    "display_name": "Reddit (morphe)"
+  },
+  {
+    "id": "anddea.youtube.music",
+    "app_name": "youtube-music",
+    "source": "rvx",
+    "channel": "auto",
+    "display_name": "YouTube Music (rvx)"
+  },
+  {
+    "id": "com.zhiliaoapp.musically",
+    "app_name": "tiktok",
+    "source": "icysymmetra",
+    "channel": "auto",
+    "display_name": "TikTok (icysymmetra)"
+  }
+]
