@@ -1099,7 +1099,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
 # Main
 # ---------------------------------------------------------------------------
 def emit_full_rebuild(reason: str) -> None:
-    """Emergency fallback: build everything (preserves the previous behavior)."""
+    """Seed the manifest with a deliberate first full rebuild when no prior manifest exists."""
     logging.warning(f"Falling back to FULL rebuild: {reason}")
     full = build_full_matrix()
     Path("build_matrix.json").write_text(json.dumps(full), encoding="utf-8")
