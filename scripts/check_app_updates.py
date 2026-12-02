@@ -44,7 +44,8 @@ PATCH_CONFIG = REPO_ROOT / "patch-config.json"
 ARCH_CONFIG = REPO_ROOT / "arch-config.json"
 SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
-
+sys.path.insert(0, str(REPO_ROOT))
+from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
@@ -201,8 +202,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from src import utils as provider_utils
 from record_build import extract_version_from_filename
-from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel
-
 _repo_sig_cache: Dict[Tuple[str, str, str, str], str] = {}
 
 # Cached raw release dicts keyed by (user, repo, tag). Shared by the source
