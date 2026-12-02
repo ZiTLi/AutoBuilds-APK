@@ -19,6 +19,11 @@ def main():
         raise ValueError(f"Invalid app name: {app!r}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", source):
         raise ValueError(f"Invalid source name: {source!r}")
+    if not Path("sources", f"{source}.json").is_file():
+        raise FileNotFoundError(f"Source configuration not found: sources/{source}.json")
+    if not any(Path("apps", platform, f"{app}.json").is_file()
+               for platform in ("apkmirror", "apkpure", "uptodown", "aptoide")):
+        raise FileNotFoundError(f"No provider configuration found for {app}")
 
     data = json.loads(CONFIG.read_text(encoding="utf-8"))
     entries = data.get("patch_list")
