@@ -46,7 +46,7 @@ jobs:
 
       - name: Validate Python scripts and run tests
         run: |
-          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/check_app_updates.py scripts/download_app_manifests.py scripts/update_obtainium.py scripts/resolve_manual_channel.py src/channel.py src/__main__.py
+          python -m py_compile scripts/generate_release_notes.py scripts/publish_app_release.py scripts/record_build.py scripts/check_app_updates.py scripts/download_app_manifests.py scripts/update_obtainium.py scripts/resolve_manual_channel.py scripts/record_channel_publication.py src/channel.py src/__main__.py
           python tests/test_channel.py
           python -m py_compile src/app_naming.py src/version_name.py scripts/verify_version_name.py
           python -m unittest discover -s tests -p 'test_version_name_format.py' -v
@@ -297,10 +297,18 @@ jobs:
                 exit 1
               fi
               python scripts/publish_app_release.py --app "$app" --source "$source" --channel auto --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json
+              python scripts/record_channel_publication.py --app "$app" --source "$source" --channel auto
             else
               echo "No rebuilt APK for $app/$source; dedicated release unchanged."
             fi
           done < <(jq -c '.patch_list[] | select((.auto // true) == true)' patch-config.json)
+          if ! git diff --quiet -- patch-config.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add patch-config.json
+            git commit -m "Record successful AUTO channel publications"
+            git push
+          fi
 
   sync-obtainium:
     name: Sync Obtainium Import List
@@ -329,6 +337,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v5
         with:
+          ref: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Python
