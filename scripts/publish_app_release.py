@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from record_build import extract_package_id
 from src.app_naming import build_release_title
-from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title
+from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title, extract_patch_version
 def gh(args):
     env=os.environ.copy()
     if not (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN")): raise RuntimeError("Missing GitHub token")
@@ -59,12 +59,7 @@ def main():
     if "" in appvers or len(appvers)!=1: raise RuntimeError(f"Conflicting/missing app versions: {appvers}")
     patchvers=set()
     for apk,_ in records:
-        m=re.match(rf"^{re.escape(a.app)}-v.+-{re.escape(a.source)}-v(.+?)(?:-dev)?\.apk$",apk.name)
-        if not m: raise RuntimeError(f"Unexpected APK filename: {apk.name}")
-        filename_channel = "dev" if apk.name.endswith("-dev.apk") else "auto"
-        if filename_channel != channel:
-            raise RuntimeError(f"APK channel mismatch: {apk.name} is {filename_channel}, publisher is {channel}")
-        patchvers.add(m.group(1))
+        patchvers.add(extract_patch_version(apk.name, a.app, a.source, channel))
     if len(patchvers)!=1: raise RuntimeError(f"Conflicting patch versions across architectures: {patchvers}")
     appver=next(iter(appvers)); patchver=next(iter(patchvers))
     title=release_title(build_release_title(a.app, appver, patchver), channel)
