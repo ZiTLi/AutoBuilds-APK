@@ -1,49 +1,119 @@
 #!/usr/bin/env python3
-"""Download the latest dedicated manifest asset for every active patch-config entry."""
-import json,os,subprocess,sys
+"""Download active and counterpart channel manifests for every configured app/source."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.channel import channel_for_entry, manifest_asset_name, release_matches_channel
+
+
 def run(args):
- p=subprocess.run(args,text=True,capture_output=True,env={**os.environ,"GH_TOKEN":os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN","")})
- if p.returncode: raise RuntimeError((p.stderr or p.stdout).strip())
- return p.stdout
+    env = {
+        **os.environ,
+        "GH_TOKEN": os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN", ""),
+    }
+    result = subprocess.run(args, text=True, capture_output=True, env=env)
+    if result.returncode:
+        raise RuntimeError((result.stderr or result.stdout).strip())
+    return result.stdout
+
+
+def find_manifest_release(releases, app, source, channel):
+    asset = manifest_asset_name(app, source, channel)
+    candidates = [
+        release for release in releases
+        if not release.get("draft")
+        and not release.get("prerelease")
+        and release_matches_channel(str(release.get("tag_name", "")), channel)
+        and any(item.get("name") == asset for item in release.get("assets", []))
+    ]
+    candidates.sort(key=lambda item: item.get("published_at") or "", reverse=True)
+    return (candidates[0], asset) if candidates else (None, asset)
+
+
+def download_manifest(repo, release, asset, destination, output_dir):
+    with tempfile.TemporaryDirectory(prefix="channel-manifest-") as temp_dir:
+        run([
+            "gh", "release", "download", release["tag_name"],
+            "--repo", repo, "--pattern", asset, "--dir", temp_dir, "--clobber",
+        ])
+        downloaded = Path(temp_dir) / asset
+        if not downloaded.is_file():
+            raise RuntimeError(f"Download did not produce {asset} from {release['tag_name']}")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(downloaded.read_bytes())
+    print(f"Downloaded {release['tag_name']} / {asset} -> {destination}")
+
+
 def main():
- repo=os.environ.get("GITHUB_REPOSITORY","")
- if not repo: raise RuntimeError("GITHUB_REPOSITORY is missing")
- cfg=json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
- pages=json.loads(run(["gh","api","--paginate","--slurp",f"repos/{repo}/releases?per_page=100"]))
- releases=[rel for page in pages for rel in page] if pages and isinstance(pages[0],list) else pages
- out=Path("app-manifests"); out.mkdir(exist_ok=True)
- for item in cfg["patch_list"]:
-  app=item["app_name"]; source=item["source"]; channel=channel_for_entry(item)
-  asset=manifest_asset_name(app,source,channel)
-  candidates=[]
-  for rel in releases:
-   if rel.get("draft") or rel.get("prerelease"): continue
-   if not release_matches_channel(str(rel.get("tag_name","")),channel): continue
-   if any(a.get("name")==asset for a in rel.get("assets",[])):
-    candidates.append(rel)
-  selected_channel=channel
-  if not candidates:
-   # A channel toggle may precede its first publication. Keep the stable
-   # Obtainium import usable by temporarily reading the previous channel's
-   # manifest; the active channel is still recorded in the status metadata.
-   selected_channel="dev" if channel=="auto" else "auto"
-   asset=manifest_asset_name(app,source,selected_channel)
-   candidates=[rel for rel in releases
-               if not rel.get("draft") and not rel.get("prerelease")
-               and release_matches_channel(str(rel.get("tag_name","")),selected_channel)
-               and any(a.get("name")==asset for a in rel.get("assets",[]))]
-  if not candidates: raise RuntimeError(f"No published dedicated release manifest found for {app}/{source} in either channel")
-  candidates.sort(key=lambda r:r.get("published_at") or "",reverse=True)
-  tag=candidates[0]["tag_name"]
-  dest=out/f"{app}__{source}.json"
-  run(["gh","release","download",tag,"--repo",repo,"--pattern",asset,"--dir",str(out),"--clobber"])
-  downloaded=out/asset
-  if not downloaded.is_file(): raise RuntimeError(f"Download did not produce {asset}")
-  downloaded.replace(dest)
-  print(f"{app}/{source}: active={channel}, manifest={selected_channel}, release={tag} -> {dest}")
-if __name__=="__main__":
- try: main()
- except Exception as e: print(f"ERROR: {e}",file=sys.stderr); sys.exit(1)
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if not repo:
+        raise RuntimeError("GITHUB_REPOSITORY is missing")
+
+    config = json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
+    pages = json.loads(run([
+        "gh", "api", "--paginate", "--slurp",
+        f"repos/{repo}/releases?per_page=100",
+    ]))
+    releases = (
+        [release for page in pages for release in page]
+        if pages and isinstance(pages[0], list)
+        else pages
+    )
+
+    output_dir = Path("app-manifests")
+    output_dir.mkdir(exist_ok=True)
+
+    for item in config["patch_list"]:
+        app = item["app_name"]
+        source = item["source"]
+        active_channel = channel_for_entry(item)
+        other_channel = "dev" if active_channel == "auto" else "auto"
+
+        active_release, active_asset = find_manifest_release(
+            releases, app, source, active_channel
+        )
+        other_release, other_asset = find_manifest_release(
+            releases, app, source, other_channel
+        )
+
+        # A channel toggle may precede its first publication. Reuse the previous
+        # channel manifest to keep the stable Obtainium import available.
+        selected_channel = active_channel
+        selected_release, selected_asset = active_release, active_asset
+        if selected_release is None:
+            selected_channel = other_channel
+            selected_release, selected_asset = other_release, other_asset
+        if selected_release is None:
+            raise RuntimeError(
+                f"No dedicated release manifest found for {app}/{source} in either channel"
+            )
+
+        active_destination = output_dir / f"{app}__{source}.json"
+        download_manifest(
+            repo, selected_release, selected_asset, active_destination, output_dir
+        )
+        print(
+            f"{app}/{source}: configured={active_channel}, "
+            f"manifest_source={selected_channel}"
+        )
+
+        # When both channels have been published, keep the other manifest beside
+        # the active one so the generator can enforce one Package ID across them.
+        counterpart_path = output_dir / f"{app}__{source}__{other_channel}.json"
+        if other_release is not None and selected_channel != other_channel:
+            download_manifest(repo, other_release, other_asset, counterpart_path, output_dir)
+        else:
+            counterpart_path.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        sys.exit(1)
