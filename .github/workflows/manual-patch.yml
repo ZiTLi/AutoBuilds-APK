@@ -1,5 +1,9 @@
 name: Manual Patch and Update
 
+concurrency:
+  group: app-channel-publication
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
@@ -37,6 +41,8 @@ jobs:
   manual-build:
     name: Build Selected App
     runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.resolve-channel.outputs.channel }}
     services:
       flaresolverr:
         image: ghcr.io/flaresolverr/flaresolverr:latest
@@ -44,13 +50,13 @@ jobs:
           - 8192:8191
         options: --shm-size=1gb
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Install Python
         uses: actions/setup-python@v6
@@ -81,12 +87,31 @@ jobs:
           echo "FlareSolverr did not become ready in time."
           exit 1
 
+      - name: Resolve and persist release channel
+        id: resolve-channel
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          SOURCE: ${{ inputs.source }}
+        run: |
+          set -euo pipefail
+          python scripts/resolve_manual_channel.py --app "$APP_NAME" --source "$SOURCE"
+          if ! git diff --quiet -- patch-config.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add patch-config.json
+            git commit -m "Register $APP_NAME/$SOURCE in release channel"
+            git push
+          fi
+
       - name: Plan, Build and Record
         env:
           APP_NAME: ${{ inputs.app_name }}
           SOURCE: ${{ inputs.source }}
           REQUESTED_VERSION: ${{ inputs.version }}
           ARCH: ${{ inputs.architecture }}
+          CHANNEL: ${{ steps.resolve-channel.outputs.channel }}
+          ONLY_APP: ${{ inputs.app_name }}
+          ONLY_SOURCE: ${{ inputs.source }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
@@ -97,7 +122,7 @@ jobs:
           mkdir -p "$BACKUP_DIR"
 
           restore_configs() {
-            for name in patch-config.json arch-config.json app-config.json; do
+            for name in arch-config.json app-config.json; do
               backup="$BACKUP_DIR/$name"
               if [ -f "$backup" ]; then
                 target="$(cat "$BACKUP_DIR/$name.path")"
@@ -136,15 +161,7 @@ jobs:
               (backup_dir / f"{name}.path").write_text(str(path), encoding="utf-8")
               path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-          # Manual builds are intentionally independent of the scheduler's active matrix.
-          # Temporarily expose only the requested pair to the planner; restore both files
-          # on every exit so this never changes the checked-out repository configuration.
-          patch_path = Path("patch-config.json")
-          patch_data = json.loads(patch_path.read_text(encoding="utf-8"))
-          if not isinstance(patch_data, dict):
-              raise SystemExit("patch-config.json must contain a JSON object")
-          patch_data["patch_list"] = [{"app_name": app, "source": source}]
-          backup_and_write(patch_path, "patch-config.json", patch_data)
+          # patch-config.json remains persistent; the planner scopes this run via ONLY_APP/ONLY_SOURCE.
 
           source_path = Path("sources", f"{source}.json")
           if not source_path.is_file():
@@ -250,6 +267,7 @@ jobs:
         env:
           APP_NAME: ${{ inputs.app_name }}
           SOURCE: ${{ inputs.source }}
+          CHANNEL: ${{ needs.manual-build.outputs.channel }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -257,6 +275,7 @@ jobs:
           python scripts/publish_app_release.py \
             --app "$APP_NAME" \
             --source "$SOURCE" \
+            --channel "$CHANNEL" \
             --apks-dir ./manual-output/apks \
             --records-dir ./manual-output/build_records \
             --planner-manifest ./manual-output/new_manifest.json \
