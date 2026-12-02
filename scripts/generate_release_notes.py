@@ -247,7 +247,7 @@ def main():
             patch_sections.append(f"**{item['repository']}**\n\n{UNAVAILABLE}")
     patch_change = "\n\n".join(patch_sections) if patch_sections else "Релиз патчей не найден."
 
-    patch_version_match = re.search(r"\bv(.+)$", a.title)
+    patch_version_match = re.search(r"\bv(.+?)(?:\s+DEV)?$", a.title)
     patch_version = patch_version_match.group(1).strip() if patch_version_match else "Не указана"
     compiled = ", ".join(kyiv(x) for x in build_times) if build_times else "Не указана"
     if app_release_date:
@@ -262,6 +262,7 @@ def main():
         f"- Релиз приложения: {app_release_display}",
         f"- Версия патчей: {patch_version}",
         f"- Источник: {a.source}",
+        f"- Канал: {'DEV' if a.title.endswith(' DEV') else 'AUTO'}",
         f"- Архитектуры: {', '.join(arches)}",
         f"- Компиляция: {compiled} (Киев)",
         f"- Публикация релиза сборки: {kyiv(published_at)} (Киев)" if published_at else "- Публикация релиза сборки: Не указана",
