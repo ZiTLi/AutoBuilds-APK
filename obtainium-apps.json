@@ -40,5 +40,12 @@
     "author": "ZiTLi",
     "name": "TikTok (icysymmetra)",
     "additionalSettings": "{\"apkFilterRegEx\":\"^tiktok-v.*-icysymmetra-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^TikTok .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
+  },
+  {
+    "id": "com.rarlab.rar",
+    "url": "https://github.com/ZiTLi/AutoBuilds-APK",
+    "author": "ZiTLi",
+    "name": "Rar (rushiranpise)",
+    "additionalSettings": "{\"apkFilterRegEx\":\"^rar-v.*-rushiranpise-v.*(?:-dev)?\\\\.apk$\",\"autoApkFilterByArch\":true,\"installerMode\":\"system\",\"filterReleaseTitlesByRegEx\":\"^Rar .+ v.+(?: DEV)?$\",\"releaseTitleAsVersion\":true,\"verifyLatestTag\":false}"
   }
 ]

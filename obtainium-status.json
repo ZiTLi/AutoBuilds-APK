@@ -40,5 +40,12 @@
     "source": "icysymmetra",
     "channel": "auto",
     "display_name": "TikTok (icysymmetra)"
+  },
+  {
+    "id": "com.rarlab.rar",
+    "app_name": "rar",
+    "source": "rushiranpise",
+    "channel": "dev",
+    "display_name": "Rar (rushiranpise)"
   }
 ]
