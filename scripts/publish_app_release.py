@@ -54,7 +54,7 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id):
 
     if (str(manifest.get("app_name", "")).lower() != app.lower()
             or str(manifest.get("source", "")).lower() != source.lower()
-            or str(manifest.get("channel", "")).lower() != other_channel):
+            or str(manifest.get("channel") or "auto").lower() != other_channel):
         raise RuntimeError(f"Counterpart manifest metadata mismatch: {asset} from {tag}")
     entries = manifest.get("entries", {})
     ids = {
