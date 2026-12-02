@@ -19,8 +19,8 @@ Strategy:
 Force full rebuild: env FORCE_FULL_REBUILD=true (also: any app missing from the
 old manifest is rebuilt automatically).
 
-Fail-safe: any unexpected error -> full rebuild matrix is emitted (preserves the
-previous always-build behavior so nothing breaks).
+Fail-safe: a missing initial manifest triggers a deliberate first full rebuild.
+Unexpected planning errors fail the job instead of silently triggering a full rebuild.
 """
 import os
 import sys
@@ -118,8 +118,11 @@ def load_app_config(app_name: str) -> Tuple[Optional[dict], Optional[str]]:
                 with fp.open("r", encoding="utf-8") as f:
                     data = json.load(f)
                 return data, platform
-            except Exception:
-                continue
+            except (OSError, json.JSONDecodeError) as exc:
+                raise RuntimeError(f"Invalid app configuration {fp}: {exc}") from exc
+            if not isinstance(data, dict):
+                raise RuntimeError(f"App configuration must be a JSON object: {fp}")
+            return data, platform
     return None, None
 
 
@@ -1179,8 +1182,10 @@ def main() -> int:
     except Exception as e:
         logging.error(f"check_app_updates failed: {e}")
         traceback.print_exc()
-        emit_full_rebuild(f"unexpected error: {e}")
-        return 0  # Never fail the workflow over a planning error.
+        logging.error(
+            "Planning failed; refusing to start a full rebuild with an incomplete or unreliable plan."
+        )
+        return 1
 
 
 if __name__ == "__main__":
