@@ -17,11 +17,25 @@ def get_app_label(app_name: str) -> str:
     return APP_LABELS.get(key, key.replace("-", " ").title())
 
 
-def build_release_title(app_name: str, app_version: str, patch_version: str) -> str:
-    """Build the canonical title shared by GitHub releases and APK versionName."""
+def _validate_version_fields(app_version: str, patch_version: str) -> None:
     for field, value in (("app_version", app_version), ("patch_version", patch_version)):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{field} must be a non-empty string")
         if "\n" in value or "\r" in value:
             raise ValueError(f"{field} must be a single-line string")
+
+
+def build_release_title(app_name: str, app_version: str, patch_version: str) -> str:
+    """Build the canonical title used for the GitHub release."""
+    _validate_version_fields(app_version, patch_version)
     return f"{get_app_label(app_name)} {app_version.strip()} v{patch_version.strip()}"
+
+
+def build_compact_version(app_version: str, patch_version: str) -> str:
+    """Build the short "<app_version> v<patch_version>" string used for the
+    APK's own versionName. Deliberately omits the app label (unlike
+    build_release_title, which still carries it for the GitHub release
+    title) - keep it that way, since Obtainium's version-extraction regex
+    reconciles this exact string against what it reads from the APK."""
+    _validate_version_fields(app_version, patch_version)
+    return f"{app_version.strip()} v{patch_version.strip()}"

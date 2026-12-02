@@ -577,11 +577,8 @@ def _run_build_once(
         original_metadata = version_name.read_metadata(output_apk)
         if not original_metadata["version_name"]:
             raise RuntimeError(f"APK for {app_name} has an empty original versionName")
-        # Use the configured app key to resolve the same canonical display
-        # name used by the dedicated GitHub release title. The APK's internal
-        # application-label and patch ecosystem do not alter this name.
+        # Deliberately shorter than the GitHub release title: no app label.
         expected_version_name = version_name.build_version_name(
-            app_name=app_name,
             app_version=original_metadata["version_name"],
             patch_version=patch_version,
         )

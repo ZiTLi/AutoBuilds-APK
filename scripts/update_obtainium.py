@@ -104,16 +104,16 @@ def main():
   )
 
   # The real APK's AndroidManifest versionName (what Obtainium reads on-device
-  # and compares against) is set by src/app_naming.build_version_name() to
-  # exactly f"{title} {app_version} v{patch_version}" - NOT just the bare app
-  # version. versionExtractionRegEx/matchGroupToUse must reproduce that exact
-  # string, or Obtainium cannot reconcile "installed" vs "latest" and
-  # permanently falls back to pseudo-versioning for that app (confirmed live:
-  # it silently flips the app's own additionalSettings to disable version
-  # detection the first time the formats fail to match).
+  # and compares against) is set by src/version_name.build_version_name() to
+  # exactly f"{app_version} v{patch_version}" - no app label. versionExtractionRegEx/
+  # matchGroupToUse must reproduce that exact string, or Obtainium cannot
+  # reconcile "installed" vs "latest" and permanently falls back to
+  # pseudo-versioning for that app (confirmed live: it silently flips the
+  # app's own additionalSettings to disable version detection the first time
+  # the formats fail to match).
   settings={
    "versionExtractionRegEx":re.escape(app)+r"-v([\d][\w.]*)-"+re.escape(source)+r"-v(.+?)(?:-dev)?\.apk$",
-   "matchGroupToUse":f"{title} $1 v$2",
+   "matchGroupToUse":"$1 v$2",
    "apkFilterRegEx":re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
    "installerMode":"system",
   }

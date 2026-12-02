@@ -11,7 +11,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-from src.app_naming import build_release_title
+from src.app_naming import build_compact_version
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
 VERSION_NAME_ATTR = "versionName"
@@ -33,9 +33,10 @@ def find_aapt() -> str:
     raise RuntimeError("Android aapt was not found; cannot safely read APK metadata")
 
 
-def build_version_name(app_name: str, app_version: str, patch_version: str) -> str:
-    """Use exactly the same canonical title as the dedicated GitHub release."""
-    return build_release_title(app_name, app_version, patch_version)
+def build_version_name(app_version: str, patch_version: str) -> str:
+    """Build the APK's own versionName: "<app_version> v<patch_version>" -
+    deliberately shorter than the GitHub release title (no app label)."""
+    return build_compact_version(app_version, patch_version)
 
 
 def read_metadata(apk: Path) -> dict:
