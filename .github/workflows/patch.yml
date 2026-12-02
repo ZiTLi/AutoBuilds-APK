@@ -120,7 +120,7 @@ jobs:
           - 8192:8191
         options: --shm-size=1gb
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -129,6 +129,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Install Python
         uses: actions/setup-python@v6
