@@ -17,6 +17,16 @@ from src import (
 )
 from src.channel import apk_filename, normalize_channel
 
+
+class _PatchReleaseExhausted(Exception):
+    """Every supported app version failed to patch against one release of
+    the patch bundle (download failure on the first/only download attempt
+    for a version counts too -- see downloader.get_candidate_versions and
+    the "сразу падать" rule for mirror-unavailability). run_build() catches
+    this and retries against the next older release, up to
+    downloader.MAX_PATCH_RELEASES releases total."""
+
+
 def _should_retry_with_older_version(output: str | None) -> bool:
     """Detect common patterns that indicate the chosen app version is not
     actually compatible with the selected patches (fingerprint mismatch, etc.)."""
@@ -115,10 +125,17 @@ def _write_build_meta(version_mode: str | None, build_started_at: str) -> None:
         logging.warning(f"Could not write build_meta.json: {e}")
 
 
-def run_build(app_name: str, source: str, arch: str = "universal") -> str:
-    """Build APK for specific architecture"""
+def _run_build_once(
+    app_name: str,
+    source: str,
+    arch: str = "universal",
+    patch_release: dict | None = None,
+) -> str | None:
+    """Build APK for specific architecture, against one specific patch
+    release (the source's own resolved tag when patch_release is None, or a
+    specific older release chosen by run_build()'s fallback chain)."""
     build_started_at = downloader.local_now()
-    download_files, name = downloader.download_required(source)
+    download_files, name = downloader.download_required(source, patch_release=patch_release)
 
     # Log downloaded files for debugging
     logging.info(f"📦 Downloaded {len(download_files)} files for {source}:")
@@ -203,70 +220,95 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         downloader.download_apkcombo,
     ]
 
-    input_apk = None
-    version = None
-    candidates: list[str] = []
-    used_method = None
-    compat_errors: list[Exception] = []
-    for method in download_methods:
-        try:
-            apk_path, ver, cands = method(app_name, str(cli), str(patches), arch)
-        except downloader.UnknownPatchCompatibilityError as exc:
-            # Each mirror has its own app config, and they can disagree on the
-            # package id (stale APKMirror config vs the real package on the
-            # other mirrors). One source's package being unsupported must not
-            # abort the whole build: try the next source, which may use the
-            # package the patches actually target.
-            logging.warning(f"{method.__name__}: {exc}")
-            logging.warning("Trying the next source (it may use a different package id).")
-            compat_errors.append(exc)
-            continue
-        if not apk_path:
-            continue
-        # A corrupt download must never reach the patcher: repair it, and if
-        # it is still unusable, discard it and try the next source.
-        apk_path = utils.ensure_usable_apk(apk_path, app_name, ver or "")
-        if apk_path is None:
-            logging.warning(f"Discarding unusable download from {method.__name__}; trying next source")
-            continue
-        # Reject downloads that provably lack the architecture being built.
-        # Mirrors serve per-device variants (for example an XAPK whose only
-        # ABI split is armeabi-v7a); patching one and shipping it as
-        # "universal" produces an APK that refuses to install on 64-bit-only
-        # devices. No ABI evidence (no visible splits or libraries) is not
-        # a rejection; the post-merge guard below is the backstop.
-        ok_abi, abis = utils.has_required_abis(apk_path, arch)
-        if not ok_abi:
-            logging.warning(
-                f"Discarding download from {method.__name__}: it provides ABIs "
-                f"{sorted(abis)}, which do not cover {arch}; trying next source"
-            )
-            downloader.record_rejected_abis(abis)
-            apk_path.unlink(missing_ok=True)
-            continue
-        input_apk, version, candidates = apk_path, ver, cands
-        used_method = method
-        # Record how the version was chosen (latest store vs patch-declared)
-        # while it is still known; build records persist it for the planner.
-        _write_build_meta(downloader.get_version_mode(), build_started_at)
-        break
+    # Resolve the candidate app version list ONCE, so every mirror gets a
+    # turn at the newest version before any mirror gets a second turn at an
+    # older one. Each mirror resolving (and separately exhausting) its own
+    # full version list meant a single mirror rejecting every request (e.g.
+    # APKMirror answering HTTP 403 on everything) was retried against every
+    # candidate version before the build ever reached a mirror that might
+    # actually have had the file.
+    platform_names = [m.__name__.replace("download_", "") for m in download_methods]
+    try:
+        candidates, version_mode = downloader.get_candidate_versions(
+            app_name, str(cli), str(patches), platform_names
+        )
+    except downloader.UnknownPatchCompatibilityError:
+        raise
+    downloader.set_version_mode(version_mode)
 
-    if input_apk is None or not used_method or not version:
-        logging.error(f"❌ Failed to download APK for {app_name}")
-        logging.error("All download sources failed. Skipping this app.")
+    def _download_version(ver: str) -> tuple[Path | None, object | None, list[Exception]]:
+        """Try every mirror for exactly one app version. Returns the usable
+        APK and the method that produced it, or (None, None, compat_errors)
+        if no mirror had a usable copy of this version."""
+        compat_errors: list[Exception] = []
+        for method in download_methods:
+            try:
+                apk_path, got_ver, _ = method(app_name, str(cli), str(patches), arch, override_version=ver)
+            except downloader.UnknownPatchCompatibilityError as exc:
+                # Each mirror has its own app config, and they can disagree on
+                # the package id (stale APKMirror config vs the real package on
+                # the other mirrors). One source's package being unsupported
+                # must not abort the whole build: try the next source, which
+                # may use the package the patches actually target.
+                logging.warning(f"{method.__name__}: {exc}")
+                logging.warning("Trying the next source (it may use a different package id).")
+                compat_errors.append(exc)
+                continue
+            if not apk_path:
+                continue
+            # A corrupt download must never reach the patcher: repair it, and
+            # if it is still unusable, discard it and try the next mirror.
+            apk_path = utils.ensure_usable_apk(apk_path, app_name, got_ver or "")
+            if apk_path is None:
+                logging.warning(f"Discarding unusable download from {method.__name__}; trying next source")
+                continue
+            # Reject downloads that provably lack the architecture being
+            # built. Mirrors serve per-device variants (for example an XAPK
+            # whose only ABI split is armeabi-v7a); patching one and shipping
+            # it as "universal" produces an APK that refuses to install on
+            # 64-bit-only devices. No ABI evidence (no visible splits or
+            # libraries) is not a rejection; the post-merge guard below is
+            # the backstop.
+            ok_abi, abis = utils.has_required_abis(apk_path, arch)
+            if not ok_abi:
+                logging.warning(
+                    f"Discarding download from {method.__name__}: it provides ABIs "
+                    f"{sorted(abis)}, which do not cover {arch}; trying next source"
+                )
+                downloader.record_rejected_abis(abis)
+                apk_path.unlink(missing_ok=True)
+                continue
+            return apk_path, method, compat_errors
+        return None, None, compat_errors
+
+    versions_to_try: list[str] = list(candidates) if candidates else []
+    if not versions_to_try:
+        logging.error(f"❌ No candidate version available to build for {app_name}")
+        return None
+
+    input_apk, used_method, compat_errors = _download_version(versions_to_try[0])
+    version = versions_to_try[0]
+
+    if input_apk is None:
+        logging.error(f"❌ Failed to download {app_name} v{version} from any mirror")
         if compat_errors and len(compat_errors) == len(download_methods):
-            # Every source rejected the package as unsupported: surface the
+            # Every mirror rejected the package as unsupported: surface the
             # clear error instead of a generic "no download" so the patch
             # source/config gets fixed.
             raise compat_errors[-1]
-        return None
+        # A download failure (the file is unavailable everywhere right now)
+        # is not evidence the patches are incompatible, so there is nothing
+        # to gain by cycling through every older candidate version just to
+        # find out each is unavailable too. Stop here; run_build()'s
+        # release-fallback may still retry this whole app against an older
+        # patch release.
+        raise _PatchReleaseExhausted(
+            f"Could not download {app_name} v{version} from any configured mirror"
+        )
 
-    # Try the downloaded version first, then (if available) older compatible
-    # versions from the patch set. This prevents a single bad/overstated
-    # compatibility entry from breaking the whole build.
-    versions_to_try: list[str] = [version]
-    if candidates and version in candidates:
-        versions_to_try += [v for v in candidates if v != version]
+    # Record how the version was chosen (latest store vs patch-declared)
+    # while it is still known; build records persist it for the planner.
+    _write_build_meta(downloader.get_version_mode(), build_started_at)
 
     exclude_patches = []
     include_patches = []
@@ -303,13 +345,18 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             except Exception:
                 pass
 
-            input_apk, version, _ = used_method(app_name, str(cli), str(patches), arch, override_version=ver)
+            input_apk, used_method, retry_compat_errors = _download_version(ver)
             if input_apk is None:
-                continue
-            input_apk = utils.ensure_usable_apk(input_apk, app_name, ver)
-            if input_apk is None:
-                logging.warning(f"Re-downloaded APK for {ver} is unusable; trying next version")
-                continue
+                # Unavailable on every mirror, not just the one that worked
+                # before. Per the download-failure rule above, this is not
+                # evidence the patches don't support this version, so it is
+                # not worth checking yet another older version just to find
+                # out it is unavailable too: stop this release attempt here.
+                if retry_compat_errors and len(retry_compat_errors) == len(download_methods):
+                    raise retry_compat_errors[-1]
+                raise _PatchReleaseExhausted(
+                    f"Could not download {app_name} v{ver} from any configured mirror"
+                )
             version = ver
 
         # --- Normalize/merge input into .apk when needed ---
@@ -454,8 +501,22 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             input_apk.unlink(missing_ok=True)
             output_apk.unlink(missing_ok=True)
 
-            if attempt_idx < len(versions_to_try) - 1 and _should_retry_with_older_version(getattr(e, "output", None)):
-                continue
+            if _should_retry_with_older_version(getattr(e, "output", None)):
+                if attempt_idx < len(versions_to_try) - 1:
+                    continue
+                # Every candidate version of this release failed to patch
+                # for a version-compatibility-shaped reason. This release
+                # itself may simply be broken (not any one app version);
+                # run_build()'s release-fallback can still retry an older
+                # release of the same patch repo.
+                raise _PatchReleaseExhausted(
+                    f"All {len(versions_to_try)} candidate versions of {app_name} "
+                    f"failed to patch against this release"
+                ) from e
+            # Not a version-compatibility-shaped failure (a tooling crash,
+            # disk/Java problem, etc.) -- retrying with a different app
+            # version or an older patch release would not help either, so
+            # fail loudly and immediately as before.
             raise
 
         rejection = _unpatched_build_reason(cli_output, version)
@@ -465,7 +526,7 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
             output_apk.unlink(missing_ok=True)
             if attempt_idx < len(versions_to_try) - 1:
                 continue
-            return None
+            raise _PatchReleaseExhausted(rejection)
 
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
@@ -591,8 +652,49 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str:
         print(f"✅ APK built: {signed_apk.name}")
         return str(signed_apk)
 
-    # If we got here, every candidate version failed.
+    # If we got here, every candidate version failed (e.g. integrity-check
+    # or ABI-mismatch `continue`s above ran out the loop without an
+    # explicit raise). Same as the other exhaustion points: let run_build()
+    # decide whether an older patch release is worth trying.
+    raise _PatchReleaseExhausted(
+        f"No candidate version of {app_name} could be built from this release"
+    )
+
+def run_build(app_name: str, source: str, arch: str = "universal") -> str | None:
+    """Build APK for specific architecture.
+
+    Tries the source's newest patch release first. If every supported app
+    version fails to patch against it (_PatchReleaseExhausted), retries
+    against the next older release of the same patch repo -- dev builds
+    included -- up to downloader.MAX_PATCH_RELEASES releases total, instead
+    of giving up the moment the newest release turns out broken. Sources
+    pinned to an exact tag (or "latest") are unaffected: for those,
+    downloader.get_patch_release_candidates() returns a single [None]
+    release, so this is exactly one attempt, identical to before.
+    """
+    downloader.reset_platform_breaker()
+    releases = downloader.get_patch_release_candidates(source, limit=downloader.MAX_PATCH_RELEASES)
+
+    last_exhausted: _PatchReleaseExhausted | None = None
+    for release_idx, patch_release in enumerate(releases):
+        if release_idx > 0:
+            tag = (patch_release or {}).get("tag_name", "unknown")
+            logging.warning(
+                f"Every supported version of {app_name} failed to patch "
+                f"against the previous patch release; retrying against "
+                f"release {tag} ({release_idx + 1}/{len(releases)})..."
+            )
+        try:
+            return _run_build_once(app_name, source, arch, patch_release=patch_release)
+        except _PatchReleaseExhausted as e:
+            logging.warning(f"{app_name}: exhausted candidate versions for this patch release: {e}")
+            last_exhausted = e
+            continue
+
+    if last_exhausted:
+        raise last_exhausted
     return None
+
 
 def _build_arches_with_fallback(app_name: str, source: str, arches: list[str]) -> list[str]:
     """Build the requested architectures, degrading to the next best ABI on failure.

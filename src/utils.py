@@ -592,6 +592,33 @@ def _select_release_by_tag(releases: list[dict], tag: str, user: str, repo: str)
     return max(pres, key=lambda x: x['created_at'])
 
 
+def list_recent_releases(user: str, repo: str, limit: int = 3) -> list[dict]:
+    """Return up to `limit` of this repo's most recent releases (any kind,
+    dev/prerelease included), newest first by creation time.
+
+    Used for the patch-release fallback chain: when a patch bundle's newest
+    release fails to patch any of its own supported app versions, the build
+    retries against the next older release of the same repo instead of
+    giving up outright. Returns [] (never raises) on any lookup failure, so
+    a transient API error only disables the fallback for this attempt
+    rather than failing the whole build.
+    """
+    time.sleep(1)
+    try:
+        if shutil.which("gh"):
+            data = gh_api_request(f"repos/{user}/{repo}/releases?per_page={max(limit, 1)}")
+        else:
+            repo_obj = gh.get_repo(f"{user}/{repo}")
+            data = [r.raw_data for r in repo_obj.get_releases()[:limit]]
+    except Exception as e:
+        logging.warning(f"Could not list releases for {user}/{repo}: {e}")
+        return []
+    if not isinstance(data, list):
+        data = [data]
+    data = sorted(data, key=lambda r: r.get("created_at", ""), reverse=True)
+    return data[:limit]
+
+
 def detect_github_release(user: str, repo: str, tag: str) -> dict:
     if tag == "latest":
         release_lookup = "latest"

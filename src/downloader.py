@@ -146,6 +146,38 @@ def record_rejected_abis(abis) -> None:
 def get_rejected_abis() -> set[str]:
     return set(_rejected_abis)
 
+
+# Circuit breaker for mirror sites that are currently rejecting requests
+# (observed: APKMirror returning HTTP 403 on every variant for a whole job,
+# which used to be retried for every candidate app version before the build
+# ever reached a mirror that actually had the file). Two consecutive 403s
+# from a platform disable it for the rest of this process; any successful
+# download resets the counter, since a mirror can also recover mid-job.
+_PLATFORM_DISABLE_THRESHOLD = 2
+_platform_failure_counts: dict[str, int] = {}
+
+
+def _is_http_403(error: Exception) -> bool:
+    return "403" in str(error)
+
+
+def record_platform_outcome(platform: str, *, failed_with_403: bool) -> None:
+    if failed_with_403:
+        _platform_failure_counts[platform] = _platform_failure_counts.get(platform, 0) + 1
+    else:
+        _platform_failure_counts[platform] = 0
+
+
+def platform_disabled(platform: str) -> bool:
+    return _platform_failure_counts.get(platform, 0) >= _PLATFORM_DISABLE_THRESHOLD
+
+
+def reset_platform_breaker() -> None:
+    """Clear all per-platform failure counts. Call once per app build so one
+    app's dead mirror doesn't disable that mirror for the next app too."""
+    _platform_failure_counts.clear()
+
+
 def download_resource(url: str, name: str = None) -> Path:
     last_error = None
     for attempt in range(2):
@@ -185,13 +217,84 @@ def download_resource(url: str, name: str = None) -> Path:
 
 # Tools (CLI patches) are immutable within one build process. The ABI fallback
 # may call run_build several times, so cache them instead of re-downloading the
-# whole patch bundle for every architecture attempt.
-_required_cache: dict[str, tuple[list[Path], str]] = {}
+# whole patch bundle for every architecture attempt. Keyed by (source, patch
+# release tag) so a patch-release fallback (a different release than the
+# source file's own tag) does not reuse a different release's cached files.
+_required_cache: dict[tuple[str, str | None], tuple[list[Path], str]] = {}
+
+# How many of a source's own patch releases (newest first, dev builds
+# included) the build will fall back through when every supported app
+# version fails to patch against the current one. Bounded so a patch bundle
+# that is simply broken cannot turn one app's build into an unbounded sweep
+# of that repo's release history.
+MAX_PATCH_RELEASES = 3
 
 
-def download_required(source: str) -> tuple[list[Path], str]:
+def _is_tool_entry(repo_info: dict) -> bool:
+    """True for the CLI/tool entry in a sources/*.json list (e.g. morphe-cli,
+    morphe-desktop, revanced-cli); false for the patches entry. Unlike the
+    post-download 'is this a patch asset' check further below, this must
+    work BEFORE downloading anything, so it cannot rely on the asset
+    filename -- some patch repos (e.g. akash-sriram's morphe-google-photos)
+    have a repo name that does not contain the word 'patch' at all."""
+    if (repo_info.get("role") or "").strip().lower() == "tool":
+        return True
+    repo = (repo_info.get("repo") or repo_info.get("project") or "").lower()
+    return "cli" in repo or "desktop" in repo
+
+
+def get_patch_release_candidates(source: str, limit: int = MAX_PATCH_RELEASES) -> list[dict | None]:
+    """Return up to `limit` releases (newest first, any kind) for this
+    source's patch repo, for the patch-release fallback chain.
+
+    A single-element [None] means "no override available" -- a non-GitHub
+    provider, a bundle-format source, a source with no distinct patch entry,
+    or a failed lookup -- in which case the caller should use the existing
+    tag-based lookup in download_required unchanged.
+    """
+    source_path = Path("sources") / f"{source}.json"
+    try:
+        with source_path.open() as json_file:
+            repos_info = json.load(json_file)
+    except Exception:
+        return [None]
+
+    if not isinstance(repos_info, list) or len(repos_info) < 2:
+        return [None]
+
+    patch_entry = None
+    for repo_info in repos_info[1:]:
+        if not _is_tool_entry(repo_info):
+            patch_entry = repo_info
+            break
+    if not patch_entry:
+        return [None]
+
+    provider = (patch_entry.get("provider") or "github").lower().strip()
+    user, repo = patch_entry.get("user"), patch_entry.get("repo")
+    raw_tag = patch_entry.get("tag")
+    tag = "latest" if raw_tag is None else str(raw_tag).strip()
+    if provider != "github" or not user or not repo:
+        return [None]
+    if tag not in ("", "dev", "prerelease"):
+        # A pinned tag ("latest", or an exact version) is an explicit choice
+        # to use exactly that one release. The fallback chain only applies
+        # to sources that already opted into "whatever is newest" (tag ""),
+        # so an app someone pinned to a stable release never gets silently
+        # downgraded to -- or retried against -- an older or dev build.
+        return [None]
+
+    releases = utils.list_recent_releases(user, repo, limit=limit)
+    return releases or [None]
+
+
+def download_required(
+    source: str,
+    patch_release: dict | None = None,
+) -> tuple[list[Path], str]:
     global _last_patch_metadata
-    cached = _required_cache.get(source)
+    cache_key = (source, patch_release.get("tag_name") if patch_release else None)
+    cached = _required_cache.get(cache_key)
     if cached and all(path.exists() for path in cached[0]):
         logging.info(f"Reusing already downloaded tools for source {source}")
         return list(cached[0]), cached[1]
@@ -204,15 +307,25 @@ def download_required(source: str) -> tuple[list[Path], str]:
     # Handle bundle format
     if isinstance(repos_info, dict) and "bundle_url" in repos_info:
         result = download_from_bundle(repos_info)
-        _required_cache[source] = (list(result[0]), result[1])
+        _required_cache[cache_key] = (list(result[0]), result[1])
         return result
-    
+
     # Handle old list format
     name = repos_info[0]["name"]
     downloaded_files = []
 
     for repo_info in repos_info[1:]:
-        release = utils.detect_release(repo_info)
+        if patch_release is not None and not _is_tool_entry(repo_info):
+            # A specific (possibly older) patch release was chosen by the
+            # release-fallback chain; use it as-is instead of re-resolving
+            # the entry's own tag.
+            release = utils.normalize_release(
+                patch_release.get("tag_name"),
+                patch_release.get("published_at") or patch_release.get("created_at"),
+                patch_release.get("assets") or [],
+            )
+        else:
+            release = utils.detect_release(repo_info)
         entry_name = (
             repo_info.get("repo")
             or repo_info.get("project")
@@ -249,7 +362,7 @@ def download_required(source: str) -> tuple[list[Path], str]:
                         "precision": _timestamp_precision(release.get("published_at")),
                     }
 
-    _required_cache[source] = (list(downloaded_files), name)
+    _required_cache[cache_key] = (list(downloaded_files), name)
     return downloaded_files, name
 
 def download_from_bundle(bundle_info: dict) -> tuple[list[Path], str]:
@@ -338,6 +451,107 @@ def _download_links(links: list[str]) -> Path | None:
     return first
 
 
+# A patch bundle's declared compatibility list can run to a dozen app
+# versions; most of that length exists to cover devices/regions, not to be
+# tried one by one. Limit every candidate list to the newest few, so a
+# version-blind error (a crashing patch, not a version mismatch) does not
+# turn into a long mirror-by-mirror, version-by-version sweep before the
+# build gives up.
+MAX_APP_VERSIONS = 3
+
+
+def _load_app_config(app_name: str, platform: str) -> dict:
+    """Load (or synthesize from a sibling platform) the per-platform app
+    config. Raises FileNotFoundError if no usable config/package id exists."""
+    config_path = Path("apps") / platform / f"{app_name}.json"
+    config = None
+    if config_path.exists():
+        with config_path.open() as json_file:
+            config = json.load(json_file)
+    else:
+        # Fallback: search other platform config directories for this app
+        for other_platform in ["apkmirror", "uptodown", "apkpure", "aptoide", "github", "apkcombo", "apkfab", "androidapksbox"]:
+            if other_platform == platform:
+                continue
+            other_path = Path("apps") / other_platform / f"{app_name}.json"
+            if other_path.exists():
+                try:
+                    with other_path.open() as json_file:
+                        other_cfg = json.load(json_file)
+                    if other_cfg.get("package"):
+                        aliases = []
+                        for p_dir in ["apkmirror", "uptodown", "apkpure", "aptoide", "apkcombo", "apkfab", "androidapksbox"]:
+                            p_file = Path("apps") / p_dir / f"{app_name}.json"
+                            if p_file.exists():
+                                try:
+                                    p_data = json.loads(p_file.read_text(encoding="utf-8"))
+                                    if p_data.get("name") and p_data["name"] not in aliases:
+                                        aliases.append(p_data["name"])
+                                except Exception:
+                                    pass
+                        config = {
+                            "name": other_cfg.get("name", app_name),
+                            "aliases": aliases,
+                            "package": other_cfg["package"],
+                            "version": other_cfg.get("version", ""),
+                            "arch": other_cfg.get("arch", "universal"),
+                            "type": other_cfg.get("type", "APK"),
+                            "dpi": other_cfg.get("dpi", "nodpi"),
+                            "org": other_cfg.get("org", app_name)
+                        }
+                        logging.info(f"Synthesized {platform} config for {app_name} from {other_platform}")
+                        break
+                except Exception:
+                    continue
+
+    if not config or not config.get("package"):
+        raise FileNotFoundError(f"Config file not found for {app_name} on {platform}")
+    return config
+
+
+def get_candidate_versions(
+    app_name: str,
+    cli: str,
+    patches: str,
+    platform_order: list[str],
+) -> tuple[list[str], str]:
+    """Resolve the patch-compatible version list once, using whichever
+    platform in ``platform_order`` has a usable config, instead of letting
+    each platform resolve (and fully exhaust) its own version list in turn.
+
+    This is what lets the caller try EVERY mirror for the newest compatible
+    version before giving an older version a turn, rather than one mirror
+    exhausting its whole version list while mirrors that might have had the
+    newest version never get asked for it.
+    """
+    last_error: Exception | None = None
+    for platform in platform_order:
+        try:
+            config = _load_app_config(app_name, platform)
+        except FileNotFoundError as e:
+            last_error = e
+            continue
+        compat = utils.get_supported_versions(config["package"], cli, patches)
+        if compat is None:
+            raise UnknownPatchCompatibilityError(
+                f"Cannot determine patch-compatible versions for {app_name} "
+                f"(package {config['package']}): the patch bundle reports no "
+                f"supported versions for it, or the CLI could not be queried. "
+                f"Refusing to fall back to latest to avoid shipping a build "
+                f"with silently skipped patches."
+            )
+        if compat:
+            return compat[:MAX_APP_VERSIONS], "compat"
+        try:
+            platform_module = globals()[platform]
+            latest = platform_module.get_latest_version(app_name, config)
+        except Exception as e:
+            logging.debug(f"Could not get latest version for {app_name} on {platform}: {e}")
+            latest = None
+        return ([latest] if latest else []), "latest"
+    raise last_error or FileNotFoundError(f"No platform config found for {app_name}")
+
+
 def download_platform(
     app_name: str,
     platform: str,
@@ -346,51 +560,15 @@ def download_platform(
     arch: str = None,
     override_version: str = None,
 ) -> tuple[Path | None, str | None, list[str]]:
+    if platform_disabled(platform):
+        logging.warning(
+            f"Skipping {platform} for {app_name}: disabled after repeated "
+            f"HTTP 403 responses earlier in this job."
+        )
+        return None, None, []
     try:
-        config_path = Path("apps") / platform / f"{app_name}.json"
-        config = None
-        if config_path.exists():
-            with config_path.open() as json_file:
-                config = json.load(json_file)
-        else:
-            # Fallback: search other platform config directories for this app
-            for other_platform in ["apkmirror", "uptodown", "apkpure", "aptoide", "github", "apkcombo", "apkfab", "androidapksbox"]:
-                if other_platform == platform:
-                    continue
-                other_path = Path("apps") / other_platform / f"{app_name}.json"
-                if other_path.exists():
-                    try:
-                        with other_path.open() as json_file:
-                            other_cfg = json.load(json_file)
-                        if other_cfg.get("package"):
-                            aliases = []
-                            for p_dir in ["apkmirror", "uptodown", "apkpure", "aptoide", "apkcombo", "apkfab", "androidapksbox"]:
-                                p_file = Path("apps") / p_dir / f"{app_name}.json"
-                                if p_file.exists():
-                                    try:
-                                        p_data = json.loads(p_file.read_text(encoding="utf-8"))
-                                        if p_data.get("name") and p_data["name"] not in aliases:
-                                            aliases.append(p_data["name"])
-                                    except Exception:
-                                        pass
-                            config = {
-                                "name": other_cfg.get("name", app_name),
-                                "aliases": aliases,
-                                "package": other_cfg["package"],
-                                "version": other_cfg.get("version", ""),
-                                "arch": other_cfg.get("arch", "universal"),
-                                "type": other_cfg.get("type", "APK"),
-                                "dpi": other_cfg.get("dpi", "nodpi"),
-                                "org": other_cfg.get("org", app_name)
-                            }
-                            logging.info(f"Synthesized {platform} config for {app_name} from {other_platform}")
-                            break
-                    except Exception:
-                        continue
+        config = _load_app_config(app_name, platform)
 
-        if not config or not config.get("package"):
-            raise FileNotFoundError(f"Config file not found for {app_name} on {platform}")
-        
         # Override arch only if explicitly specified non-universal, or if config has no arch set
         if arch and arch != "universal":
             config['arch'] = arch
@@ -428,7 +606,7 @@ def download_platform(
                     f"with silently skipped patches."
                 )
             elif compat:
-                candidates = compat
+                candidates = compat[:MAX_APP_VERSIONS]
                 version_mode = "compat"
             else:
                 try:
@@ -496,8 +674,11 @@ def download_platform(
                     "source": platform,
                     "precision": _timestamp_precision(raw_published_at),
                 }
+                record_platform_outcome(platform, failed_with_403=False)
                 return filepath, version, candidates
             except Exception as e:
+                if _is_http_403(e):
+                    record_platform_outcome(platform, failed_with_403=True)
                 last_error = e
                 continue
 
