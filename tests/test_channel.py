@@ -1,11 +1,14 @@
 """Offline tests for AUTO/DEV release channel naming and compatibility."""
+import json
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from record_build import extract_version_from_filename
+import check_app_updates as planner
 
 from src.channel import (
     apk_filename, channel_for_entry, extract_patch_version, is_auto_entry, manifest_asset_name,
@@ -75,6 +78,41 @@ def test_record_build_extracts_app_version_from_dev_filename():
     assert extract_version_from_filename(
         "youtube-v21.45.90-rvx-v1.57.0-dev.apk", "youtube", "rvx"
     ) == "21.45.90"
+
+
+
+
+def test_last_published_channel_change_requests_rebuild():
+    original = (
+        planner.PATCH_CONFIG,
+        planner.CHANNEL,
+        planner.ONLY_APP,
+        planner.ONLY_SOURCE,
+        set(planner.CHANNEL_MIGRATIONS),
+    )
+    try:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config_path = Path(temp_dir) / "patch-config.json"
+            config_path.write_text(json.dumps({
+                "patch_list": [{
+                    "app_name": "youtube",
+                    "source": "rvx",
+                    "auto": False,
+                    "last_channel": "auto",
+                }]
+            }), encoding="utf-8")
+            planner.PATCH_CONFIG = config_path
+            planner.CHANNEL = "dev"
+            planner.ONLY_APP = ""
+            planner.ONLY_SOURCE = ""
+            selected = planner.load_patch_config()
+            assert len(selected) == 1
+            assert ("youtube", "rvx") in planner.CHANNEL_MIGRATIONS
+    finally:
+        (planner.PATCH_CONFIG, planner.CHANNEL, planner.ONLY_APP,
+         planner.ONLY_SOURCE, previous_migrations) = original
+        planner.CHANNEL_MIGRATIONS.clear()
+        planner.CHANNEL_MIGRATIONS.update(previous_migrations)
 
 
 
