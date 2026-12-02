@@ -50,14 +50,6 @@ def test_release_channel_tag_matching():
     assert not release_matches_channel("youtube-v1-v1", "dev")
 
 
-if __name__ == "__main__":
-    tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
-    for test_case in tests:
-        test_case()
-        print(f"ok  {test_case.__name__}")
-    print(f"\n{len(tests)} channel tests passed")
-
-
 def test_patch_version_parser_accepts_only_matching_channel_suffix():
     assert extract_patch_version(
         "youtube-v21.45.90-rvx-v1.57.0.apk", "youtube", "rvx", "auto"
@@ -74,3 +66,11 @@ def test_patch_version_parser_accepts_only_matching_channel_suffix():
         except ValueError:
             continue
         raise AssertionError("mismatched APK channel must be rejected")
+
+
+if __name__ == "__main__":
+    tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
+    for test_case in tests:
+        test_case()
+        print(f"ok  {test_case.__name__}")
+    print(f"\n{len(tests)} channel tests passed")
