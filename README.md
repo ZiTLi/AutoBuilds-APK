@@ -38,7 +38,20 @@
 
 ### Поддерживаемые приложения
 
-Актуальный список приложений и источников патчей находится в [`patch-config.json`](patch-config.json). Поддерживаемые архитектуры настраиваются в [`arch-config.json`](arch-config.json): `arm64-v8a`, `armeabi-v7a` и `universal`, если для приложения доступна соответствующая сборка.
+Ежедневно (канал AUTO) собираются:
+
+| Приложение | Источник патчей |
+|---|---|
+| YouTube | `rvx` |
+| YouTube Music | `rvx` |
+| Google Photos | `akash-sriram` |
+| Reddit | `morphe` |
+| TikTok | `icysymmetra` |
+| WPS Office | `ginarena` |
+
+Ещё около сотни пар «приложение:источник» зарегистрированы в канале DEV и собираются вручную через workflow **Manual Patch and Update**.
+
+Полный список приложений и источников патчей находится в [`patch-config.json`](patch-config.json). Поддерживаемые архитектуры настраиваются в [`arch-config.json`](arch-config.json): `arm64-v8a`, `armeabi-v7a` и `universal`, если для приложения доступна соответствующая сборка.
 
 ---
 
@@ -47,7 +60,8 @@
 - **Автоматическая сборка:** ежедневно по расписанию или вручную.
 - **Несколько источников патчей:** для каждого приложения задаётся собственный источник.
 - **Сборки под разные архитектуры:** целевые архитектуры настраиваются отдельно для приложений.
-- **Резервные источники APK:** загрузчик может переключаться между APKMirror, APKPure и Uptodown.
+- **Резервные источники APK:** загрузчик по очереди пробует APKMirror, APKPure, Aptoide, Uptodown, APKFab, AndroidAPKsBox, GitHub, Codeberg и APKCombo.
+- **Morphe и ReVanced:** поддерживаются оба формата патчей (`.mpp` и `.rvp`/`.jar`) с соответствующими CLI.
 - **Инкрементальная сборка:** неизменившиеся приложения сохраняются в релизе; пересобираются только те, которым требуется обновление.
 - **GitHub Releases:** APK и манифест публикуются отдельно в релизе соответствующего приложения.
 - **Подпись APK:** готовые файлы подписываются перед публикацией.
@@ -58,7 +72,8 @@
 2. Скрипт проверки обновлений собирает состояние из манифестов отдельных релизов и сравнивает версии приложений и источников патчей.
 3. Собираются только необходимые сочетания приложения и архитектуры.
 4. Для каждого пересобранного приложения APK и его манифест публикуются в отдельном релизе. Манифест хранит Package ID и состояние инкрементальной сборки.
-5. Obtainium получает актуальные версии и APK из отдельных релизов приложений.
+5. Для каждой пары генерируется небольшая страница `docs/feed/<app>-<source>.html` со ссылками только на её APK; она публикуется через GitHub Pages.
+6. Obtainium отслеживает эту страницу (тип источника HTML), поэтому видит только релизы нужного приложения.
 
 APK хранятся как вложения релиза, **а не в истории Git**. Для публикации используется встроенный `GITHUB_TOKEN`; аккаунт и токен GitLab не нужны.
 
@@ -66,11 +81,14 @@ APK хранятся как вложения релиза, **а не в исто
 
 ```text
 .github/workflows/   Сценарии GitHub Actions
-apps/                Настройки источников APK
+apps/<платформа>/     Настройки загрузки APK (apkmirror, apkpure, uptodown, github и др.)
 patches/             Списки параметров патчей для приложений
 sources/             Настройки источников патчей
 src/                 Основная логика загрузки и сборки
 scripts/             Проверка обновлений, записи сборок и публикация релиза
+tests/               Модульные тесты (unittest)
+docs/                Страница импорта Obtainium и feed-страницы (GitHub Pages)
+keystore/            Ключ подписи APK
 patch-config.json    Список приложений и источников патчей
 arch-config.json     Матрица архитектур
 obtainium-apps.json  Конфигурация для массового импорта в Obtainium
@@ -87,12 +105,9 @@ requirements.txt     Зависимости Python
 ```json
 {
   "patch_list": [
-    { "app_name": "youtube", "source": "anddea" },
-    { "app_name": "youtube-music", "source": "anddea" },
-    { "app_name": "youtube", "source": "rvx" },
-    { "app_name": "youtube-music", "source": "rvx" },
-    { "app_name": "wps-office", "source": "ginarena" },
-    { "app_name": "google-photos", "source": "akash-sriram" }
+    { "app_name": "youtube", "source": "rvx", "auto": true, "last_channel": "auto" },
+    { "app_name": "google-photos", "source": "akash-sriram", "auto": true, "last_channel": "auto" },
+    { "app_name": "eyecon", "source": "paresh", "auto": false }
   ]
 }
 ```
@@ -126,6 +141,31 @@ requirements.txt     Зависимости Python
 }
 ```
 
+### Источник APK
+
+Для каждой платформы загрузки приложение описывается файлом `apps/<платформа>/<app_name>.json`. Если для какой-то платформы файла нет, загрузчик берёт Package ID из файла другой платформы. Пример для APKMirror:
+
+```json
+{
+  "org": "google-inc",
+  "name": "youtube",
+  "type": "APK",
+  "arch": "universal",
+  "dpi": "nodpi",
+  "package": "com.google.android.youtube",
+  "version": ""
+}
+```
+
+Пустое поле `version` означает самую новую версию, совместимую с патчами.
+
+### Добавление нового приложения
+
+1. Создайте `sources/<source>.json` (если источника патчей ещё нет).
+2. Добавьте `apps/<платформа>/<app_name>.json` хотя бы для одной платформы.
+3. При необходимости добавьте `patches/<app_name>-<source>.txt` и запись в `arch-config.json`.
+4. Запустите **Manual Patch and Update**, указав `app:source` в поле `custom_target`. После успешной публикации пара сама появится в `patch-config.json` с `"auto": false`.
+
 ### Архитектуры
 
 В `arch-config.json` указываются целевые архитектуры для каждого приложения. Сборщик использует заданные варианты и предусмотренный порядок резервного перехода между архитектурами. APK с более узкой архитектурой не выдаётся за универсальную сборку.
@@ -136,8 +176,12 @@ requirements.txt     Зависимости Python
 
 ## 🔄 GitHub Actions
 
-- **Auto Build and Release (`patch.yml`):** запускается ежедневно в 06:00 UTC или вручную. Проверяет обновления, собирает необходимые APK и обновляет отдельные релизы приложений.
-- **Manual build (`manual-patch.yml`):** позволяет выбрать приложения, архитектуры и версии; публикация в релиз зависит от параметров запуска.
+| Workflow | Запуск | Назначение |
+|---|---|---|
+| **Auto Build and Release Morphe** (`patch.yml`) | ежедневно в 06:00 UTC или вручную | Проверяет обновления, собирает APK канала AUTO, обновляет релизы и список Obtainium. Флаг ручного запуска позволяет пересобрать всё без инкрементальной проверки. |
+| **Manual Patch and Update** (`manual-patch.yml`) | вручную | Сборка одной пары `app:source` из списка или через `custom_target`, с выбором версии и архитектуры. Публикация в релиз включается отдельным флагом. |
+| **Deploy Obtainium import page** (`deploy-pages.yml`) | push, после сборок или вручную | Публикует `docs/` на GitHub Pages. |
+| **Validate Build Channels** (`validate-channels.yml`) | push и pull request | Проверяет синтаксис скриптов и запускает тесты. |
 
 ## 💻 Локальная сборка
 
@@ -150,7 +194,24 @@ requirements.txt     Зависимости Python
 git clone https://github.com/ZiTLi/AutoBuilds-APK.git
 cd AutoBuilds-APK
 pip install -r requirements.txt
-APP_NAME=youtube SOURCE=anddea ARCH=arm64-v8a python -m src
+APP_NAME=youtube SOURCE=rvx ARCH=arm64-v8a python -m src
+```
+
+Переменные окружения:
+
+| Переменная | Описание |
+|---|---|
+| `APP_NAME`, `SOURCE` | Обязательны: пара из `patch-config.json` |
+| `ARCH` | Архитектура; по умолчанию берётся из `arch-config.json`, иначе `universal` |
+| `CHANNEL` | `auto` (по умолчанию) или `dev` |
+| `GITHUB_TOKEN` / `GH_TOKEN` | Рекомендуется, чтобы не упираться в лимиты GitHub API |
+| `ANDROID_HOME` / `ANDROID_SDK_ROOT` | Путь к Android SDK |
+| `FLARESOLVERR_URL` | Необязательно: FlareSolverr для сайтов с защитой Cloudflare |
+
+Запуск тестов:
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 </details>
