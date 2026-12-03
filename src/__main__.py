@@ -9,9 +9,7 @@ import subprocess
 import shutil
 import sys
 from src import (
-    r2,
     utils,
-    release,
     downloader,
     version_name
 )

@@ -1,4 +1,28 @@
+# Python
 __pycache__/
-NUL
+*.py[cod]
 .venv/
 .deps/
+.pytest_cache/
+
+# Downloaded patch tools and APK inputs/outputs of a local build
+*.apk
+*.apkm
+*.xapk
+*.apks
+*.jar
+*.mpp
+*.rvp
+*.aligned.apk
+*.metadata.json
+
+# Build / planner state written to the repo root by src and scripts
+build_meta.json
+build_records/
+build_matrix.json
+carry_over.json
+new_manifest.json
+releases-cache.json
+app-manifests/
+publish-logs/
+manual-output/

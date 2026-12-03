@@ -120,6 +120,41 @@ class NeverPublishedEntriesTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in result], ["app.revanced.android.youtube"])
 
 
+class MixedCaseSourceTest(unittest.TestCase):
+    """patch-config spells the source "Hoo"; the manual pipeline publishes
+    the manifest under the lowercased name."""
+
+    def test_download_finds_lowercase_asset_and_saves_lowercase_file(self):
+        config = {"patch_list": [
+            {"app_name": "cake", "source": "Hoo", "auto": False, "last_channel": "dev"}]}
+        releases = [{"tag_name": "dev-cake-v1-v1", "published_at": "2026-01-01T00:00:00Z",
+                     "assets": [{"name": "manifest-dev-cake-hoo.json"}]}]
+        saved = []
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                Path("patch-config.json").write_text(json.dumps(config))
+                with mock.patch.object(download_app_manifests, "run",
+                                       return_value=json.dumps([releases])), \
+                     mock.patch.object(download_app_manifests, "download_manifest",
+                                       lambda repo, rel, asset, dest, *_: saved.append((asset, dest.name))), \
+                     mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "o/r"}):
+                    download_app_manifests.main()
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(saved, [("manifest-dev-cake-hoo.json", "cake__hoo.json")])
+
+    def test_obtainium_reads_manifest_regardless_of_file_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "app-manifests").mkdir()
+            (tmp / "app-manifests" / "cake__Hoo.json").write_text("{}")
+            with mock.patch.object(update_obtainium, "MANIFEST_DIR", tmp / "app-manifests"):
+                self.assertEqual(update_obtainium.find_manifest("cake__hoo.json").name, "cake__Hoo.json")
+                self.assertFalse(update_obtainium.find_manifest("other__x.json").is_file())
+
+
 class DeployPagesRefTest(unittest.TestCase):
     def test_workflow_run_checks_out_branch_not_head_sha(self):
         text = (ROOT / ".github" / "workflows" / "deploy-pages.yml").read_text(encoding="utf-8")

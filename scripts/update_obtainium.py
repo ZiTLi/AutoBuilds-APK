@@ -48,6 +48,18 @@ FEED_PAGE_TEMPLATE = """<!doctype html>
 """
 
 
+def find_manifest(name):
+ """Resolve app-manifests/<name> ignoring case, so a manifest saved as
+ cake__Hoo.json and one saved as cake__hoo.json are both found. Returns the
+ lowercase path (which does not exist) when nothing matches."""
+ exact=MANIFEST_DIR/name
+ if exact.is_file(): return exact
+ if MANIFEST_DIR.is_dir():
+  for candidate in MANIFEST_DIR.glob("*.json"):
+   if candidate.name.lower()==name.lower(): return candidate
+ return exact
+
+
 def main():
  cfg=json.loads(CONFIG.read_text(encoding="utf-8")); items=cfg.get("patch_list")
  if not isinstance(items,list) or not items: raise ValueError("patch_list must be a non-empty array")
@@ -57,7 +69,7 @@ def main():
   app=str(item.get("app_name","")).strip().lower(); source=str(item.get("source","")).strip().lower()
   if not app or not source or (app,source) in seen: raise ValueError(f"Invalid/duplicate config entry: {item}")
   seen.add((app,source))
-  path=MANIFEST_DIR/f"{app}__{source}.json"
+  path=find_manifest(f"{app}__{source}.json")
   if not path.is_file():
    # A registered pair that has never been published (no last_channel) has no
    # release yet, so it simply has no Obtainium entry. A published pair whose
@@ -76,7 +88,7 @@ def main():
   ids={str(v.get("package_id","")).strip() for v in entries.values()}
   if "" in ids or len(ids)!=1: raise ValueError(f"Package ID missing/conflicting in {path}: {ids}")
   other_channel="dev" if channel=="auto" else "auto"
-  counterpart=MANIFEST_DIR/f"{app}__{source}__{other_channel}.json"
+  counterpart=find_manifest(f"{app}__{source}__{other_channel}.json")
   if counterpart.is_file():
    other_data=json.loads(counterpart.read_text(encoding="utf-8"))
    if (str(other_data.get("app_name","")).lower()!=app

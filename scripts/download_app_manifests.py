@@ -22,6 +22,21 @@ def run(args):
     return result.stdout
 
 
+def _find_asset_name(release, wanted):
+    """Return the release's real asset name matching `wanted`, ignoring case.
+
+    patch-config may spell a source with capitals (e.g. "Hoo") while the
+    manual pipeline publishes under the lowercased name, so an exact match
+    would miss the manifest that is actually there.
+    """
+    wanted = wanted.lower()
+    for item in release.get("assets", []):
+        name = str(item.get("name", ""))
+        if name.lower() == wanted:
+            return name
+    return None
+
+
 def find_manifest_release(releases, app, source, channel):
     asset = manifest_asset_name(app, source, channel)
     candidates = [
@@ -29,10 +44,12 @@ def find_manifest_release(releases, app, source, channel):
         if not release.get("draft")
         and not release.get("prerelease")
         and release_matches_channel(str(release.get("tag_name", "")), channel)
-        and any(item.get("name") == asset for item in release.get("assets", []))
+        and _find_asset_name(release, asset)
     ]
     candidates.sort(key=lambda item: item.get("published_at") or "", reverse=True)
-    return (candidates[0], asset) if candidates else (None, asset)
+    if not candidates:
+        return None, asset
+    return candidates[0], _find_asset_name(candidates[0], asset)
 
 
 def download_manifest(repo, release, asset, destination, output_dir):
@@ -69,8 +86,10 @@ def main():
     output_dir.mkdir(exist_ok=True)
 
     for item in config["patch_list"]:
-        app = item["app_name"]
-        source = item["source"]
+        # Local filenames are always lowercase; update_obtainium.py reads them
+        # back under the same lowercase names.
+        app = str(item["app_name"]).strip().lower()
+        source = str(item["source"]).strip().lower()
         active_channel = channel_for_entry(item)
         other_channel = "dev" if active_channel == "auto" else "auto"
 
