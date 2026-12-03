@@ -155,6 +155,23 @@ class MixedCaseSourceTest(unittest.TestCase):
                 self.assertFalse(update_obtainium.find_manifest("other__x.json").is_file())
 
 
+class PublishStepSelectionTest(unittest.TestCase):
+    """patch.yml's publish step once selected every patch-config entry:
+    jq's `.auto // true` turns false into true, so all manual-only entries
+    were treated as AUTO and a youtube/rvx APK matched youtube/morphe."""
+
+    def setUp(self):
+        self.text = (ROOT / ".github" / "workflows" / "patch.yml").read_text(encoding="utf-8")
+
+    def test_no_jq_alternative_operator_on_auto_flag(self):
+        self.assertNotIn(".auto // true", self.text)
+        self.assertEqual(self.text.count("select(.auto != false)"), 2)
+
+    def test_apk_glob_is_scoped_to_app_and_source(self):
+        self.assertIn('"./release-apks/${app}-v*-${source}-v*.apk"', self.text)
+        self.assertNotIn('"./release-apks/${app}-*.apk"', self.text)
+
+
 class DeployPagesRefTest(unittest.TestCase):
     def test_workflow_run_checks_out_branch_not_head_sha(self):
         text = (ROOT / ".github" / "workflows" / "deploy-pages.yml").read_text(encoding="utf-8")

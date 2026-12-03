@@ -96,7 +96,9 @@ jobs:
           MATRIX='${{ steps.check.outputs.build_matrix }}'
           if [ -z "$MATRIX" ] || [ "$MATRIX" = "null" ]; then
             echo "Empty matrix from check; falling back to full patch-config.json"
-            MATRIX=$(jq -c '[.patch_list[] | select((.auto // true) == true) | . + {channel:"auto"}]' patch-config.json)
+            # Use `!= false`, not jq's `//` default operator: `//` also replaces
+            # false, so manual-only entries ("auto": false) would be selected.
+            MATRIX=$(jq -c '[.patch_list[] | select(.auto != false) | . + {channel:"auto"}]' patch-config.json)
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Matrix: $MATRIX" | head -c 1000
@@ -288,7 +290,11 @@ jobs:
           while IFS= read -r item; do
             app=$(jq -r '.app_name' <<< "$item")
             source=$(jq -r '.source' <<< "$item")
-            if compgen -G "./release-apks/${app}-*.apk" > /dev/null; then
+            # Match this pair's own filename layout (<app>-v<ver>-<source>-v<patch>.apk,
+            # see src/channel.py apk_filename) rather than "<app>-*", which also
+            # matches another app sharing the prefix (youtube vs youtube-music)
+            # or another source of the same app (youtube/morphe vs youtube/rvx).
+            if compgen -G "./release-apks/${app}-v*-${source}-v*.apk" > /dev/null; then
               if ! compgen -G "./build_records/${app}__${source}__*.json" > /dev/null; then
                 echo "ERROR: APKs exist but build records are missing for $app/$source"
                 exit 1
@@ -297,7 +303,7 @@ jobs:
             else
               echo "No rebuilt APK for $app/$source; dedicated release unchanged."
             fi
-          done < <(jq -c '.patch_list[] | select((.auto // true) == true)' patch-config.json)
+          done < <(jq -c '.patch_list[] | select(.auto != false)' patch-config.json)
 
           # Step 1: publish every app's dedicated GitHub release in parallel.
           # Each app publishes to its own release tag and its own uniquely
