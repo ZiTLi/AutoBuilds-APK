@@ -41,6 +41,476 @@
       "source": "rushiranpise",
       "auto": false,
       "last_channel": "dev"
+    },
+    {
+      "app_name": "youtube",
+      "source": "morphe",
+      "auto": false
+    },
+    {
+      "app_name": "youtube-music",
+      "source": "morphe",
+      "auto": false
+    },
+    {
+      "app_name": "instagram",
+      "source": "piko",
+      "auto": false
+    },
+    {
+      "app_name": "pinterest",
+      "source": "hushpinterest",
+      "auto": false
+    },
+    {
+      "app_name": "soundcloud",
+      "source": "2kshoka",
+      "auto": false
+    },
+    {
+      "app_name": "lyfta",
+      "source": "kondratjev",
+      "auto": false
+    },
+    {
+      "app_name": "camscanner",
+      "source": "dyno",
+      "auto": false
+    },
+    {
+      "app_name": "macrofactor",
+      "source": "parideboy",
+      "auto": false
+    },
+    {
+      "app_name": "macrofactor-workout",
+      "source": "parideboy",
+      "auto": false
+    },
+    {
+      "app_name": "niagara",
+      "source": "d0nj",
+      "auto": false
+    },
+    {
+      "app_name": "lightroom",
+      "source": "mightymich",
+      "auto": false
+    },
+    {
+      "app_name": "pydroid",
+      "source": "hxreborn",
+      "auto": false
+    },
+    {
+      "app_name": "snorelab",
+      "source": "hyzor",
+      "auto": false
+    },
+    {
+      "app_name": "xrecorder",
+      "source": "rimixyz",
+      "auto": false
+    },
+    {
+      "app_name": "google-photos",
+      "source": "akash-photos",
+      "auto": false
+    },
+    {
+      "app_name": "disney-plus",
+      "source": "semicoloncolonel",
+      "auto": false
+    },
+    {
+      "app_name": "duolingo",
+      "source": "hxreborn",
+      "auto": false
+    },
+    {
+      "app_name": "google-news",
+      "source": "waylo",
+      "auto": false
+    },
+    {
+      "app_name": "messenger",
+      "source": "hushmessenger",
+      "auto": false
+    },
+    {
+      "app_name": "photomath",
+      "source": "devanced",
+      "auto": false
+    },
+    {
+      "app_name": "pixiv",
+      "source": "piracola",
+      "auto": false
+    },
+    {
+      "app_name": "prime-video",
+      "source": "semicoloncolonel",
+      "auto": false
+    },
+    {
+      "app_name": "proton-vpn",
+      "source": "hxreborn",
+      "auto": false
+    },
+    {
+      "app_name": "fotmob",
+      "source": "heval",
+      "auto": false
+    },
+    {
+      "app_name": "bussu",
+      "source": "trimpsuz",
+      "auto": false
+    },
+    {
+      "app_name": "strava",
+      "source": "rushiranpise",
+      "auto": false
+    },
+    {
+      "app_name": "tumblr",
+      "source": "hoomans",
+      "auto": false
+    },
+    {
+      "app_name": "threads",
+      "source": "chiggi",
+      "auto": false
+    },
+    {
+      "app_name": "crunchyroll",
+      "source": "gryphous",
+      "auto": false
+    },
+    {
+      "app_name": "icon-pack-studio",
+      "source": "devanced",
+      "auto": false
+    },
+    {
+      "app_name": "teuida",
+      "source": "suchi",
+      "auto": false
+    },
+    {
+      "app_name": "sofascore",
+      "source": "heval",
+      "auto": false
+    },
+    {
+      "app_name": "windy",
+      "source": "fakh",
+      "auto": false
+    },
+    {
+      "app_name": "calistree",
+      "source": "logm1lo",
+      "auto": false
+    },
+    {
+      "app_name": "webster",
+      "source": "educational",
+      "auto": false
+    },
+    {
+      "app_name": "chargeprice",
+      "source": "torben",
+      "auto": false
+    },
+    {
+      "app_name": "mapy",
+      "source": "rushiranpise",
+      "auto": false
+    },
+    {
+      "app_name": "telegram",
+      "source": "rahul9999xda",
+      "auto": false
+    },
+    {
+      "app_name": "park4night",
+      "source": "torben",
+      "auto": false
+    },
+    {
+      "app_name": "komoot",
+      "source": "rushiranpise",
+      "auto": false
+    },
+    {
+      "app_name": "hevy",
+      "source": "heval",
+      "auto": false
+    },
+    {
+      "app_name": "geocaching",
+      "source": "noams",
+      "auto": false
+    },
+    {
+      "app_name": "nova",
+      "source": "dropped",
+      "auto": false
+    },
+    {
+      "app_name": "ticktick",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "crex",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "documentscanner",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "eyecon",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "fing",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "lumina",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "mark",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "starsense",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "prompter",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "macrodroid",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "alarmo",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "vn",
+      "source": "paresh",
+      "auto": false
+    },
+    {
+      "app_name": "splitwise",
+      "source": "burgers",
+      "auto": false
+    },
+    {
+      "app_name": "trakt",
+      "source": "pixelpusher",
+      "auto": false
+    },
+    {
+      "app_name": "letterboxd",
+      "source": "mvaishak",
+      "auto": false
+    },
+    {
+      "app_name": "kakaotalk",
+      "source": "ample-dev",
+      "auto": false
+    },
+    {
+      "app_name": "mladinska",
+      "source": "blazskufca",
+      "auto": false
+    },
+    {
+      "app_name": "myfitnesspal",
+      "source": "heval",
+      "auto": false
+    },
+    {
+      "app_name": "smart_launcher",
+      "source": "heval",
+      "auto": false
+    },
+    {
+      "app_name": "podcast",
+      "source": "waylo",
+      "auto": false
+    },
+    {
+      "app_name": "solid",
+      "source": "xtra",
+      "auto": false
+    },
+    {
+      "app_name": "pokecardex",
+      "source": "almewty",
+      "auto": false
+    },
+    {
+      "app_name": "gamehub",
+      "source": "liaralabs",
+      "auto": false
+    },
+    {
+      "app_name": "dialer",
+      "source": "taknok",
+      "auto": false
+    },
+    {
+      "app_name": "windscribe",
+      "source": "rushiranpise-dev",
+      "auto": false
+    },
+    {
+      "app_name": "x-new",
+      "source": "piko-dev",
+      "auto": false
+    },
+    {
+      "app_name": "gboard",
+      "source": "jasonwu1994",
+      "auto": false
+    },
+    {
+      "app_name": "google-maps",
+      "source": "bearinmindcat",
+      "auto": false
+    },
+    {
+      "app_name": "facebook",
+      "source": "hushfacebook",
+      "auto": false
+    },
+    {
+      "app_name": "discord",
+      "source": "venus",
+      "auto": false
+    },
+    {
+      "app_name": "twitch",
+      "source": "seythegamer",
+      "auto": false
+    },
+    {
+      "app_name": "tasker",
+      "source": "kinos",
+      "auto": false
+    },
+    {
+      "app_name": "kicker",
+      "source": "pyflat",
+      "auto": false
+    },
+    {
+      "app_name": "viber",
+      "source": "hxreborn",
+      "auto": false
+    },
+    {
+      "app_name": "proton-mail",
+      "source": "hxreborn",
+      "auto": false
+    },
+    {
+      "app_name": "truecaller",
+      "source": "heval",
+      "auto": false
+    },
+    {
+      "app_name": "fxfile",
+      "source": "heval",
+      "auto": false
+    },
+    {
+      "app_name": "mirinae",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "ventusky",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "xodo",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "meme",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "hellochinese",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "nomone",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "wallcraft",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "pandora",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "mimo",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "icon-packer",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "my-expenses",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "avocards",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "cake",
+      "source": "Hoo",
+      "auto": false
+    },
+    {
+      "app_name": "eggbun",
+      "source": "Hoo",
+      "auto": false
     }
   ]
 }
