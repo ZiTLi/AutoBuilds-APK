@@ -28,6 +28,7 @@ jobs:
       total_count: ${{ steps.check.outputs.total_count }}
       carry_count: ${{ steps.check.outputs.carry_count }}
       incremental: ${{ steps.check.outputs.incremental }}
+      matrix: ${{ steps.read-matrix.outputs.matrix }}
 
     steps:
       - name: Checkout Repository
@@ -37,12 +38,13 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
 
-      - name: Install Test Dependencies
+      - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install requests beautifulsoup4
 
       - name: Validate Python scripts and run tests
         run: |
@@ -60,11 +62,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python scripts/validate_github_auth.py
-
-      - name: Install Dependencies
-        run: |
-          pip install -r requirements.txt
-          pip install requests beautifulsoup4
 
       - name: Run Incremental Update Check
         id: check
@@ -92,22 +89,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  patch-apps:
-    name: Read Configuration
-    needs: check-updates
-    runs-on: ubuntu-latest
-    if: needs.check-updates.outputs.has_updates == 'true'
-    outputs:
-      matrix: ${{ steps.read-matrix.outputs.matrix }}
-
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v5
-
       - name: Use Build Matrix from Check
         id: read-matrix
+        if: steps.check.outputs.has_updates == 'true'
         run: |
-          MATRIX='${{ needs.check-updates.outputs.build_matrix }}'
+          MATRIX='${{ steps.check.outputs.build_matrix }}'
           if [ -z "$MATRIX" ] || [ "$MATRIX" = "null" ]; then
             echo "Empty matrix from check; falling back to full patch-config.json"
             MATRIX=$(jq -c '[.patch_list[] | select((.auto // true) == true) | . + {channel:"auto"}]' patch-config.json)
@@ -117,7 +103,8 @@ jobs:
 
   build-apps:
     name: Build Applications
-    needs: patch-apps
+    needs: check-updates
+    if: needs.check-updates.outputs.has_updates == 'true'
     runs-on: ubuntu-latest
     services:
       flaresolverr:
@@ -130,8 +117,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJson(needs.patch-apps.outputs.matrix) }}
-    
+        include: ${{ fromJson(needs.check-updates.outputs.matrix) }}
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
@@ -142,11 +129,12 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: 3.11
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
 
       - name: Install Dependencies
         run: |
           pip install -r requirements.txt
-          pip install requests beautifulsoup4
 
       - name: Setup Java 21
         uses: actions/setup-java@v5
@@ -231,6 +219,8 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
 
       - name: Install Python Dependencies
         run: |
@@ -344,6 +334,8 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
 
       - name: Install Dependencies
         run: |
