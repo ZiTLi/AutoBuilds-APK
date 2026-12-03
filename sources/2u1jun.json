@@ -1,0 +1,15 @@
+[
+    {
+        "name": "morphe-patches"
+    },
+    {
+        "user": "MorpheApp",
+        "repo": "morphe-cli",
+        "tag": "latest"
+    },
+    {
+        "user": "2u1jun",
+        "repo": "gemini-microg-patches",
+        "tag": ""
+    }
+]

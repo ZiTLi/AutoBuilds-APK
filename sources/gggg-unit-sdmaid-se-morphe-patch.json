@@ -1,0 +1,15 @@
+[
+    {
+        "name": "morphe-patches"
+    },
+    {
+        "user": "MorpheApp",
+        "repo": "morphe-cli",
+        "tag": "latest"
+    },
+    {
+        "user": "gggg-unit",
+        "repo": "sdmaid-se-morphe-patch",
+        "tag": ""
+    }
+]

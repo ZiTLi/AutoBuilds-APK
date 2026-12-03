@@ -1,0 +1,15 @@
+[
+    {
+        "name": "morphe-patches"
+    },
+    {
+        "user": "MorpheApp",
+        "repo": "morphe-cli",
+        "tag": "latest"
+    },
+    {
+        "user": "shuili1013",
+        "repo": "Maps-AA-AnyMode-Morphe",
+        "tag": ""
+    }
+]

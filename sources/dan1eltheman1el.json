@@ -1,0 +1,15 @@
+[
+    {
+        "name": "morphe-patches"
+    },
+    {
+        "user": "MorpheApp",
+        "repo": "morphe-cli",
+        "tag": "latest"
+    },
+    {
+        "user": "Dan1elTheMan1el",
+        "repo": "Morphe-Patches",
+        "tag": ""
+    }
+]
