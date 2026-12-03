@@ -89,6 +89,14 @@ def main():
             selected_channel = other_channel
             selected_release, selected_asset = other_release, other_asset
         if selected_release is None:
+            if not item.get("last_channel"):
+                # Registered (manual-only) pair that has never been published:
+                # there is nothing to sync for it yet. Drop any stale local
+                # copy so update_obtainium.py skips it too.
+                print(f"{app}/{source}: never published; skipping")
+                (output_dir / f"{app}__{source}.json").unlink(missing_ok=True)
+                (output_dir / f"{app}__{source}__{other_channel}.json").unlink(missing_ok=True)
+                continue
             raise RuntimeError(
                 f"No dedicated release manifest found for {app}/{source} in either channel"
             )

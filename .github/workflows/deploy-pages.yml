@@ -31,7 +31,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          # For workflow_run, deploy the branch tip rather than the triggering
+          # run's head_sha: the build pipelines commit docs/feed at the end of
+          # the run, after head_sha, and that bot push (GITHUB_TOKEN) does not
+          # trigger this workflow's push event on its own.
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref }}
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:

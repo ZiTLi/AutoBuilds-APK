@@ -477,9 +477,7 @@ def _run_build_once(
             else:
                 logging.info("🔧 Using ReVanced patching system...")
                 cli_name = Path(cli).name.lower()
-                is_revanced_v6_or_newer = (
-                    'revanced-cli-6' in cli_name or 'revanced-cli-7' in cli_name or 'revanced-cli-8' in cli_name
-                )
+                is_revanced_v6_or_newer = utils.is_revanced_cli_v6_or_newer(cli_name)
 
                 if is_revanced_v6_or_newer:
                     cli_output = utils.run_process([
@@ -532,14 +530,9 @@ def _run_build_once(
         input_apk.unlink(missing_ok=True)
 
         
-        # Extract patch bundle version from the downloaded .mpp filename
-        patch_match = re.search(
-            r"^patches-(.+)\.mpp$",
-            Path(patches).name,
-            re.IGNORECASE
-        )
-
-        patch_version = patch_match.group(1) if patch_match else "unknown"
+        # Extract the patch bundle version from the downloaded patches
+        # filename (Morphe .mpp, ReVanced .rvp, or legacy ReVanced .jar).
+        patch_version = utils.extract_patch_bundle_version(Path(patches).name)
 
         if patch_version == "unknown":
             logging.warning(

@@ -268,6 +268,41 @@ def preferred_version_code(arch: str | None) -> int | None:
     return _supported_version_codes.get(normalized)
 
 
+_REVANCED_CLI_MAJOR_RE = re.compile(r"revanced-cli-(\d+)", re.IGNORECASE)
+
+
+def revanced_cli_major(cli_name: str) -> int | None:
+    """Major version from a ReVanced CLI filename (revanced-cli-6.0.0-all.jar -> 6).
+
+    None when the name carries no version (e.g. revanced-cli-all.jar).
+    """
+    match = _REVANCED_CLI_MAJOR_RE.search(cli_name or "")
+    return int(match.group(1)) if match else None
+
+
+def is_revanced_cli_v6_or_newer(cli_name: str) -> bool:
+    """True for ReVanced CLI 6+, which takes patches via ``-p <file> -b``.
+
+    Parsed from the version number instead of matching a fixed list of
+    majors, so CLI 9, 10, ... keep using the current syntax.
+    """
+    major = revanced_cli_major(cli_name)
+    return major is not None and major >= 6
+
+
+_PATCH_VERSION_RE = re.compile(r"(?:^|[-_])patches-(.+)\.(?:mpp|rvp|jar)$", re.IGNORECASE)
+
+
+def extract_patch_bundle_version(patches_name: str) -> str:
+    """Patch bundle version from its filename, or "unknown".
+
+    Morphe: patches-1.2.3.mpp -> 1.2.3. ReVanced: patches-5.0.0.rvp -> 5.0.0,
+    and the older revanced-patches-4.5.0.jar -> 4.5.0.
+    """
+    match = _PATCH_VERSION_RE.search(Path(patches_name or "").name)
+    return match.group(1) if match else "unknown"
+
+
 def get_supported_versions(package_name: str, cli: str, patches: str) -> Optional[list[str]]:
     """Return the app versions the patch bundle declares compatibility with.
 
@@ -283,7 +318,7 @@ def get_supported_versions(package_name: str, cli: str, patches: str) -> Optiona
     # Morphe CLI and ReVanced CLI have different list-versions syntax
     cli_name = Path(cli).name.lower()
     is_morphe_cli = 'morphe' in cli_name
-    is_revanced_v6_or_newer = 'revanced-cli-6' in cli_name or 'revanced-cli-7' in cli_name or 'revanced-cli-8' in cli_name
+    is_revanced_v6_or_newer = is_revanced_cli_v6_or_newer(cli_name)
 
     if is_morphe_cli:
         # Morphe CLI docs officially describe `list-patches --with-packages --with-versions`

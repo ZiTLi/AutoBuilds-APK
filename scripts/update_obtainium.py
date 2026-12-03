@@ -58,7 +58,13 @@ def main():
   if not app or not source or (app,source) in seen: raise ValueError(f"Invalid/duplicate config entry: {item}")
   seen.add((app,source))
   path=MANIFEST_DIR/f"{app}__{source}.json"
-  if not path.is_file(): raise FileNotFoundError(f"Missing dedicated release manifest: {path}")
+  if not path.is_file():
+   # A registered pair that has never been published (no last_channel) has no
+   # release yet, so it simply has no Obtainium entry. A published pair whose
+   # manifest is missing is still an error.
+   if not item.get("last_channel"):
+    print(f"Skipping never-published entry: {app}/{source}",file=sys.stderr); continue
+   raise FileNotFoundError(f"Missing dedicated release manifest: {path}")
   data=json.loads(path.read_text(encoding="utf-8")); entries=data.get("entries",{})
   channel=channel_for_entry(item)
   if str(data.get("app_name",app)).lower()!=app or str(data.get("source",source)).lower()!=source:
