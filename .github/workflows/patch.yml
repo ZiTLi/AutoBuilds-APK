@@ -278,6 +278,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Fetch the repo's release list once for this job. publish_app_release.py
+          # would otherwise re-fetch this (one full API call) separately for every
+          # single app it publishes.
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases-cache.json
+
+          mkdir -p ./publish-logs
+          to_publish=()
           while IFS= read -r item; do
             app=$(jq -r '.app_name' <<< "$item")
             source=$(jq -r '.source' <<< "$item")
@@ -286,12 +293,55 @@ jobs:
                 echo "ERROR: APKs exist but build records are missing for $app/$source"
                 exit 1
               fi
-              python scripts/publish_app_release.py --app "$app" --source "$source" --channel auto --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json
-              python scripts/record_channel_publication.py --app "$app" --source "$source" --channel auto
+              to_publish+=("$app:$source")
             else
               echo "No rebuilt APK for $app/$source; dedicated release unchanged."
             fi
           done < <(jq -c '.patch_list[] | select((.auto // true) == true)' patch-config.json)
+
+          # Step 1: publish every app's dedicated GitHub release in parallel.
+          # Each app publishes to its own release tag and its own uniquely
+          # named asset files - there is no shared mutable state between
+          # these calls, so running them concurrently is safe.
+          pids=()
+          for entry in "${to_publish[@]}"; do
+            app="${entry%%:*}"; source="${entry#*:}"
+            python scripts/publish_app_release.py --app "$app" --source "$source" --channel auto --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json --releases-cache ./releases-cache.json \
+              > "./publish-logs/${app}-${source}.log" 2>&1 &
+            pids+=("$!")
+          done
+          succeeded=()
+          failed=()
+          for i in "${!pids[@]}"; do
+            entry="${to_publish[$i]}"
+            echo "--- log: ${entry/:/\/} ---"
+            if wait "${pids[$i]}"; then
+              succeeded+=("$entry")
+            else
+              echo "::error::Failed to publish release for ${entry/:/\/}"
+              failed+=("$entry")
+            fi
+            cat "./publish-logs/${entry/:/-}.log"
+          done
+
+          # Step 2: record each successfully-published app's channel
+          # sequentially - never for one that failed to publish. Unlike step
+          # 1, every one of these calls reads the *whole* of patch-config.json,
+          # updates its own entry and rewrites the whole file, so running them
+          # in parallel would race and silently lose another app's update.
+          # A failure here must not cost the apps that did succeed their
+          # recorded state, so this still runs for every success even when
+          # another app in the same batch failed.
+          for entry in "${succeeded[@]}"; do
+            app="${entry%%:*}"; source="${entry#*:}"
+            python scripts/record_channel_publication.py --app "$app" --source "$source" --channel auto
+          done
+
+          if [ "${#failed[@]}" -ne 0 ]; then
+            echo "::error::${#failed[@]} app(s) failed to publish: ${failed[*]}"
+            exit 1
+          fi
+
           if ! git diff --quiet -- patch-config.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

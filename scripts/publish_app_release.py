@@ -17,13 +17,21 @@ def gh(args):
     return p.stdout.strip()
 def safe(s): return re.sub(r"[^A-Za-z0-9._+-]+","-",s).strip("-")
 
-def verify_counterpart_package_id(repo, app, source, channel, package_id):
-    """Reject a channel publication that would break the existing Obtainium identity."""
+def verify_counterpart_package_id(repo, app, source, channel, package_id, releases=None):
+    """Reject a channel publication that would break the existing Obtainium identity.
+
+    `releases` may be pre-fetched (raw `gh api --paginate --slurp
+    repos/{repo}/releases?per_page=100` output, i.e. a list of pages) by the
+    caller to avoid re-fetching the repo's full release list once per app
+    when this is called repeatedly in the same job. Falls back to a live
+    fetch when not provided, so standalone/manual invocations are unaffected.
+    """
     other_channel = "dev" if channel == "auto" else "auto"
     asset = manifest_asset_name(app, source, other_channel)
-    releases = json.loads(gh([
-        "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"
-    ]))
+    if releases is None:
+        releases = json.loads(gh([
+            "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"
+        ]))
     releases = (
         [release for page in releases for release in page]
         if releases and isinstance(releases[0], list)
@@ -84,6 +92,16 @@ def main():
         action="store_true",
         help="Keep prior manifest state for architectures not rebuilt in a manual run",
     )
+    ap.add_argument(
+        "--releases-cache",
+        type=Path,
+        default=None,
+        help=(
+            "Path to a pre-fetched 'gh api --paginate --slurp "
+            "repos/{repo}/releases?per_page=100' JSON file, to avoid "
+            "re-fetching the full release list once per app in the same job."
+        ),
+    )
     a=ap.parse_args()
     channel=normalize_channel(a.channel)
     repo=os.environ.get("GITHUB_REPOSITORY","")
@@ -110,7 +128,12 @@ def main():
             f"Conflicting Package IDs across {a.app}/{a.source} final APKs: {sorted(package_ids)}"
         )
 
-    verify_counterpart_package_id(repo, a.app, a.source, channel, next(iter(package_ids)))
+    releases_cache=None
+    if a.releases_cache is not None:
+        if not a.releases_cache.is_file():
+            raise RuntimeError(f"--releases-cache file not found: {a.releases_cache}")
+        releases_cache=json.loads(a.releases_cache.read_text(encoding="utf-8"))
+    verify_counterpart_package_id(repo, a.app, a.source, channel, next(iter(package_ids)), releases=releases_cache)
 
     appvers={str(r.get("resolved_version","")) for _,r in records}
     if "" in appvers or len(appvers)!=1: raise RuntimeError(f"Conflicting/missing app versions: {appvers}")
