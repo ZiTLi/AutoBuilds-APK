@@ -252,7 +252,9 @@ def get_patch_release_candidates(source: str, limit: int = MAX_PATCH_RELEASES) -
     or a failed lookup -- in which case the caller should use the existing
     tag-based lookup in download_required unchanged.
     """
-    source_path = Path("sources") / f"{source}.json"
+    source_path = utils.find_config_file(Path("sources"), source)
+    if source_path is None:
+        return [None]
     try:
         with source_path.open() as json_file:
             repos_info = json.load(json_file)
@@ -300,7 +302,9 @@ def download_required(
         return list(cached[0]), cached[1]
     _last_patch_metadata = {}
 
-    source_path = Path("sources") / f"{source}.json"
+    source_path = utils.find_config_file(Path("sources"), source)
+    if source_path is None:
+        raise FileNotFoundError(f"Source configuration not found: sources/{source}.json")
     with source_path.open() as json_file:
         repos_info = json.load(json_file)
 

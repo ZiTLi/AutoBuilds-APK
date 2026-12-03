@@ -4,7 +4,11 @@ import argparse
 import json
 import os
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src import utils
 
 CONFIG = Path("patch-config.json")
 
@@ -19,9 +23,9 @@ def main():
         raise ValueError(f"Invalid app name: {app!r}")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", source):
         raise ValueError(f"Invalid source name: {source!r}")
-    if not Path("sources", f"{source}.json").is_file():
+    if utils.find_config_file(Path("sources"), source) is None:
         raise FileNotFoundError(f"Source configuration not found: sources/{source}.json")
-    if not any(Path("apps", platform, f"{app}.json").is_file()
+    if not any(utils.find_config_file(Path("apps", platform), app) is not None
                for platform in ("apkmirror", "apkpure", "uptodown", "aptoide")):
         raise FileNotFoundError(f"No provider configuration found for {app}")
 

@@ -45,6 +45,25 @@ def parse_header(line):
             pdict[name] = value
     return key, pdict
 
+def find_config_file(directory: Path, stem: str) -> Path | None:
+    """Resolve <directory>/<stem>.json tolerating case differences, so a user
+    who types RVX, Rvx or rvx (or a legacy mixed-case filename like Hoo.json)
+    always resolves to the same file. Tries the exact name first (fast path,
+    no directory scan), then falls back to a case-insensitive match against
+    every .json file actually in the directory. Returns the real Path with
+    its on-disk casing, or None if nothing matches."""
+    exact = directory / f"{stem}.json"
+    if exact.is_file():
+        return exact
+    if not directory.is_dir():
+        return None
+    lowered = stem.lower()
+    for candidate in directory.glob("*.json"):
+        if candidate.stem.lower() == lowered:
+            return candidate
+    return None
+
+
 def find_file(files: list[Path], prefix: str = None, suffix: str = None, contains: str = None, exclude: list = None) -> Path | None:
     """Find a file with various matching criteria"""
     if exclude is None:

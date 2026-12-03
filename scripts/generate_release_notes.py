@@ -5,9 +5,13 @@ import json
 import os
 import re
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src import utils
 
 KYIV = ZoneInfo("Europe/Kyiv")
 UNAVAILABLE = "Изменения этой версии не опубликованы источником."
@@ -35,8 +39,8 @@ def gh_json(endpoint):
 
 
 def source_changelogs(source):
-    path = Path("sources") / f"{source}.json"
-    if not path.is_file():
+    path = utils.find_config_file(Path("sources"), source)
+    if path is None:
         return []
     config = json.loads(path.read_text(encoding="utf-8"))
     found = []
