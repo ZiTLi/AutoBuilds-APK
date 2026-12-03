@@ -506,6 +506,21 @@
       "app_name": "eggbun",
       "source": "Hoo",
       "auto": false
+    },
+    {
+      "app_name": "threads",
+      "source": "hushthreads",
+      "auto": false
+    },
+    {
+      "app_name": "splitwise",
+      "source": "loki",
+      "auto": false
+    },
+    {
+      "app_name": "truecaller",
+      "source": "loki",
+      "auto": false
     }
   ]
 }
