@@ -596,6 +596,16 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
         if len(version_parts) >= 3 and version_parts[-1] == '0':
             url_depths.append(len(version_parts) - 1)
 
+        # Consecutive raw network failures (timeouts/connection errors) across the
+        # guessed-URL probes below, as opposed to real HTTP responses (200/404/etc).
+        # A 404 means the site is reachable and this guess was simply wrong, so it
+        # never touches this counter. Two timeouts in a row mean apkmirror.com is
+        # not responding at all for this runner right now, so there is no point
+        # spending 20s per remaining guess only to time out on every one of them -
+        # the existing _blocked_by_cloudflare flag already short-circuits this
+        # function and lets the caller fall through to the next configured source.
+        consecutive_network_errors = 0
+
         # Probe exact version (and optional trailing '.0' trim only; never drop non-zero parts)
         for i in url_depths:
             current_ver_str = "-".join(version_parts[:i])
@@ -651,6 +661,7 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
                 
                 try:
                     response = _cf_get(url)
+                    consecutive_network_errors = 0
                     if response.status_code == 200:
                         soup = BeautifulSoup(response.content, "html.parser")
                         page_text = soup.get_text()
@@ -708,8 +719,16 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
                     return None
                 except Exception as e:
                     logging.warning(f"Error checking {url}: {str(e)[:50]}")
+                    consecutive_network_errors += 1
+                    if consecutive_network_errors >= 2:
+                        logging.warning(
+                            "apkmirror.com is not responding (2 consecutive network "
+                            "errors) - giving up on URL guessing for this build"
+                        )
+                        _blocked_by_cloudflare = True
+                        return None
                     continue
-            
+
             if correct_version_page:
                 break
     
