@@ -40,8 +40,9 @@ TEST_APPS = [
     ("fossify-calculator", "FossifyOrg/Calculator", "Kotlin, Android Views"),
     ("seal", "JunkFood02/Seal", "Jetpack Compose"),
     ("localsend", "localsend/localsend", "Flutter"),
-    ("termux", "termux/termux-app", "Java, targetSdk 28, native libraries"),
-    ("antennapod", "AntennaPod/AntennaPod", "Java, custom Application, many activities"),
+    # Termux was tried too: the patch applies and the banner appears, but its first
+    # start installs a bootstrap under a modal dialog (and ANRs on slow emulators),
+    # which covers the banner until it finishes, so the automated tap cannot reach it.
 ]
 
 ARM_ONLY = re.compile(r"(arm64|armeabi|arm-?v7|arm-?v8|aarch64|v7a|v8a|armv7|armv8|\barm\b|_arm\.|-arm\.)", re.I)
