@@ -47,5 +47,12 @@
     "author": "ZiTLi",
     "name": "Rar (rushiranpise)",
     "additionalSettings": "{\"versionExtractionRegEx\":\"rar-v([\\\\d][\\\\w.]*)-rushiranpise-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"rar-v.*-rushiranpise-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
+    "id": "com.viber.voip",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/viber-hxreborn.html",
+    "author": "ZiTLi",
+    "name": "Viber (hxreborn)",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"viber-v([\\\\d][\\\\w.]*)-hxreborn-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"viber-v.*-hxreborn-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]

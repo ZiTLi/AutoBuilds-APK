@@ -47,5 +47,12 @@
     "source": "rushiranpise",
     "channel": "dev",
     "display_name": "Rar (rushiranpise)"
+  },
+  {
+    "id": "com.viber.voip",
+    "app_name": "viber",
+    "source": "hxreborn",
+    "channel": "dev",
+    "display_name": "Viber (hxreborn)"
   }
 ]
