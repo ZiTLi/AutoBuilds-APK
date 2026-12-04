@@ -1,0 +1,96 @@
+"""Failed (app version, patch version) pairs are remembered and skipped by
+automatic builds (src/failed_pairs.py)."""
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src import failed_pairs  # noqa: E402
+
+
+def _reset():
+    failed_pairs._memory = None
+
+
+def test_record_and_lookup_only_under_auto_policy(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _reset()
+    with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
+        failed_pairs.record("reddit", "morphe", "auto", "2026.48.0", "2.5.0", "fingerprint")
+        failed_pairs.record("reddit", "morphe", "auto", "2026.48.0", "2.5.0", "again")
+    new = json.loads((tmp_path / "failed_pairs" / "reddit__morphe.json").read_text())
+    assert len(new["reddit|morphe|auto"]) == 1
+
+    (tmp_path / "failed-pairs.json").write_text(json.dumps(new))
+    _reset()
+    with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
+        assert failed_pairs.is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.0")
+        assert not failed_pairs.is_failed("reddit", "morphe", "auto", "2026.49.0", "2.5.0")
+        assert not failed_pairs.is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.1")
+        assert not failed_pairs.is_failed("reddit", "morphe", "dev", "2026.48.0", "2.5.0")
+    _reset()
+    # A forced run and the manual workflow try everything again.
+    for policy in ("force", ""):
+        with mock.patch.dict(os.environ, {"RELEASE_POLICY": policy}):
+            assert not failed_pairs.is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.0")
+            failed_pairs.record("x", "y", "auto", "1", "2", "r")
+    assert not (tmp_path / "failed_pairs" / "x__y.json").exists()
+
+
+def test_merge_dedupes_and_expires_old_entries():
+    now = datetime(2026, 12, 5, tzinfo=timezone.utc)
+    memory = {"a|s|auto": [
+        {"app_version": "1", "patch_version": "1", "failed_at": "2026-09-01T00:00:00Z"},
+        {"app_version": "2", "patch_version": "1", "failed_at": "2026-12-01T00:00:00Z"},
+    ]}
+    new = {"a|s|auto": [
+        {"app_version": "2", "patch_version": "1", "failed_at": "2026-12-05T00:00:00Z"},
+        {"app_version": "3", "patch_version": "1", "failed_at": "2026-12-05T00:00:00Z"},
+    ]}
+    merged = failed_pairs.merge(memory, new, now=now)
+    assert [i["app_version"] for i in merged["a|s|auto"]] == ["2", "3"]
+
+
+def test_releases_below_the_published_patch_are_dropped_before_download():
+    import src.__main__ as builder
+    releases = [{"tag_name": "v2.6.0-dev.1"}, {"tag_name": "v2.5.0"},
+                {"tag_name": "v2.5.0-dev.12"}, {"tag_name": "v2.4.0"}, {"tag_name": "v2.4.0-dev.15"}]
+    tried = []
+
+    def once(app, source, arch, patch_release=None):
+        tried.append(patch_release["tag_name"])
+        raise builder._PatchReleaseExhausted("nope")
+
+    env = {"RELEASE_POLICY": "auto", "PREVIOUS_BUILT_VERSION": "2026.48.0",
+           "PREVIOUS_PATCH_VERSION": "2.4.0"}
+    with mock.patch.dict(os.environ, env), \
+         mock.patch.object(builder.downloader, "get_patch_release_candidates",
+                           lambda source, limit: releases[:limit]) as _, \
+         mock.patch.object(builder, "_run_build_once", once):
+        try:
+            builder.run_build("reddit", "morphe")
+        except builder._PatchReleaseExhausted:
+            pass
+    assert tried == ["v2.6.0-dev.1", "v2.5.0", "v2.5.0-dev.12", "v2.4.0"]
+
+
+def test_automatic_builds_search_deeper_than_manual_ones():
+    import src.__main__ as builder
+    seen = {}
+
+    def candidates(source, limit):
+        seen["limit"] = limit
+        return [None]
+
+    with mock.patch.object(builder.downloader, "get_patch_release_candidates", candidates), \
+         mock.patch.object(builder, "_run_build_once", lambda *a, **k: "ok.apk"):
+        with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
+            builder.run_build("a", "s")
+            assert seen["limit"] == builder.downloader.MAX_PATCH_RELEASES_AUTO
+        with mock.patch.dict(os.environ, {"RELEASE_POLICY": ""}):
+            builder.run_build("a", "s")
+            assert seen["limit"] == builder.downloader.MAX_PATCH_RELEASES

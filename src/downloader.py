@@ -229,6 +229,12 @@ _required_cache: dict[tuple[str, str | None], tuple[list[Path], str]] = {}
 # that is simply broken cannot turn one app's build into an unbounded sweep
 # of that repo's release history.
 MAX_PATCH_RELEASES = 3
+# Automatic builds (RELEASE_POLICY set) look further back: dev-heavy repos
+# such as MorpheApp/morphe-patches publish 5-25 dev builds between two stable
+# releases. Releases below the published patch version are dropped before any
+# download, and pairs that already failed are skipped (src/failed_pairs.py),
+# so the deeper search costs little.
+MAX_PATCH_RELEASES_AUTO = 20
 
 
 def _is_tool_entry(repo_info: dict) -> bool:

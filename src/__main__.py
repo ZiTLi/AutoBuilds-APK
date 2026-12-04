@@ -14,6 +14,7 @@ from src import (
     version_name,
     extra_patches,
     release_floor,
+    failed_pairs,
 )
 from src.channel import apk_filename, normalize_channel
 
@@ -31,6 +32,14 @@ class _NothingNewToPublish(_PatchReleaseExhausted):
     """This patch release offers no app version that would be a new release
     under the active RELEASE_POLICY (see src/release_floor.py): everything it
     supports is older than, or the same pair as, what is already published."""
+
+
+def _failure_summary(output: str | None) -> str:
+    """The first line of patch CLI output that names the failure."""
+    for line in (output or "").splitlines():
+        if "failed" in line.lower() or "exception" in line.lower():
+            return line.strip()[:250]
+    return "fingerprint mismatch"
 
 
 def _should_retry_with_older_version(output: str | None) -> bool:
@@ -332,7 +341,16 @@ def _run_build_once(
         raise
     downloader.set_version_mode(version_mode)
 
+    channel_name = normalize_channel(getenv("CHANNEL", "auto"))
     if floor:
+        known_bad = [v for v in candidates
+                     if failed_pairs.is_failed(app_name, source, channel_name, v, bundle_version)]
+        if known_bad:
+            logging.info(
+                f"Not trying {', '.join(known_bad)} with patches v{bundle_version}: "
+                f"this pair already failed to patch (failed-pairs.json)"
+            )
+        candidates = [v for v in candidates if v not in known_bad]
         allowed = [v for v in candidates if floor.pair_allowed(v, bundle_version)]
         dropped = [v for v in candidates if v not in allowed]
         if dropped:
@@ -669,6 +687,10 @@ def _run_build_once(
             output_apk.unlink(missing_ok=True)
 
             if _should_retry_with_older_version(getattr(e, "output", None)):
+                failed_pairs.record(
+                    app_name, source, channel_name, version, bundle_version,
+                    "patch failed: " + _failure_summary(getattr(e, "output", None)),
+                )
                 if attempt_idx < len(versions_to_try) - 1:
                     continue
                 # Every candidate version of this release failed to patch
@@ -689,6 +711,7 @@ def _run_build_once(
         rejection = _unpatched_build_reason(cli_output, version)
         if rejection:
             logging.error(f"❌ {rejection}")
+            failed_pairs.record(app_name, source, channel_name, version, bundle_version, rejection)
             input_apk.unlink(missing_ok=True)
             output_apk.unlink(missing_ok=True)
             if attempt_idx < len(versions_to_try) - 1:
@@ -841,7 +864,20 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str | None
     release, so this is exactly one attempt, identical to before.
     """
     downloader.reset_platform_breaker()
-    releases = downloader.get_patch_release_candidates(source, limit=downloader.MAX_PATCH_RELEASES)
+    floor = release_floor.current_floor()
+    limit = downloader.MAX_PATCH_RELEASES_AUTO if floor else downloader.MAX_PATCH_RELEASES
+    releases = downloader.get_patch_release_candidates(source, limit=limit)
+    if floor and floor.app_version:
+        # Patch releases below the published one are never used; drop them by
+        # tag before anything is downloaded.
+        kept = [r for r in releases
+                if r is None or floor.patch_allowed(str(r.get("tag_name") or ""))]
+        if len(kept) < len(releases):
+            logging.info(
+                f"Leaving out {len(releases) - len(kept)} patch release(s) older than "
+                f"the published patches v{floor.patch_version}"
+            )
+        releases = kept or [None]
 
     last_exhausted: _PatchReleaseExhausted | None = None
     for release_idx, patch_release in enumerate(releases):
