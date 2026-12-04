@@ -83,6 +83,8 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
     echo "::endgroup::"; continue
   fi
   adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
+  # Apps such as RAR send the user to "All files access" at first start; grant it like a user would.
+  adb shell appops set "$PKG" MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1 || true
   # Only this app's log lines from now on (logcat -c fails on some images).
   adb logcat -c >/dev/null 2>&1 || true
   BASE=$(adb logcat -d -s AutoBuildsUpdater:I 2>/dev/null | wc -l)
@@ -92,8 +94,13 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 
   shown=""
-  for _ in $(seq 1 45); do
+  for i in $(seq 1 45); do
     if ulog | grep -q "Banner shown"; then shown=1; break; fi
+    # The app opened a system screen over itself (a permission page): go back to the app,
+    # as a user would; the banner then shows on the app's own screen.
+    if [ $((i % 10)) -eq 0 ] && ulog | grep -q "update available"; then
+      adb shell input keyevent KEYCODE_BACK
+    fi
     sleep 2
   done
   ulog > "$OUT/$ID-api$API-updater.log"
