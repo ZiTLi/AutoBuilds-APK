@@ -158,6 +158,59 @@ def fmt_date(iso):
     return dt.strftime("%d.%m.%Y")
 
 
+def icon_src(app, depth):
+    """Icon URL for a page at the given depth: meta icon, else the downloaded Play icon."""
+    icon = app["meta"].get("icon") or app.get("icon_file")
+    if icon and not re.match(r"https?://", icon):
+        icon = "../" * depth + icon
+    return icon
+
+
+def original_package(app_name):
+    """Package of the unpatched app, from apps/<platform>/<app>.json."""
+    for path in sorted((ROOT / "apps").glob(f"*/{app_name}.json")):
+        try:
+            pkg = str(load_json(path).get("package") or "").strip()
+        except ValueError:
+            continue
+        if pkg:
+            return pkg
+    return None
+
+
+def fetch_icons(apps, out_dir):
+    """Download each app's original icon from its Google Play page into
+    assets/icons/<app>.png. Best effort: an app without one keeps the letter."""
+    icons_dir = Path(out_dir) / "assets" / "icons"
+    icons_dir.mkdir(parents=True, exist_ok=True)
+    done = {}
+    for app in apps:
+        if app["meta"].get("icon"):
+            continue
+        name = app["app"]
+        if name not in done:
+            done[name] = None
+            pkg = original_package(name)
+            if pkg:
+                try:
+                    req = urllib.request.Request(
+                        f"https://play.google.com/store/apps/details?id={urllib.parse.quote(pkg)}&hl=en",
+                        headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)", "Accept-Language": "en"})
+                    with urllib.request.urlopen(req, timeout=20) as res:
+                        page = res.read().decode("utf-8", "replace")
+                    m = re.search(r'<meta property="og:image" content="(https://play-lh\.googleusercontent\.com/[^"=]+)', page)
+                    if m:
+                        with urllib.request.urlopen(m.group(1) + "=s128", timeout=20) as res:
+                            data = res.read()
+                        if data[:4] in (b"\x89PNG", b"RIFF") or data[:3] == b"\xff\xd8\xff":
+                            (icons_dir / f"{name}.png").write_bytes(data)
+                            done[name] = f"assets/icons/{name}.png"
+                except Exception as e:  # network, 404 (not on Play), parse
+                    print(f"icon {name} ({pkg}): {e}", file=sys.stderr)
+        app["icon_file"] = done[name]
+    print(f"Icons: {sum(1 for v in done.values() if v)} of {len(done)} from Google Play")
+
+
 def avatar(title, icon=None):
     if icon:
         return f'<img class="avatar" src="{esc(icon)}" alt="" loading="lazy" width="56" height="56">'
@@ -396,7 +449,7 @@ def app_page(app):
         history = f'<section class="card"><h2>Предыдущие версии</h2><ul class="history">{rows}</ul></section>'
     return (head(f"{title} — AutoBuilds", desc, 1) + "<body>\n" + topbar(1, back=True) + f"""<main class="wrap app-page">
 <section class="hero">
- {avatar(app['label'], m.get('icon'))}
+ {avatar(app['label'], icon_src(app, 1))}
  <div class="hero-text">
   <h1>{esc(app['label'])} <span class="source">{esc(app['source'])}</span></h1>
   <p class="meta">{channel_badge} APK {esc(app['app_version'])} · Патч {esc(app['patch_version'])}{' · ' + esc(app['date']) if app['date'] else ''}</p>
@@ -431,7 +484,7 @@ def index_page(apps, categories):
   data-channel="{a['channel']}" data-source="{esc(a['source'])}" data-category="{esc(a['category'])}" data-date="{esc(a['published_at'])}" data-id="{esc(a['package_id'])}">
  <label class="pick" title="Выбрать для импорта"><input type="checkbox" value="{esc(a['package_id'])}" aria-label="Выбрать {esc(a['label'])}"></label>
  <a class="card-main" href="feed/{esc(a['slug'])}.html">
-  {avatar(a['label'], a['meta'].get('icon'))}
+  {avatar(a['label'], icon_src(a, 0))}
   <span class="card-text">
    <span class="card-title"><span class="name">{esc(a['label'])}</span> <span class="src">{esc(a['source'])}</span>{' <span class="badge dev">DEV</span>' if a['channel'] == 'dev' else ''}</span>
    <span class="card-meta">APK {esc(a['app_version'])} · патч {esc(a['patch_version'])}</span>
@@ -536,10 +589,12 @@ def collect(releases):
     return apps
 
 
-def build(out_dir, releases):
+def build(out_dir, releases, icons=False):
     out_dir = Path(out_dir)
     categories = load_json(ROOT / "site" / "meta.json", {}).get("_categories", [])
     apps = collect(releases)
+    if icons:
+        fetch_icons(apps, out_dir)
     written, kept = 0, 0
     (out_dir / "feed").mkdir(parents=True, exist_ok=True)
     for app in apps:
@@ -561,9 +616,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--releases-json")
     ap.add_argument("--out", default=str(ROOT / "docs"))
+    ap.add_argument("--no-icons", action="store_true", help="skip downloading icons from Google Play")
     args = ap.parse_args()
     releases = load_json(args.releases_json) if args.releases_json else fetch_releases()
-    build(args.out, releases)
+    build(args.out, releases, icons=not args.no_icons)
 
 
 if __name__ == "__main__":
