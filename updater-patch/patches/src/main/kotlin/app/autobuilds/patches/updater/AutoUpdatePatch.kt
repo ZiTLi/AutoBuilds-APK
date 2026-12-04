@@ -32,7 +32,7 @@ private val REQUIRED_PERMISSIONS = listOf(
 @Suppress("unused")
 val autoUpdatePatch = patch(
     name = PATCH_NAME,
-    description = "Shows a banner when a newer build of this app is published and updates the app in place.",
+    description = "Shows an update screen when a newer build of this app is published and updates the app in place.",
     default = false,
 ) {
     extendWith("extensions/extension.mpe")

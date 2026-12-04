@@ -91,11 +91,15 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   FULLBASE=$(adb logcat -d 2>/dev/null | wc -l)
   ulog() { adb logcat -d -s AutoBuildsUpdater:I 2>/dev/null | tail -n +$((BASE+1)); }
   flog() { adb logcat -d 2>/dev/null | tail -n +$((FULLBASE+1)); }
+  # Android 13+: show the update screen in Russian, as on the users' phones (per-app locale).
+  if [ "$API" -ge 33 ]; then
+    adb shell cmd locale set-app-locales "$PKG" --user 0 --locales ru-RU >/dev/null 2>&1 || true
+  fi
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 
   shown=""
   for i in $(seq 1 45); do
-    if ulog | grep -q "Banner shown"; then shown=1; break; fi
+    if ulog | grep -Eq "Update screen shown|Banner shown"; then shown=1; break; fi
     # The app opened a system screen over itself (a permission page): go back to the app,
     # as a user would; the banner then shows on the app's own screen.
     if [ $((i % 10)) -eq 0 ] && ulog | grep -q "update available"; then
@@ -113,13 +117,19 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   fi
   sleep 2
   shot "$ID" banner
+  # The screenshot also goes into the job log (artifacts are not always reachable), base64.
+  if [ -f "$OUT/$ID-api$API-banner.png" ]; then
+    echo "::group::screenshot $ID api$API (base64 png)"
+    echo "SCREENSHOT-BEGIN $ID-api$API"; base64 -w0 "$OUT/$ID-api$API-banner.png"; echo; echo "SCREENSHOT-END"
+    echo "::endgroup::"
+  fi
 
   # Press our "Update" button. uiautomator cannot read some apps (a terminal that
   # never goes idle), so fall back to the position the banner logs.
   press_update() {
-    tap_text "Update|Обновить|Retry|Повторить" "$PKG" && return 0
+    tap_text "Update|Обновить|Обновление|Retry|Повторить" "$PKG" && return 0
     local xy
-    xy=$(ulog | sed -n 's/.*Banner button at \([0-9]*\),\([0-9]*\).*/\1 \2/p' | tail -n1)
+    xy=$(ulog | sed -n 's/.*[A-Za-z] button at \([0-9]*\),\([0-9]*\).*/\1 \2/p' | tail -n1)
     [ -n "$xy" ] && adb shell input tap $xy
   }
   if ! press_update; then

@@ -37,10 +37,10 @@ import java.net.URL;
 import java.util.Locale;
 
 /**
- * Checks the update feed of this build, shows a banner in the app when a newer build is
- * published, and installs it in place with PackageInstaller.
+ * Checks the update feed of this build, shows the update screen in the app when a newer build
+ * is published, and installs it in place with PackageInstaller.
  *
- * Everything runs off the app's code: activity callbacks find the screen to show the banner on,
+ * Everything runs off the app's code: activity callbacks find the activity to show the screen on,
  * and a background thread does the network work. Any failure is logged and never thrown.
  */
 final class Updater implements Application.ActivityLifecycleCallbacks {
@@ -72,7 +72,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private final String installAction;
 
     private WeakReference<Activity> resumed = new WeakReference<>(null);
-    private Banner banner;
+    private UpdateScreen screen;
 
     /** The newer build to offer, or null. */
     private Release available;
@@ -136,6 +136,11 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         return value == null ? null : String.valueOf(value).trim();
     }
 
+    /** The human page next to the feed (docs/feed/<app>-<source>.html), or "". */
+    String feedPageUrl() {
+        return updateUrl.endsWith(".json") ? updateUrl.substring(0, updateUrl.length() - 5) + ".html" : "";
+    }
+
     String installedVersionName() {
         try {
             PackageInfo info = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
@@ -161,21 +166,21 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             checkedThisProcess = true;
             maybeCheck();
         }
-        showBannerIfNeeded();
+        showScreenIfNeeded();
     }
 
     @Override
     public void onActivityPaused(Activity activity) {
-        if (banner != null && banner.isOn(activity)) {
-            banner.detach();
+        if (screen != null && screen.isOn(activity)) {
+            screen.detach();
         }
         if (resumed.get() == activity) resumed = new WeakReference<>(null);
     }
 
     @Override
     public void onActivityDestroyed(Activity activity) {
-        if (banner != null && banner.isOn(activity)) {
-            banner.detach();
+        if (screen != null && screen.isOn(activity)) {
+            screen.detach();
         }
     }
 
@@ -243,8 +248,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         Log.i(TAG, "Installed '" + installed + "', published '" + release.versionName()
                 + "' (" + (fresh ? "fresh" : "cached") + "): " + (newer ? "update available" : "up to date"));
         available = newer ? release : null;
-        if (!newer && banner != null && !busy) banner.detach();
-        showBannerIfNeeded();
+        if (!newer && screen != null && !busy) screen.detach();
+        showScreenIfNeeded();
     }
 
     private boolean dismissed(Release release) {
@@ -253,25 +258,25 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         return release.versionName().equals(version) && System.currentTimeMillis() < until;
     }
 
-    private void showBannerIfNeeded() {
+    private void showScreenIfNeeded() {
         Activity activity = resumed.get();
         if (activity == null || activity.isFinishing()) return;
         if (available == null && !busy) return;
         if (!busy && dismissed(available)) return;
-        if (banner == null) banner = new Banner(this);
-        if (!banner.isOn(activity)) banner.attach(activity);
+        if (screen == null) screen = new UpdateScreen(this);
+        if (!screen.isOn(activity)) screen.attach(activity);
         if (busy) return;
-        banner.showAvailable(available);
+        screen.showAvailable(available);
     }
 
-    // ---------------------------------------------------------------- banner actions
+    // ---------------------------------------------------------------- screen actions
 
     void onLater() {
         if (available != null) {
             prefs.edit().putString(KEY_DISMISSED_VERSION, available.versionName())
                     .putLong(KEY_DISMISSED_UNTIL, System.currentTimeMillis() + DISMISS_MS).apply();
         }
-        if (banner != null) banner.detach();
+        if (screen != null) screen.detach();
         Log.i(TAG, "Update postponed by the user");
     }
 
@@ -279,7 +284,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         if (busy || available == null) return;
         if (!canInstall()) {
             waitingForInstallPermission = true;
-            if (banner != null) banner.showMessage(text(
+            if (screen != null) screen.showMessage(text(
                     "Разрешите установку из этого приложения и вернитесь назад",
                     "Allow installs from this app, then come back"), null);
             try {
@@ -314,15 +319,15 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         final Release release = available;
         if (busy || release == null) return;
         busy = true;
-        showBannerIfNeeded();
-        if (banner != null) banner.showProgress(text("Загрузка обновления…", "Downloading update…"), 0);
+        showScreenIfNeeded();
+        if (screen != null) screen.showProgress(text("Загрузка обновления…", "Downloading update…"), 0);
         Log.i(TAG, "Downloading " + release.apkUrl);
         new Thread(() -> {
             try {
                 File apk = download(release.apkUrl);
                 verify(apk, release);
                 main.post(() -> {
-                    if (banner != null) banner.showProgress(text("Установка…", "Installing…"), -1);
+                    if (screen != null) screen.showProgress(text("Установка…", "Installing…"), -1);
                 });
                 install(apk);
             } catch (final Throwable t) {
@@ -334,10 +339,10 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     private void fail(String message) {
         busy = false;
-        if (banner == null) banner = new Banner(this);
+        if (screen == null) screen = new UpdateScreen(this);
         Activity activity = resumed.get();
-        if (activity != null && !banner.isOn(activity)) banner.attach(activity);
-        banner.showMessage(message, text("Повторить", "Retry"));
+        if (activity != null && !screen.isOn(activity)) screen.attach(activity);
+        screen.showMessage(message, text("Повторить", "Retry"));
     }
 
     private static String shortMessage(Throwable t) {
@@ -414,7 +419,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                     if (percent != lastPercent) {
                         lastPercent = percent;
                         main.post(() -> {
-                            if (banner != null) banner.showProgress(
+                            if (screen != null) screen.showProgress(
                                     text("Загрузка обновления… ", "Downloading update… ") + percent + "%", percent);
                         });
                     }
@@ -517,11 +522,11 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 // Usually never reached: Android stops this process to replace the app.
                 busy = false;
                 available = null;
-                if (banner != null) banner.detach();
+                if (screen != null) screen.detach();
                 break;
             case PackageInstaller.STATUS_FAILURE_ABORTED:
                 busy = false;
-                showBannerIfNeeded();
+                showScreenIfNeeded();
                 break;
             default:
                 fail(text("Установка не удалась", "Install failed") + (message == null ? "" : ": " + message));
@@ -537,6 +542,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         String patchVersion = "";
         String apkUrl = "";
         String notesUrl = "";
+        String source = "";
+        String channel = "";
 
         String versionName() {
             return patchVersion.isEmpty() ? appVersion : appVersion + " v" + patchVersion;
@@ -556,6 +563,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 r.appVersion = root.optString("app_version", "");
                 r.patchVersion = root.optString("patch_version", "");
                 r.notesUrl = root.optString("release_url", "");
+                r.source = root.optString("source", "");
+                r.channel = root.optString("channel", "");
                 JSONArray apks = root.optJSONArray("apks");
                 if (apks == null || apks.length() == 0 || r.appVersion.isEmpty()) return null;
                 r.apkUrl = pickApk(apks, updater.arch);

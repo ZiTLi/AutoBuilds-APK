@@ -1,0 +1,552 @@
+package app.autobuilds.updater;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.text.TextUtils;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The "About this build" screen: app name and icon, the installed version with its channel,
+ * the available update with an Update button and download progress, links to the release, and
+ * a Close button.
+ *
+ * It is a full-screen dialog over the current activity. Dialogs are plain windows, so it looks
+ * the same whatever toolkit (Views, Compose, Flutter...) the app draws its own screens with, and
+ * the app's manifest needs no extra activity.
+ */
+final class UpdateScreen {
+    private static final int BG = Color.parseColor("#0D1117");
+    private static final int CARD = Color.parseColor("#161B22");
+    private static final int DIVIDER = Color.parseColor("#30363D");
+    private static final int TEXT = Color.parseColor("#E6EDF3");
+    private static final int MUTED = Color.parseColor("#9DA7B3");
+    private static final int ACCENT = Color.parseColor("#9CC3FF");
+    private static final int BUTTON = Color.parseColor("#2D4A63");
+    private static final int ERROR = Color.parseColor("#FF9B8F");
+
+    enum Mode { AVAILABLE, PROGRESS, MESSAGE }
+
+    private final Updater updater;
+    private WeakReference<Activity> host = new WeakReference<>(null);
+    private Dialog dialog;
+
+    // What the screen shows; kept here so a new dialog (another activity) shows the same state.
+    private Mode mode = Mode.AVAILABLE;
+    private Updater.Release release;
+    private String message = "";
+    private String action;
+    private int percent = -1;
+
+    // Views of the current dialog.
+    private TextView statusText;
+    private TextView actionButton;
+    private ProgressBar progress;
+
+    UpdateScreen(Updater updater) {
+        this.updater = updater;
+    }
+
+    boolean isOn(Activity activity) {
+        return dialog != null && dialog.isShowing() && host.get() == activity;
+    }
+
+    void attach(Activity activity) {
+        try {
+            detach();
+            Dialog d = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+            d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            d.setContentView(build(d.getContext()));
+            d.setCancelable(true);
+            // Back closes the screen like the Close button; dismissing it because the
+            // activity went away does not.
+            d.setOnCancelListener(x -> updater.onLater());
+            Window w = d.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(BG));
+                w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                if (Build.VERSION.SDK_INT >= 21) {
+                    w.setStatusBarColor(BG);
+                    w.setNavigationBarColor(BG);
+                }
+                if (Build.VERSION.SDK_INT >= 23) {
+                    // Light status bar icons on the dark background.
+                    View decor = w.getDecorView();
+                    decor.setSystemUiVisibility(decor.getSystemUiVisibility()
+                            & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR & ~0x10 /* LIGHT_NAVIGATION_BAR */);
+                }
+            }
+            dialog = d;
+            host = new WeakReference<>(activity);
+            render();
+            d.show();
+            Log.i(Updater.TAG, "Update screen shown on " + activity.getClass().getName());
+        } catch (Throwable t) {
+            dialog = null;
+            Log.e(Updater.TAG, "Cannot show the update screen on " + activity.getClass().getName(), t);
+        }
+    }
+
+    void detach() {
+        Dialog d = dialog;
+        dialog = null;
+        statusText = null;
+        actionButton = null;
+        progress = null;
+        host = new WeakReference<>(null);
+        if (d != null) {
+            try {
+                d.setOnCancelListener(null);
+                d.dismiss();
+            } catch (Throwable ignored) {
+                // The activity window is already gone.
+            }
+        }
+    }
+
+    void showAvailable(Updater.Release release) {
+        boolean changed = this.release != release;
+        this.release = release;
+        mode = Mode.AVAILABLE;
+        if (changed && dialog != null) {
+            // The header and the links come from the feed: build them again.
+            dialog.setContentView(build(dialog.getContext()));
+        }
+        render();
+    }
+
+    void showProgress(String message, int percent) {
+        mode = Mode.PROGRESS;
+        this.message = message;
+        this.percent = percent;
+        render();
+    }
+
+    void showMessage(String message, String action) {
+        mode = Mode.MESSAGE;
+        this.message = message;
+        this.action = action;
+        render();
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private View build(Context c) {
+        FrameLayout root = new FrameLayout(c);
+        root.setBackgroundColor(BG);
+
+        ScrollView scroll = new ScrollView(c);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout content = new LinearLayout(c);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(48), dp(16), dp(96));
+        scroll.addView(content, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        content.addView(header(c));
+        content.addView(versionCard(c), margins(0, dp(24), 0, 0));
+
+        List<String[]> links = links();
+        if (!links.isEmpty()) {
+            TextView section = text(c, updater.text("Ссылки", "Links"), 16, MUTED, true);
+            section.setPadding(dp(8), 0, 0, 0);
+            content.addView(section, margins(0, dp(28), 0, dp(10)));
+            // Two tiles per row; an odd last one fills its row.
+            for (int i = 0; i < links.size(); i += 2) {
+                LinearLayout row = new LinearLayout(c);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.addView(linkTile(c, links.get(i)), weight(i + 1 < links.size() ? dp(4) : 0));
+                if (i + 1 < links.size()) {
+                    LinearLayout.LayoutParams p = weight(0);
+                    p.leftMargin = dp(4);
+                    row.addView(linkTile(c, links.get(i + 1)), p);
+                }
+                content.addView(row, margins(0, 0, 0, dp(8)));
+            }
+        }
+
+        TextView close = text(c, updater.text("Закрыть", "Close"), 16, ACCENT, true);
+        close.setGravity(Gravity.CENTER);
+        close.setMinHeight(dp(56));
+        GradientDrawable outline = new GradientDrawable();
+        outline.setColor(BG);
+        outline.setCornerRadius(dp(28));
+        outline.setStroke(dp(1), MUTED);
+        close.setBackground(outline);
+        close.setClickable(true);
+        close.setOnClickListener(v -> updater.onLater());
+        FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        closeParams.setMargins(dp(16), 0, dp(16), dp(16));
+        root.addView(close, closeParams);
+
+        // Keep the content clear of the status and navigation bars, edge-to-edge or not.
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        return root;
+    }
+
+    private View header(Context c) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        FrameLayout iconBox = new FrameLayout(c);
+        iconBox.setBackground(rounded(CARD, dp(20)));
+        ImageView icon = new ImageView(c);
+        try {
+            icon.setImageDrawable(c.getPackageManager().getApplicationIcon(c.getPackageName()));
+        } catch (Throwable ignored) {
+        }
+        iconBox.addView(icon, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER));
+        row.addView(iconBox, new LinearLayout.LayoutParams(dp(72), dp(72)));
+
+        LinearLayout names = new LinearLayout(c);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(16), 0, 0, 0);
+        TextView name = text(c, appLabel(c), 26, TEXT, true);
+        name.setMaxLines(2);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        names.addView(name);
+        String source = release == null ? "" : release.source;
+        names.addView(text(c, "AutoBuilds" + (source.isEmpty() ? "" : " · " + source), 15, MUTED, false));
+        row.addView(names, weight(0));
+        return row;
+    }
+
+    private View versionCard(Context c) {
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setBackground(rounded(CARD, dp(20)));
+
+        String installed = updater.installedVersionName();
+        String[] parts = Versions.split(installed);
+
+        LinearLayout top = new LinearLayout(c);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(text(c, updater.text("Версия", "Version"), 14, MUTED, false), weight(0));
+        boolean pre = isPrerelease(installed);
+        TextView badge = text(c, pre ? updater.text("Предрелиз", "Pre-release") : updater.text("Стабильная", "Stable"),
+                13, pre ? Color.parseColor("#F2CC60") : Color.parseColor("#7EE2A8"), true);
+        badge.setPadding(dp(12), dp(4), dp(12), dp(4));
+        badge.setBackground(rounded(pre ? Color.parseColor("#4D3B0A") : Color.parseColor("#123D27"), dp(14)));
+        top.addView(badge);
+        card.addView(top);
+
+        TextView version = text(c, parts[0].isEmpty() ? installed : parts[0], 26, TEXT, true);
+        version.setPadding(0, dp(6), 0, 0);
+        card.addView(version);
+        if (!parts[1].isEmpty()) {
+            card.addView(text(c, updater.text("Патчи v", "Patches v") + parts[1], 14, MUTED, false));
+        }
+
+        View divider = new View(c);
+        divider.setBackgroundColor(DIVIDER);
+        card.addView(divider, margins(0, dp(14), 0, dp(12), ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        LinearLayout status = new LinearLayout(c);
+        status.setOrientation(LinearLayout.HORIZONTAL);
+        status.setGravity(Gravity.CENTER_VERTICAL);
+        statusText = text(c, "", 14, ACCENT, true);
+        status.addView(statusText, weight(dp(8)));
+
+        actionButton = text(c, "", 15, TEXT, true);
+        actionButton.setGravity(Gravity.CENTER);
+        actionButton.setMinHeight(dp(44));
+        actionButton.setPadding(dp(16), dp(8), dp(18), dp(8));
+        actionButton.setBackground(rounded(BUTTON, dp(22)));
+        Drawable download = new Icon(Icon.DOWNLOAD, TEXT, dp(18));
+        actionButton.setCompoundDrawablesRelative(download, null, null, null);
+        actionButton.setCompoundDrawablePadding(dp(8));
+        actionButton.setClickable(true);
+        actionButton.setFocusable(true);
+        actionButton.setOnClickListener(v -> updater.onUpdate());
+        // Where the button is, for logs and for UI tests of apps uiautomator cannot read.
+        actionButton.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (v.getVisibility() != View.VISIBLE || v.getWidth() == 0) return;
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            Log.i(Updater.TAG, "Update button at " + (at[0] + v.getWidth() / 2) + "," + (at[1] + v.getHeight() / 2));
+        });
+        status.addView(actionButton);
+        card.addView(status);
+
+        progress = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        if (Build.VERSION.SDK_INT >= 21) {
+            progress.setProgressTintList(ColorStateList.valueOf(ACCENT));
+            progress.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));
+        }
+        card.addView(progress, margins(0, dp(10), 0, 0, ViewGroup.LayoutParams.MATCH_PARENT, dp(6)));
+        return card;
+    }
+
+    private View linkTile(Context c, String[] link) {
+        TextView tile = text(c, link[0], 15, TEXT, true);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setMinHeight(dp(56));
+        tile.setSingleLine(true);
+        tile.setEllipsize(TextUtils.TruncateAt.END);
+        tile.setPadding(dp(16), dp(8), dp(12), dp(8));
+        tile.setBackground(rounded(CARD, dp(18)));
+        tile.setCompoundDrawablesRelative(new Icon(Integer.parseInt(link[2]), ACCENT, dp(22)), null, null, null);
+        tile.setCompoundDrawablePadding(dp(14));
+        tile.setClickable(true);
+        tile.setOnClickListener(v -> open(v.getContext(), link[1]));
+        return tile;
+    }
+
+    /** {label, url, icon} of the links this build can offer. */
+    private List<String[]> links() {
+        List<String[]> out = new ArrayList<>();
+        if (release == null) return out;
+        String repo = repoUrl(release.notesUrl);
+        if (!release.notesUrl.isEmpty()) {
+            out.add(new String[]{updater.text("Релиз", "Release"), release.notesUrl, String.valueOf(Icon.TAG)});
+        }
+        if (!repo.isEmpty()) {
+            out.add(new String[]{"GitHub", repo, String.valueOf(Icon.CODE)});
+        }
+        String page = updater.feedPageUrl();
+        if (!page.isEmpty()) {
+            out.add(new String[]{updater.text("Сайт", "Website"), page, String.valueOf(Icon.GLOBE)});
+        }
+        if (!repo.isEmpty()) {
+            out.add(new String[]{updater.text("Все сборки", "All builds"), repo + "/releases", String.valueOf(Icon.LIST)});
+        }
+        return out;
+    }
+
+    /** https://github.com/owner/repo of a release URL, or "". */
+    private static String repoUrl(String releaseUrl) {
+        int at = releaseUrl.indexOf("/releases");
+        return releaseUrl.startsWith("https://github.com/") && at > 0 ? releaseUrl.substring(0, at) : "";
+    }
+
+    private void open(Context c, String url) {
+        try {
+            c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Throwable t) {
+            Log.w(Updater.TAG, "Cannot open " + url + ": " + t);
+        }
+    }
+
+    // ---------------------------------------------------------------- state -> views
+
+    private void render() {
+        if (statusText == null || actionButton == null || progress == null) return;
+        switch (mode) {
+            case AVAILABLE:
+                statusText.setTextColor(ACCENT);
+                statusText.setText(release == null
+                        ? updater.text("Установлена последняя версия", "You have the latest version")
+                        : updater.text("Доступно обновление: ", "Update available: ") + shortVersion(release));
+                actionButton.setText(updater.text("Обновление", "Update"));
+                actionButton.setVisibility(release == null ? View.GONE : View.VISIBLE);
+                progress.setVisibility(View.GONE);
+                break;
+            case PROGRESS:
+                statusText.setTextColor(ACCENT);
+                statusText.setText(message);
+                actionButton.setVisibility(View.GONE);
+                progress.setVisibility(View.VISIBLE);
+                progress.setIndeterminate(percent < 0);
+                if (percent >= 0) progress.setProgress(percent);
+                break;
+            case MESSAGE:
+                statusText.setTextColor(action == null ? ACCENT : ERROR);
+                statusText.setText(message);
+                actionButton.setText(action == null ? "" : action);
+                actionButton.setVisibility(action == null ? View.GONE : View.VISIBLE);
+                progress.setVisibility(View.GONE);
+                break;
+        }
+    }
+
+    /** "452.1.0 · v1.2.3" when only the patches changed, else the app version. */
+    private String shortVersion(Updater.Release r) {
+        String installedApp = Versions.split(updater.installedVersionName())[0];
+        if (r.appVersion.equals(installedApp) && !r.patchVersion.isEmpty()) {
+            return r.appVersion + " · v" + r.patchVersion;
+        }
+        return r.appVersion;
+    }
+
+    private boolean isPrerelease(String installed) {
+        String channel = release == null ? "" : release.channel.toLowerCase();
+        if (channel.equals("dev") || channel.contains("pre") || channel.contains("beta")) return true;
+        String v = installed.toLowerCase();
+        return v.contains("dev") || v.contains("beta") || v.contains("alpha") || v.contains("-rc");
+    }
+
+    private static String appLabel(Context c) {
+        try {
+            CharSequence label = c.getPackageManager().getApplicationLabel(c.getApplicationInfo());
+            if (label != null && label.length() > 0) return label.toString();
+        } catch (Throwable ignored) {
+        }
+        return c.getPackageName();
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private TextView text(Context c, String value, int sp, int color, boolean bold) {
+        TextView t = new TextView(c);
+        t.setText(value);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setAllCaps(false);
+        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return t;
+    }
+
+    private static GradientDrawable rounded(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        return d;
+    }
+
+    private static LinearLayout.LayoutParams weight(int rightMargin) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        p.rightMargin = rightMargin;
+        return p;
+    }
+
+    private static LinearLayout.LayoutParams margins(int l, int t, int r, int b) {
+        return margins(l, t, r, b, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static LinearLayout.LayoutParams margins(int l, int t, int r, int b, int w, int h) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.setMargins(l, t, r, b);
+        return p;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * updater.app.getResources().getDisplayMetrics().density);
+    }
+
+    /** Small line icons drawn in code: the patch adds no resources to the app. */
+    static final class Icon extends Drawable {
+        static final int DOWNLOAD = 0, TAG = 1, CODE = 2, GLOBE = 3, LIST = 4;
+
+        private final int kind;
+        private final int size;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Icon(int kind, int color, int size) {
+            this.kind = kind;
+            this.size = size;
+            paint.setColor(color);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(size / 11f);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            setBounds(0, 0, size, size);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            float s = size;
+            float x = getBounds().left, y = getBounds().top;
+            canvas.save();
+            canvas.translate(x, y);
+            Path p = new Path();
+            switch (kind) {
+                case DOWNLOAD:
+                    p.moveTo(s * .5f, s * .12f); p.lineTo(s * .5f, s * .62f);
+                    p.moveTo(s * .3f, s * .43f); p.lineTo(s * .5f, s * .63f); p.lineTo(s * .7f, s * .43f);
+                    p.moveTo(s * .15f, s * .7f); p.lineTo(s * .15f, s * .86f);
+                    p.lineTo(s * .85f, s * .86f); p.lineTo(s * .85f, s * .7f);
+                    break;
+                case TAG:
+                    p.moveTo(s * .12f, s * .14f); p.lineTo(s * .5f, s * .14f); p.lineTo(s * .88f, s * .52f);
+                    p.lineTo(s * .52f, s * .88f); p.lineTo(s * .12f, s * .5f); p.close();
+                    p.addCircle(s * .32f, s * .34f, s * .06f, Path.Direction.CW);
+                    break;
+                case CODE:
+                    p.moveTo(s * .34f, s * .24f); p.lineTo(s * .08f, s * .5f); p.lineTo(s * .34f, s * .76f);
+                    p.moveTo(s * .66f, s * .24f); p.lineTo(s * .92f, s * .5f); p.lineTo(s * .66f, s * .76f);
+                    break;
+                case GLOBE:
+                    p.addCircle(s * .5f, s * .5f, s * .4f, Path.Direction.CW);
+                    p.addOval(new RectF(s * .32f, s * .1f, s * .68f, s * .9f), Path.Direction.CW);
+                    p.moveTo(s * .1f, s * .5f); p.lineTo(s * .9f, s * .5f);
+                    break;
+                default: // LIST
+                    for (float row : new float[]{.25f, .5f, .75f}) {
+                        p.moveTo(s * .14f, s * row); p.lineTo(s * .18f, s * row);
+                        p.moveTo(s * .34f, s * row); p.lineTo(s * .88f, s * row);
+                    }
+                    break;
+            }
+            canvas.drawPath(p, paint);
+            canvas.restore();
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return size;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return size;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {
+            paint.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+}
