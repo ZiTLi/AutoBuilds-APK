@@ -19,6 +19,10 @@ on:
         description: "Run the universality test on emulators"
         type: boolean
         default: true
+      keep_release:
+        description: "Keep the temporary test release (with the installable builds) for testing on a real phone"
+        type: boolean
+        default: false
       targets:
         description: "Test our own builds instead of the open-source apps: app:source pairs, e.g. rar:rushiranpise,instagram:piko (newest release or Manual Patch output)"
         type: string
@@ -126,6 +130,13 @@ jobs:
             --title "Updater patch CI test (temporary)" \
             --notes "Temporary builds for the updater patch test run ${{ github.run_id }}. Deleted when the run ends." \
             prepared/publish/*
+          if [ "${{ inputs.keep_release }}" = "true" ]; then
+            # For a phone: install <id>-install.apk, open the app, and it offers <id>-update.apk.
+            for apk in prepared/install/*.apk; do
+              cp "$apk" "prepared/$(basename "$apk" .apk)-install.apk"
+            done
+            gh release upload "$tag" --repo "${{ github.repository }}" prepared/*-install.apk
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v6
@@ -196,7 +207,7 @@ jobs:
           python3 updater-patch/ci/summarize.py artifacts artifacts/updater-test-apps/apps.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Delete temporary CI release
-        if: always()
+        if: always() && inputs.keep_release != true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
