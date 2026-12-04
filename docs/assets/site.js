@@ -82,6 +82,16 @@
   document.querySelectorAll('.chip').forEach(function (b) {
     b.addEventListener('click', function () { state.category = b.dataset.category; apply(); });
   });
+  var toggle = document.getElementById('select-toggle');
+  toggle.addEventListener('click', function () {
+    var on = !grid.classList.contains('selecting');
+    grid.classList.toggle('selecting', on);
+    toggle.setAttribute('aria-pressed', String(on));
+    toggle.textContent = on ? 'Отменить' : 'Выбрать';
+    if (!on) cards.forEach(function (c) { c.querySelector('input').checked = false; });
+    updateBulk(cards.filter(function (c) { return !c.hidden; }));
+  });
+  if (location.hash === '#help') document.getElementById('help').open = true;
   grid.addEventListener('change', function () {
     updateBulk(cards.filter(function (c) { return !c.hidden; }));
   });

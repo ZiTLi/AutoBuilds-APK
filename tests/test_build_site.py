@@ -68,7 +68,7 @@ class BuildSiteTest(unittest.TestCase):
         index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
         for entry in json.loads((ROOT / "obtainium-apps.json").read_text(encoding="utf-8")):
             self.assertIn(f'data-id="{entry["id"]}"', index)
-        self.assertEqual(index.count('class="btn btn-download"'), index.count('class="app-card"'))
+        self.assertEqual(index.count('class="btn btn-sm btn-download"'), index.count('class="app-card"'))
         self.assertIn("apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F", index)
 
     def test_check_rejects_extra_apk_link(self):

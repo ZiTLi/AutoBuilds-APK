@@ -40,27 +40,31 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--border);backgr
 
 .bulk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 14px}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.app-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
+.app-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 .app-card[hidden]{display:none}
 .app-card.picked{border-color:var(--accent)}
-.pick{position:absolute;top:12px;right:12px;cursor:pointer}
-.pick input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
-.card-head{display:flex;gap:12px;align-items:center;color:var(--text);padding-right:28px}
-.card-head:hover{text-decoration:none}.card-head:hover .name{text-decoration:underline}
-.card-title{display:flex;flex-direction:column;min-width:0}
-.name{font-weight:700;font-size:17px}
-.sub{color:var(--muted);font-size:13px}
-.card-desc{margin:0;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card-meta{margin:0;font-size:13px;color:var(--muted);flex:1}
-.card-actions{display:flex;gap:8px}
-.card-actions .btn{flex:1}
-
+.pick{display:none;cursor:pointer}
+.selecting .pick{display:block}
+.pick input{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;margin:0}
+.card-main{display:flex;gap:12px;align-items:center;flex:1;min-width:0;color:var(--text)}
+.card-main:hover{text-decoration:none}.card-main:hover .name{text-decoration:underline}
+.card-main .avatar{width:44px;height:44px;font-size:20px;border-radius:11px}
+.card-text{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.card-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{font-weight:700;font-size:16px}
+.src{color:var(--muted);font-size:13px}
+.card-meta{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.card-desc{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.card-actions{flex:none;display:flex;flex-direction:column;gap:6px}
+.btn.btn-sm{padding:5px 12px;font-size:13px;border-radius:8px;min-width:84px}
+.bulk-actions{display:flex;gap:8px}
+button.btn{font:inherit;cursor:pointer}
 .avatar{flex:none;display:inline-grid;place-items:center;width:48px;height:48px;border-radius:12px;color:#fff;font-weight:750;font-size:22px;object-fit:cover}
 .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:650;border:1px solid var(--border);color:var(--muted);vertical-align:1px}
 .badge.dev{border-color:var(--dev);color:var(--dev)}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:10px;font-weight:650;font-size:15px;text-align:center;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:10px;font-weight:650;font-size:15px;line-height:1.3;text-align:center;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
 .btn:hover{text-decoration:none;filter:brightness(1.1)}
 /* Primary action: download on a computer, import on Android. */
 .is-desktop .btn-download,.is-android .btn-import,.bulk .btn-import{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -69,8 +73,9 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--border);backgr
 
 .empty{text-align:center;color:var(--muted);padding:30px 0}
 
-.help{margin:40px 0 10px;padding:20px 22px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
-.help h2{margin:0 0 10px;font-size:20px}
+.help{margin:28px 0 10px;padding:16px 20px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.help h2{margin:0;font-size:18px;display:inline}
+.help ol{margin-top:12px!important}
 .help ol{margin:0;padding-left:20px}.help li{margin:8px 0}
 
 .footer{border-top:1px solid var(--border);margin-top:36px;padding:20px 0 34px;color:var(--muted);font-size:13px}
@@ -106,8 +111,15 @@ details[open] summary::after{content:"▴"}
 @media (max-width:600px){
   .wrap{padding:0 14px}
   .topbar nav a:first-child{display:none}
-  .grid{grid-template-columns:1fr}
-  .actions .btn{flex:1 1 100%}
+  .grid{grid-template-columns:1fr;gap:8px}
+  .intro{padding:16px 0 0}.intro h1{font-size:23px;margin:0}.intro p{display:none}
+  .filters{gap:8px}.filters select{flex:1}
+  .toolbar{gap:8px;padding:12px 0 4px}#q{padding:10px 12px}
+  .seg-btn{padding:7px 11px}
+  .card-desc{display:none}
+  .actions .btn{flex:1 1 0;padding:11px 10px;font-size:15px}
+  .btn-note{display:none}
+  .hero{padding:18px 0 10px}.hero .avatar{width:60px;height:60px;font-size:28px}
   .facts{gap:6px 12px;font-size:14px}
   .history li{flex-direction:column;gap:0}
 }

@@ -58,7 +58,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "1"
+ASSET_VERSION = "2"
 
 esc = html.escape
 
@@ -331,15 +331,15 @@ def footer(depth):
 """
 
 
-HELP_HTML = f"""<section class="help" id="help">
- <h2>Как установить и получать обновления</h2>
+HELP_HTML = f"""<details class="help" id="help">
+ <summary><h2>Как установить и получать обновления</h2></summary>
  <ol>
   <li><strong>Через Obtainium (рекомендуется).</strong> Установите <a href="{OBTAINIUM_URL}/releases/latest" rel="noopener">Obtainium</a>, откройте этот сайт на телефоне и нажмите «Импорт» у нужного приложения или «Импортировать все». Obtainium сам будет проверять и ставить новые сборки.</li>
   <li><strong>Вручную.</strong> Нажмите «Скачать», откройте APK и разрешите установку из этого источника. Новые версии придётся скачивать так же.</li>
   <li><strong>Вход через Google.</strong> Приложениям Google (YouTube, YouTube Music, Google Фото) для входа в аккаунт нужен <a href="https://github.com/MorpheApp/MicroG-RE/releases/latest" rel="noopener">MicroG RE</a>.</li>
   <li><strong>Если установка не идёт.</strong> Удалите оригинальное приложение с тем же именем пакета или прошлую сборку с другой подписью, затем установите снова.</li>
  </ol>
-</section>
+</details>
 """
 
 
@@ -352,7 +352,7 @@ def app_page(app):
     dl_links = "\n".join(
         f'  <a class="btn btn-download dl" href="{esc(a["url"])}">Скачать APK'
         f'{" (" + esc(a["arch"]) + ")" if len(app["apks"]) > 1 and a["arch"] != "universal" else ""}'
-        f'{" · " + esc(a["size"]) if a.get("size") else ""}</a>'
+        f'{"<span class=" + chr(34) + "btn-note" + chr(34) + "> · " + esc(a["size"]) + "</span>" if a.get("size") else ""}</a>'
         for a in app["apks"])
     facts = [("Версия приложения", app["app_version"]), ("Версия патчей", app["patch_version"]),
              ("Пакет", f'<code>{esc(app["package_id"])}</code>'),
@@ -415,19 +415,22 @@ def index_page(apps, categories):
     for a in apps:
         apk = a["apks"][0] if len(a["apks"]) == 1 else None
         dl_href = apk["url"] if apk else f"feed/{a['slug']}.html"
+        size = apk.get("size") if apk else ""
         cards.append(f"""<article class="app-card" data-name="{esc((a['label'] + ' ' + a['source'] + ' ' + a['package_id']).lower())}"
   data-channel="{a['channel']}" data-source="{esc(a['source'])}" data-category="{esc(a['category'])}" data-date="{esc(a['published_at'])}" data-id="{esc(a['package_id'])}">
- <label class="pick" title="Выбрать для импорта"><input type="checkbox" value="{esc(a['package_id'])}"></label>
- <a class="card-head" href="feed/{esc(a['slug'])}.html">
+ <label class="pick" title="Выбрать для импорта"><input type="checkbox" value="{esc(a['package_id'])}" aria-label="Выбрать {esc(a['label'])}"></label>
+ <a class="card-main" href="feed/{esc(a['slug'])}.html">
   {avatar(a['label'], a['meta'].get('icon'))}
-  <span class="card-title"><span class="name">{esc(a['label'])}</span>
-  <span class="sub">{esc(a['source'])}{' · <span class="badge dev">DEV</span>' if a['channel'] == 'dev' else ''}</span></span>
+  <span class="card-text">
+   <span class="card-title"><span class="name">{esc(a['label'])}</span> <span class="src">{esc(a['source'])}</span>{' <span class="badge dev">DEV</span>' if a['channel'] == 'dev' else ''}</span>
+   <span class="card-meta">APK {esc(a['app_version'])} · патч {esc(a['patch_version'])}</span>
+   <span class="card-meta">{esc(a['date'])}{(' · ' + esc(size)) if size else ''}</span>
+   <span class="card-desc">{esc(a['meta'].get('description') or a['category'])}</span>
+  </span>
  </a>
- <p class="card-desc">{esc(a['meta'].get('description') or a['category'])}</p>
- <p class="card-meta">APK {esc(a['app_version'])} · Патч {esc(a['patch_version'])}{('<br>' + esc(a['date'])) if a['date'] else ''}{(' · ' + esc(apk['size'])) if apk and apk.get('size') else ''}</p>
  <div class="card-actions">
-  <a class="btn btn-download" href="{esc(dl_href)}">Скачать</a>
-  <a class="btn btn-import" href="{esc(a['import_url'])}">Импорт</a>
+  <a class="btn btn-sm btn-download" href="{esc(dl_href)}">Скачать</a>
+  <a class="btn btn-sm btn-import" href="{esc(a['import_url'])}">Импорт</a>
  </div>
 </article>""")
     entries = json.dumps([a["entry"] for a in apps], ensure_ascii=False).replace("</", "<\\/")
@@ -438,7 +441,7 @@ def index_page(apps, categories):
             + "<body>\n" + topbar(0) + f"""<main class="wrap">
 <section class="intro">
  <h1>Пропатченные приложения</h1>
- <p>Свежие сборки на патчах Morphe и ReVanced. Скачайте APK или импортируйте в <a href="{OBTAINIUM_URL}" rel="noopener">Obtainium</a>, чтобы обновления приходили сами.</p>
+ <p>Свежие сборки на патчах Morphe и ReVanced, новые сверху. Скачайте APK или импортируйте в <a href="{OBTAINIUM_URL}" rel="noopener">Obtainium</a>, чтобы обновления приходили сами.</p>
 </section>
 <section class="toolbar" aria-label="Поиск и фильтры">
  <input type="search" id="q" placeholder="Поиск по названию, источнику или пакету" aria-label="Поиск">
@@ -455,7 +458,10 @@ def index_page(apps, categories):
 </section>
 <section class="bulk">
  <span id="count" class="muted">Приложений: {len(apps)}</span>
- <a class="btn btn-import" id="bulk-import" href="#">Импортировать все</a>
+ <span class="bulk-actions">
+  <button type="button" class="btn btn-sm" id="select-toggle" aria-pressed="false">Выбрать</button>
+  <a class="btn btn-sm btn-import" id="bulk-import" href="#">Импортировать все</a>
+ </span>
 </section>
 <section class="grid" id="grid">
 {chr(10).join(cards)}
