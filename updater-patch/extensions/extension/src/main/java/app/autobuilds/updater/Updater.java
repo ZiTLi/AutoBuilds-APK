@@ -106,6 +106,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private boolean busy; // downloading or installing
     private boolean waitingForInstallPermission; // sent to the system settings from the screen
     private boolean updateAfterPermission;       // ...after Update was pressed
+    private boolean screenOpen;   // the screen is wanted: brought back after rotation or another activity
+    private Intent pendingConfirm; // the system install dialog, to show when the app is in front again
     private boolean receiverRegistered;
 
     static synchronized void init(Context context) {
@@ -184,6 +186,20 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     @Override
     public void onActivityResumed(Activity activity) {
         resumed = new WeakReference<>(activity);
+        if (pendingConfirm != null) {
+            // The install confirmation came while the app was in the background, where
+            // Android does not let it open: show it now.
+            Intent confirm = pendingConfirm;
+            pendingConfirm = null;
+            try {
+                activity.startActivity(confirm);
+                Log.i(TAG, "Showing the deferred install confirmation");
+                return;
+            } catch (Throwable t) {
+                Log.e(TAG, "Cannot show the installer", t);
+                fail(text("Не удалось открыть установщик", "Cannot open the installer"));
+            }
+        }
         if (waitingForInstallPermission) {
             waitingForInstallPermission = false;
             boolean update = updateAfterPermission;
@@ -350,6 +366,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         String installed = installedVersionName();
         if (!release.packageId.isEmpty() && !release.packageId.equals(app.getPackageName())) {
             Log.w(TAG, "Feed is for " + release.packageId + ", not " + app.getPackageName());
+            checkFailed(text("Фид другого приложения", "Feed of another app"));
             return;
         }
         boolean newer = Versions.isNewer(release.appVersion, release.patchVersion, installed);
@@ -373,10 +390,11 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private void showScreenIfNeeded() {
         Activity activity = resumed.get();
         if (activity == null || activity.isFinishing()) return;
-        if (available == null && !busy) return;
-        if (!busy && dismissed(available)) return;
+        boolean offer = available != null && !dismissed(available);
+        if (!screenOpen && !busy && !offer) return;
         if (screen == null) screen = new UpdateScreen(this);
         if (!screen.isOn(activity)) screen.attach(activity);
+        screenOpen = true;
         if (busy) return;
         screen.showAvailable(available);
     }
@@ -429,6 +447,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         if (activity == null || activity.isFinishing()) return;
         if (screen == null) screen = new UpdateScreen(this);
         if (!screen.isOn(activity)) screen.attach(activity);
+        screenOpen = true;
         if (!busy) screen.showAvailable(available);
         Log.i(TAG, "Update screen opened from the version chip");
     }
@@ -436,6 +455,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     // ---------------------------------------------------------------- screen actions
 
     private void postpone() {
+        screenOpen = false;
         if (available != null) {
             prefs.edit().putString(KEY_DISMISSED_VERSION, available.versionName())
                     .putLong(KEY_DISMISSED_UNTIL, System.currentTimeMillis() + DISMISS_MS).apply();
@@ -539,7 +559,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 install(apk);
             } catch (final Throwable t) {
                 Log.e(TAG, "Update failed", t);
-                main.post(() -> fail(text("Ошибка обновления: ", "Update failed: ") + shortMessage(t)));
+                main.post(() -> fail(downloadError(t)));
             }
         }, "AutoBuildsUpdater-download").start();
     }
@@ -550,6 +570,32 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         Activity activity = resumed.get();
         if (activity != null && !screen.isOn(activity)) screen.attach(activity);
         screen.showMessage(message, text("Повторить", "Retry"));
+    }
+
+    /** What to tell the user when the download or the check of the file failed. */
+    private String downloadError(Throwable t) {
+        String m = t.getMessage() == null ? "" : t.getMessage();
+        if (isOffline(t)) return text("Нет сети: загрузка прервалась", "No internet: the download stopped");
+        if (m.contains("ENOSPC") || m.toLowerCase(Locale.US).contains("no space")) {
+            return text("Недостаточно места на устройстве", "Not enough storage on the device");
+        }
+        if (m.startsWith("HTTP 404")) {
+            // The release was replaced since the feed was read: ask the feed again next start.
+            prefs.edit().remove(KEY_CHECK_DAY).apply();
+            return text("Файл сборки не найден (404). Сборка обновляется, попробуйте позже",
+                    "The build file is gone (404). It is being replaced, try later");
+        }
+        if (t instanceof SignatureMismatch) return t.getMessage();
+        if (t instanceof Incomplete) return text("Загрузка прервалась, повторите", "The download stopped, retry");
+        return text("Ошибка обновления: ", "Update failed: ") + shortMessage(t);
+    }
+
+    private static final class SignatureMismatch extends IOException {
+        SignatureMismatch(String message) { super(message); }
+    }
+
+    private static final class Incomplete extends IOException {
+        Incomplete(String message) { super(message); }
     }
 
     private static String shortMessage(Throwable t) {
@@ -613,9 +659,9 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         File partial = new File(dir, APK_NAME + ".part");
         HttpURLConnection connection = open(url);
         long total = connection.getContentLength();
+        long done = 0;
         try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(partial)) {
             byte[] buffer = new byte[64 * 1024];
-            long done = 0;
             int lastPercent = -1;
             int n;
             while ((n = in.read(buffer)) > 0) {
@@ -635,6 +681,10 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         } finally {
             connection.disconnect();
         }
+        if (total > 0 && done != total) {
+            partial.delete();
+            throw new Incomplete("Downloaded " + done + " of " + total + " bytes");
+        }
         if (target.exists() && !target.delete()) throw new IOException("Cannot replace " + target);
         if (!partial.renameTo(target)) throw new IOException("Cannot save " + target);
         Log.i(TAG, "Downloaded " + target.length() + " bytes");
@@ -648,7 +698,28 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         if (!app.getPackageName().equals(info.packageName)) {
             throw new IOException(text("APK другого приложения: ", "APK of another app: ") + info.packageName);
         }
+        if (!sameSigner(apk)) {
+            throw new SignatureMismatch(text(
+                    "Новая сборка подписана другим ключом. Удалите приложение и установите её вручную",
+                    "The new build is signed with another key. Uninstall the app and install it by hand"));
+        }
         Log.i(TAG, "Verified " + info.packageName + " " + info.versionName);
+    }
+
+    /** False only when both signatures are readable and differ (Android would refuse the update). */
+    @SuppressWarnings("deprecation")
+    private boolean sameSigner(File apk) {
+        try {
+            PackageManager pm = app.getPackageManager();
+            android.content.pm.Signature[] mine =
+                    pm.getPackageInfo(app.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+            PackageInfo other = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNATURES);
+            android.content.pm.Signature[] theirs = other == null ? null : other.signatures;
+            if (mine == null || theirs == null || mine.length == 0 || theirs.length == 0) return true;
+            return java.util.Arrays.equals(mine, theirs);
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     private void install(File apk) throws IOException {
@@ -718,7 +789,9 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                     if (activity != null) {
                         activity.startActivity(confirm);
                     } else {
-                        app.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        // In the background Android may block it: show it on return too.
+                        pendingConfirm = confirm;
+                        Log.i(TAG, "App in the background: install confirmation deferred");
                     }
                 } catch (Throwable t) {
                     Log.e(TAG, "Cannot show the installer", t);
@@ -734,6 +807,20 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             case PackageInstaller.STATUS_FAILURE_ABORTED:
                 busy = false;
                 showScreenIfNeeded();
+                break;
+            case PackageInstaller.STATUS_FAILURE_STORAGE:
+                fail(text("Недостаточно места для установки", "Not enough storage to install"));
+                break;
+            case PackageInstaller.STATUS_FAILURE_CONFLICT:
+            case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
+                fail(text("Сборка несовместима с установленной (другая подпись или версия). "
+                                + "Удалите приложение и установите новую сборку вручную",
+                        "The build does not fit the installed app (other key or version). "
+                                + "Uninstall the app and install the new build by hand"));
+                break;
+            case PackageInstaller.STATUS_FAILURE_BLOCKED:
+                fail(text("Установку заблокировала система или защита устройства",
+                        "The system or a device policy blocked the install"));
                 break;
             default:
                 fail(text("Установка не удалась", "Install failed") + (message == null ? "" : ": " + message));
