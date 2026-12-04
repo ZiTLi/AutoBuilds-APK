@@ -38,19 +38,32 @@ def gh_json(endpoint):
     return json.loads(p.stdout)
 
 
+TOOL_REPO = re.compile(r"(^|-)(cli|desktop|manager)$", re.IGNORECASE)
+
+
+def changelog_items(config):
+    """Repositories whose release notes describe the patches of a source.
+
+    "role": "patch_changelog" picks them explicitly. Without it, every GitHub
+    repository of the source that is not a tool (role "tool", or a *-cli,
+    *-desktop, *-manager repo such as MorpheApp/morphe-cli) is used, so every
+    source gets a changelog by default.
+    """
+    items = [i for i in config if isinstance(i, dict) and i.get("user") and i.get("repo")
+             and str(i.get("provider") or "github").lower() == "github"]
+    explicit = [i for i in items if i.get("role") == "patch_changelog"]
+    if explicit:
+        return explicit
+    return [i for i in items if i.get("role") != "tool" and not TOOL_REPO.search(str(i["repo"]))]
+
+
 def source_changelogs(source):
     path = utils.find_config_file(Path("sources"), source)
     if path is None:
         return []
     config = json.loads(path.read_text(encoding="utf-8"))
     found = []
-    has_explicit_roles = any(item.get("role") for item in config)
-    patch_items = [item for item in config if item.get("role") == "patch_changelog"]
-    if not has_explicit_roles:
-        patch_items = [item for item in config
-                       if item.get("user") == "lavinhoque33"
-                       and item.get("repo") == "revanced-patches"]
-    for item in patch_items:
+    for item in changelog_items(config):
         user, repo = item.get("user"), item.get("repo")
         if not user or not repo:
             continue

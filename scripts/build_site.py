@@ -120,12 +120,13 @@ def patch_repo(source):
         entries = load_json(path)
     except ValueError:
         return None
-    repos = [e for e in entries if isinstance(e, dict) and e.get("user") and e.get("repo")]
+    repos = [e for e in entries if isinstance(e, dict) and e.get("user") and e.get("repo")
+             and str(e.get("provider") or "github").lower() == "github"]
     for e in repos:
         if e.get("role") == "patch_changelog":
             return f"{e['user']}/{e['repo']}"
     repos = [e for e in repos if e.get("role") != "tool"
-             and not re.search(r"-(cli|desktop)$", str(e["repo"]))]
+             and not re.search(r"(^|-)(cli|desktop|manager)$", str(e["repo"]), re.I)]
     return f"{repos[-1]['user']}/{repos[-1]['repo']}" if repos else None
 
 

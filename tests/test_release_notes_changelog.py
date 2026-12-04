@@ -1,6 +1,26 @@
 import unittest
 
-from scripts.generate_release_notes import clean_source_body
+from scripts.generate_release_notes import changelog_items, clean_source_body
+
+
+class ChangelogSourceTests(unittest.TestCase):
+    def test_explicit_role_wins(self):
+        config = [{"name": "rvx", "role": "metadata"},
+                  {"user": "MorpheApp", "repo": "morphe-desktop", "role": "tool"},
+                  {"user": "other", "repo": "patches"},
+                  {"user": "lavinhoque33", "repo": "revanced-patches", "role": "patch_changelog"}]
+        self.assertEqual([i["repo"] for i in changelog_items(config)], ["revanced-patches"])
+
+    def test_default_uses_patch_repo_not_cli(self):
+        config = [{"name": "morphe-patches"},
+                  {"user": "MorpheApp", "repo": "morphe-cli", "tag": "latest"},
+                  {"user": "rushiranpise", "repo": "morphe-patches", "tag": "latest"}]
+        self.assertEqual([f"{i['user']}/{i['repo']}" for i in changelog_items(config)],
+                         ["rushiranpise/morphe-patches"])
+
+    def test_non_github_and_bundle_sources_are_skipped(self):
+        self.assertEqual(changelog_items([{"provider": "codeberg", "user": "a", "repo": "b"}]), [])
+        self.assertEqual(changelog_items([{"name": "x", "bundle_url": "https://x/y.json"}]), [])
 
 
 class ChangelogSectionTests(unittest.TestCase):
