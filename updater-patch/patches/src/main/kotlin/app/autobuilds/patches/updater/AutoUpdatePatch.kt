@@ -59,7 +59,8 @@ val autoUpdatePatch = patch(
         key = "checkIntervalMinutes",
         default = "180",
         title = "Check interval (minutes)",
-        description = "Minimum time between two update checks. 0 checks at every app start.",
+        description = "Default check mode: 0 checks at every start of the app, any other value once a day " +
+            "(the first start after 00:00). The user can change it on the update screen.",
     ) { value -> value?.toIntOrNull()?.let { it >= 0 } ?: false }
 
     val versionChip by stringOption(

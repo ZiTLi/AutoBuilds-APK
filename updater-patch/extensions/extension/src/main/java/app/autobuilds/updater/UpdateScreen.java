@@ -181,11 +181,20 @@ final class UpdateScreen {
         content.addView(header(c));
         content.addView(versionCard(c), margins(0, dp(24), 0, 0));
 
+        // Shown only while the permission is missing: nothing asks for it on its own.
+        if (!updater.canInstallPackages()) {
+            content.addView(sectionTitle(c, updater.text("Проверка разрешений", "Permission check")),
+                    margins(0, dp(28), 0, dp(10)));
+            content.addView(permissionCard(c));
+        }
+
+        content.addView(sectionTitle(c, updater.text("Проверять обновления", "Check for updates")),
+                margins(0, dp(28), 0, dp(10)));
+        content.addView(modeSelector(c));
+
         List<String[]> links = links();
         if (!links.isEmpty()) {
-            TextView section = text(c, updater.text("Ссылки", "Links"), 16, MUTED, true);
-            section.setPadding(dp(8), 0, 0, 0);
-            content.addView(section, margins(0, dp(28), 0, dp(10)));
+            content.addView(sectionTitle(c, updater.text("Ссылки", "Links")), margins(0, dp(28), 0, dp(10)));
             // Two tiles per row; an odd last one fills its row.
             for (int i = 0; i < links.size(); i += 2) {
                 LinearLayout row = new LinearLayout(c);
@@ -223,6 +232,76 @@ final class UpdateScreen {
             return insets;
         });
         return root;
+    }
+
+    private TextView sectionTitle(Context c, String label) {
+        TextView t = text(c, label, 16, MUTED, true);
+        t.setPadding(dp(8), 0, 0, 0);
+        return t;
+    }
+
+    private View permissionCard(Context c) {
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(18), dp(14), dp(14), dp(14));
+        card.setBackground(rounded(CARD, dp(20)));
+        LinearLayout texts = new LinearLayout(c);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.addView(text(c, updater.text("Установка обновлений", "Installing updates"), 15, TEXT, true));
+        TextView state = text(c, updater.text("Нет разрешения: приложение не сможет обновить себя",
+                "Not allowed: the app cannot update itself"), 13, ERROR, false);
+        state.setPadding(0, dp(2), 0, 0);
+        texts.addView(state);
+        card.addView(texts, weight(dp(10)));
+        TextView allow = text(c, updater.text("Разрешить", "Allow"), 15, TEXT, true);
+        allow.setGravity(Gravity.CENTER);
+        allow.setMinHeight(dp(44));
+        allow.setPadding(dp(18), dp(8), dp(18), dp(8));
+        allow.setBackground(rounded(BUTTON, dp(22)));
+        allow.setClickable(true);
+        allow.setOnClickListener(v -> updater.requestInstallPermission(updater.updateAvailable()
+                && mode == Mode.MESSAGE));
+        card.addView(allow);
+        return card;
+    }
+
+    /** Two pills: at every start / once a day. */
+    private View modeSelector(Context c) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String current = updater.mode();
+        String[][] modes = {
+                {Updater.MODE_LAUNCH, updater.text("При каждом запуске", "At every start")},
+                {Updater.MODE_DAILY, updater.text("Раз в день", "Once a day")},
+        };
+        for (int i = 0; i < modes.length; i++) {
+            String[] m = modes[i];
+            boolean on = m[0].equals(current);
+            TextView pill = text(c, m[1], 14, on ? Color.parseColor("#0D1117") : TEXT, true);
+            pill.setGravity(Gravity.CENTER);
+            pill.setMinHeight(dp(48));
+            pill.setPadding(dp(8), dp(6), dp(8), dp(6));
+            GradientDrawable bg = rounded(on ? ACCENT : CARD, dp(24));
+            if (!on) bg.setStroke(dp(1), DIVIDER);
+            pill.setBackground(bg);
+            pill.setClickable(true);
+            pill.setOnClickListener(v -> {
+                updater.setMode(m[0]);
+                refresh();
+            });
+            LinearLayout.LayoutParams p = weight(i == 0 ? dp(4) : 0);
+            if (i > 0) p.leftMargin = dp(4);
+            row.addView(pill, p);
+        }
+        return row;
+    }
+
+    /** Builds the content again (the mode or the permission changed). */
+    void refresh() {
+        if (dialog == null) return;
+        dialog.setContentView(build(dialog.getContext()));
+        render();
     }
 
     private TextView bottomButton(Context c, String label, boolean filled) {

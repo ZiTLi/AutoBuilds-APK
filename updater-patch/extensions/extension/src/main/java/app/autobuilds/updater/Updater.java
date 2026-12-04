@@ -53,14 +53,18 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     private static final String PREFS = "autobuilds_updater";
     private static final String KEY_LAST_CHECK = "last_check";
+    private static final String KEY_CHECK_DAY = "check_day"; // local yyyyMMdd of the last good check
+    private static final String KEY_MODE = "mode";
+    static final String MODE_LAUNCH = "launch";
+    static final String MODE_DAILY = "daily";
     private static final String KEY_FEED = "feed";
     private static final String KEY_DISMISSED_VERSION = "dismissed_version";
     private static final String KEY_DISMISSED_UNTIL = "dismissed_until";
 
     private static final long DISMISS_MS = 24L * 60 * 60 * 1000;
     // How long the version chip stays on screen after it shows a result (Дима's spec).
-    private static final long CHIP_OUTDATED_MS = 5 * 60 * 1000;
-    private static final long CHIP_LATEST_MS = 60 * 1000;
+    private static final long CHIP_OUTDATED_MS = 2 * 60 * 1000;
+    private static final long CHIP_LATEST_MS = 10 * 1000;
     private static final long CHIP_ERROR_MS = 60 * 1000;
     private static final int TIMEOUT_MS = 20000;
     private static final String APK_NAME = "autobuilds-update.apk";
@@ -99,7 +103,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private boolean checking;
     private boolean checkedThisProcess;
     private boolean busy; // downloading or installing
-    private boolean waitingForInstallPermission;
+    private boolean waitingForInstallPermission; // sent to the system settings from the screen
+    private boolean updateAfterPermission;       // ...after Update was pressed
     private boolean receiverRegistered;
 
     static synchronized void init(Context context) {
@@ -180,10 +185,16 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         resumed = new WeakReference<>(activity);
         if (waitingForInstallPermission) {
             waitingForInstallPermission = false;
-            if (canInstall()) {
+            boolean update = updateAfterPermission;
+            updateAfterPermission = false;
+            Log.i(TAG, "Back from the install permission screen, allowed: " + canInstall());
+            if (update && canInstall() && available != null) {
                 startUpdate();
-                return;
+            } else {
+                openScreen();
             }
+            showChip(activity);
+            return;
         }
         if (!checkedThisProcess) {
             checkedThisProcess = true;
@@ -228,18 +239,36 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     // ---------------------------------------------------------------- update check
 
+    /**
+     * "At every start": check at every start of the app. "Once a day": the first start of
+     * each day (from 00:00 local time) checks; when this build is the newest, the chip does
+     * not come back that day; when an update is published, the red chip shows at every start.
+     */
     private void maybeCheck() {
-        // Show what the last check found right away, then refresh it when it is old.
         Release cached = Release.parse(prefs.getString(KEY_FEED, null), this);
-        if (cached != null) offer(cached, false);
-
-        long last = prefs.getLong(KEY_LAST_CHECK, 0);
-        long now = System.currentTimeMillis();
-        if (cached != null && now - last < intervalMs && now >= last) {
-            Log.i(TAG, "Last check " + ((now - last) / 60000) + " min ago, using cached feed");
+        if (MODE_DAILY.equals(mode()) && cached != null && today().equals(prefs.getString(KEY_CHECK_DAY, ""))) {
+            Log.i(TAG, "Already checked today, using the result");
+            boolean newer = Versions.isNewer(cached.appVersion, cached.patchVersion, installedVersionName());
+            if (!newer) chipHidden = true; // nothing to say until tomorrow
+            offer(cached, false);
             return;
         }
+        if (cached != null) latest = cached; // links and source for the screen meanwhile
         check();
+    }
+
+    private static String today() {
+        return new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date());
+    }
+
+    /** MODE_LAUNCH or MODE_DAILY; the patch option checkIntervalMinutes=0 defaults to every start. */
+    String mode() {
+        return prefs.getString(KEY_MODE, intervalMs == 0 ? MODE_LAUNCH : MODE_DAILY);
+    }
+
+    void setMode(String mode) {
+        prefs.edit().putString(KEY_MODE, mode).apply();
+        Log.i(TAG, "Check mode: " + mode);
     }
 
     /** Asks the feed now. The chip shows "Checking…", then the result or the error. */
@@ -267,6 +296,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 }
                 Release release = Release.parse(result, this);
                 prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis())
+                        .putString(KEY_CHECK_DAY, release == null ? "" : today())
                         .putString(KEY_FEED, release == null ? null : result).apply();
                 if (release == null) {
                     Log.w(TAG, "Feed has no usable build for this app");
@@ -433,27 +463,43 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     void onUpdate() {
         if (busy || available == null) return;
         if (!canInstall()) {
-            waitingForInstallPermission = true;
+            // Never sent to the settings on its own: the screen shows the permission check.
+            Log.i(TAG, "Update pressed without the install permission");
             if (screen != null) screen.showMessage(text(
-                    "Разрешите установку из этого приложения и вернитесь назад",
-                    "Allow installs from this app, then come back"), null);
-            try {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + app.getPackageName()));
-                Activity activity = resumed.get();
-                if (activity != null) {
-                    activity.startActivity(intent);
-                } else {
-                    app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                }
-            } catch (Throwable t) {
-                Log.e(TAG, "Cannot open the install permission screen", t);
-                waitingForInstallPermission = false;
-                fail(text("Не удалось открыть настройки", "Cannot open settings"));
-            }
+                    "Нужно разрешение на установку: нажмите «Разрешить» в «Проверке разрешений»",
+                    "Installs are not allowed yet: press Allow under Permission check"), null);
             return;
         }
         startUpdate();
+    }
+
+    boolean canInstallPackages() {
+        return canInstall();
+    }
+
+    /** "Allow" in the permission check: the system page for installs from this app. */
+    void requestInstallPermission(boolean thenUpdate) {
+        waitingForInstallPermission = true;
+        updateAfterPermission = thenUpdate;
+        try {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + app.getPackageName()));
+            Activity activity = resumed.get();
+            if (activity != null) {
+                activity.startActivity(intent);
+            } else {
+                app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "Cannot open the install permission screen", t);
+            waitingForInstallPermission = false;
+            fail(text("Не удалось открыть настройки", "Cannot open settings"));
+        }
+    }
+
+
+    boolean updateAvailable() {
+        return available != null;
     }
 
     private boolean canInstall() {
