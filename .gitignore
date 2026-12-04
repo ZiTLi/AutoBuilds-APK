@@ -26,3 +26,6 @@ releases-cache.json
 app-manifests/
 publish-logs/
 manual-output/
+
+# Generated at deploy time by scripts/build_site.py
+docs/index.html

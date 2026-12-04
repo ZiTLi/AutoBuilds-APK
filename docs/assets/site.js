@@ -1,0 +1,89 @@
+// Catalog filters, search and bulk Obtainium import. The page works without
+// this script (every card and button is plain HTML); this only adds filtering.
+(function () {
+  var grid = document.getElementById('grid');
+  if (!grid) return;
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.app-card'));
+  var data = JSON.parse(document.getElementById('apps-data').textContent || '[]');
+  var byId = {};
+  data.forEach(function (app) { byId[app.id] = app; });
+
+  var q = document.getElementById('q');
+  var source = document.getElementById('source');
+  var sort = document.getElementById('sort');
+  var count = document.getElementById('count');
+  var empty = document.getElementById('empty');
+  var bulk = document.getElementById('bulk-import');
+  var state = { channel: '', category: '' };
+
+  var params = new URLSearchParams(location.search);
+  if (params.get('q')) q.value = params.get('q');
+  if (params.get('source')) source.value = params.get('source');
+  if (params.get('channel')) state.channel = params.get('channel');
+  if (params.get('category')) state.category = params.get('category');
+  if (params.get('sort')) sort.value = params.get('sort');
+
+  function activate(selector, attr, value) {
+    document.querySelectorAll(selector).forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute(attr) === value);
+    });
+  }
+
+  function picked() {
+    return cards.filter(function (c) { return c.querySelector('input').checked; });
+  }
+
+  function updateBulk(visible) {
+    var sel = picked();
+    var list = (sel.length ? sel : visible).map(function (c) { return byId[c.dataset.id]; }).filter(Boolean);
+    bulk.textContent = sel.length ? 'Импортировать выбранные (' + sel.length + ')'
+      : (visible.length === cards.length ? 'Импортировать все' : 'Импортировать показанные (' + visible.length + ')');
+    bulk.href = list.length ? 'obtainium://apps/' + encodeURIComponent(JSON.stringify(list)) : '#';
+    bulk.toggleAttribute('aria-disabled', !list.length);
+    cards.forEach(function (c) { c.classList.toggle('picked', c.querySelector('input').checked); });
+  }
+
+  function apply() {
+    var text = q.value.trim().toLowerCase();
+    var visible = cards.filter(function (c) {
+      var ok = (!text || c.dataset.name.indexOf(text) !== -1)
+        && (!state.channel || c.dataset.channel === state.channel)
+        && (!source.value || c.dataset.source === source.value)
+        && (!state.category || c.dataset.category === state.category);
+      c.hidden = !ok;
+      return ok;
+    });
+    var sorted = cards.slice().sort(function (a, b) {
+      return sort.value === 'name'
+        ? a.querySelector('.name').textContent.localeCompare(b.querySelector('.name').textContent, 'ru')
+        : String(b.dataset.date).localeCompare(String(a.dataset.date));
+    });
+    sorted.forEach(function (c) { grid.appendChild(c); });
+    count.textContent = 'Приложений: ' + visible.length + (visible.length !== cards.length ? ' из ' + cards.length : '');
+    empty.hidden = visible.length > 0;
+    activate('.seg-btn', 'data-channel', state.channel);
+    activate('.chip', 'data-category', state.category);
+    var p = new URLSearchParams();
+    if (text) p.set('q', text);
+    if (state.channel) p.set('channel', state.channel);
+    if (source.value) p.set('source', source.value);
+    if (state.category) p.set('category', state.category);
+    if (sort.value !== 'date') p.set('sort', sort.value);
+    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash);
+    updateBulk(visible);
+  }
+
+  q.addEventListener('input', apply);
+  source.addEventListener('change', apply);
+  sort.addEventListener('change', apply);
+  document.querySelectorAll('.seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () { state.channel = b.dataset.channel; apply(); });
+  });
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () { state.category = b.dataset.category; apply(); });
+  });
+  grid.addEventListener('change', function () {
+    updateBulk(cards.filter(function (c) { return !c.hidden; }));
+  });
+  apply();
+})();
