@@ -121,6 +121,53 @@ def build_tool(name: str) -> str:
     raise RuntimeError(f"{name} not found")
 
 
+def our_build(repo: str, app: str, source: str, target: Path) -> str:
+    """Download the newest APK this repository built for app:source: a release
+    asset, else the output of a Manual Patch and Update run. Returns its origin."""
+    pattern = re.compile(rf"^{re.escape(app)}-v.+-{re.escape(source)}-v.+\.apk$", re.I)
+    best = None
+    for page in range(1, 4):
+        r = session.get(f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}", timeout=60)
+        r.raise_for_status()
+        for rel in r.json():
+            for asset in rel.get("assets", []):
+                if pattern.match(asset["name"]) and (best is None or rel["published_at"] > best[0]):
+                    best = (rel["published_at"], rel["tag_name"], asset)
+        if len(r.json()) < 100:
+            break
+    if best:
+        download(best[2]["browser_download_url"], target)
+        return f"release {best[1]} / {best[2]['name']}"
+
+    import io
+    import zipfile
+    runs = session.get(f"https://api.github.com/repos/{repo}/actions/workflows/manual-patch.yml/runs"
+                       "?status=success&per_page=30", timeout=60)
+    runs.raise_for_status()
+    for run_info in runs.json().get("workflow_runs", []):
+        arts = session.get(run_info["artifacts_url"], timeout=60).json().get("artifacts", [])
+        for art in arts:
+            if art["name"] != "manual-build-output" or art.get("expired"):
+                continue
+            z = session.get(art["archive_download_url"], timeout=600)
+            z.raise_for_status()
+            with zipfile.ZipFile(io.BytesIO(z.content)) as zf:
+                for name in zf.namelist():
+                    base_name = name.rsplit("/", 1)[-1]
+                    if name.endswith(".apk") and pattern.match(base_name):
+                        target.write_bytes(zf.read(name))
+                        return f"Manual Patch run {run_info['id']} / {base_name}"
+    raise RuntimeError(f"No APK built by this repository for {app}:{source} (no release, no manual run)")
+
+
+def bump(version: str) -> str:
+    """A versionName the updater sees as newer: one more patch-version step."""
+    app_version, sep, patch = version.rpartition(" v")
+    if not sep:
+        return f"{version} v9999"
+    return f"{app_version} v{patch}.9999"
+
+
 def run(cmd: list[str]) -> None:
     print("+", " ".join(cmd), flush=True)
     subprocess.run(cmd, check=True)
@@ -147,6 +194,8 @@ def main() -> int:
     parser.add_argument("--repo", required=True, help="owner/name of the repository holding the CI release")
     parser.add_argument("--tag", required=True, help="tag of the temporary CI release")
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--targets", default="",
+                        help="app:source pairs built by this repository to test instead of the open-source apps")
     args = parser.parse_args()
 
     out = args.out.resolve()
@@ -156,13 +205,27 @@ def main() -> int:
     cli = morphe_cli(work)
     base = f"https://github.com/{args.repo}/releases/download/{args.tag}"
 
+    jobs = []  # (id, covers, label, fetch(target) -> origin, versions(original) -> (installed, update))
+    if args.targets.strip():
+        for target in [t.strip() for t in args.targets.split(",") if t.strip()]:
+            app, _, source = target.partition(":")
+            jobs.append((f"{app}-{source}", f"{app}:{source} build of this repository",
+                         lambda t, a=app, s=source: our_build(args.repo, a, s, t),
+                         lambda v: (v, bump(v))))
+    else:
+        for app_id, repo, covers in TEST_APPS:
+            def fetch(t, r=repo):
+                tag, name, url = pick_apk(r)
+                download(url, t)
+                return f"{r} {tag} / {name}"
+            jobs.append((app_id, covers, fetch, lambda v: (f"{v} v1.0.0", f"{v} v1.0.1")))
+
     prepared, problems = [], []
-    for app_id, repo, covers in TEST_APPS:
+    for app_id, covers, fetch, versions in jobs:
         try:
-            tag, name, url = pick_apk(repo)
             source_apk = work / f"{app_id}-original.apk"
-            print(f"\n=== {app_id}: {repo} {tag} / {name}", flush=True)
-            download(url, source_apk)
+            origin = fetch(source_apk)
+            print(f"\n=== {app_id}: {origin}", flush=True)
             meta = version_name.read_metadata(source_apk)
 
             patched = work / f"{app_id}-patched.apk"
@@ -175,15 +238,14 @@ def main() -> int:
             if not patched.is_file():
                 raise RuntimeError("morphe-cli produced no APK")
 
-            app_version = meta["version_name"]
-            installed = f"{app_version} v1.0.0"
-            update = f"{app_version} v1.0.1"
+            installed, update = versions(meta["version_name"])
             finish(patched, installed, out / "install" / f"{app_id}.apk")
             finish(patched, update, out / "publish" / f"{app_id}-update.apk")
+            app_version, _, patch_version = update.rpartition(" v")
 
             feed = {
                 "schema": 1, "app_name": app_id, "source": "ci", "channel": "auto",
-                "package_id": meta["package_id"], "app_version": app_version, "patch_version": "1.0.1",
+                "package_id": meta["package_id"], "app_version": app_version, "patch_version": patch_version,
                 "version_name": update, "release_tag": args.tag,
                 "release_url": f"https://github.com/{args.repo}/releases/tag/{args.tag}",
                 "apks": [{"arch": "universal", "name": f"{app_id}-update.apk",
@@ -191,12 +253,12 @@ def main() -> int:
             }
             (out / "publish" / f"feed-{app_id}.json").write_text(json.dumps(feed, indent=2), encoding="utf-8")
             prepared.append({
-                "id": app_id, "repo": repo, "release": tag, "asset": name, "covers": covers,
+                "id": app_id, "release": origin, "covers": covers,
                 "package": meta["package_id"], "installed_version": installed, "update_version": update,
             })
         except Exception as error:  # one broken upstream release must not hide the others
             print(f"::warning::{app_id} could not be prepared: {error}", flush=True)
-            problems.append({"id": app_id, "repo": repo, "covers": covers, "error": str(error)})
+            problems.append({"id": app_id, "covers": covers, "error": str(error)})
 
     (out / "apps.json").write_text(json.dumps({"apps": prepared, "skipped": problems}, indent=2), encoding="utf-8")
     shutil.rmtree(work, ignore_errors=True)

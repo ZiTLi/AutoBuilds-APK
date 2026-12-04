@@ -19,6 +19,10 @@ on:
         description: "Run the universality test on emulators"
         type: boolean
         default: true
+      targets:
+        description: "Test our own builds instead of the open-source apps: app:source pairs, e.g. rar:rushiranpise,instagram:piko (newest release or Manual Patch output)"
+        type: string
+        default: ""
 
 concurrency:
   group: updater-patch-${{ github.ref }}
@@ -75,6 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write   # temporary CI release with the "newer" builds
+      actions: read     # Manual Patch outputs for "targets"
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
@@ -97,6 +102,7 @@ jobs:
       - name: Patch test apps
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGETS: ${{ inputs.targets }}
         run: |
           set -euo pipefail
           pip install -r requirements.txt
@@ -104,7 +110,8 @@ jobs:
             --mpp "$(ls dist/*.mpp | head -n1)" \
             --repo "${{ github.repository }}" \
             --tag "updater-ci-${{ github.run_id }}" \
-            --out prepared
+            --out prepared \
+            --targets "$TARGETS"
           cat prepared/apps.json
 
       - name: Publish temporary CI release
