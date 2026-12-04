@@ -116,7 +116,32 @@ def test_legacy_manifest_without_package_id_triggers_rebuild():
 
 def test_matrix_entry_carries_published_version():
     build, _, _ = _plan(_entry(built="1.0"), store_latest="1.0", current_sig="sig-2")
-    assert build == [{"app_name": "app", "source": "src", "built_version": "1.0"}]
+    assert build == [{"app_name": "app", "source": "src", "channel": "auto",
+                      "built_version": "1.0", "built_patch_version": "",
+                      "extra_patches": ""}]
+
+
+def test_matrix_entry_carries_published_patch_version_and_extras():
+    entry = _entry(apk="app-v1.0-src-v2.5.0.apk", built="1.0")
+    entry["extra_patches"] = ["updater"]
+    build, _, _ = _plan(entry, store_latest="1.0", current_sig="sig-2")
+    assert build[0]["built_patch_version"] == "2.5.0"
+    assert build[0]["extra_patches"] == "updater"
+
+
+def test_legacy_dev_manifest_keeps_the_updater():
+    entry = _entry(apk="app-v1.0-src-v2.5.0-dev.apk", built="1.0")
+    with mock.patch.object(planner, "CHANNEL", "dev"):
+        build, _, _ = _plan(entry, store_latest="1.0", current_sig="sig-2")
+    assert build[0]["channel"] == "dev"
+    assert build[0]["built_patch_version"] == "2.5.0"
+    assert build[0]["extra_patches"] == "updater"
+
+
+def test_legacy_auto_manifest_has_no_extra_patches():
+    entry = _entry(apk="app-v1.0-src-v2.5.0.apk", built="1.0")
+    build, _, _ = _plan(entry, store_latest="1.0", current_sig="sig-2")
+    assert build[0]["extra_patches"] == ""
 
 
 def test_pending_newer_version_after_fallback_triggers_rebuild():

@@ -8,7 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       force_full_rebuild:
-        description: "Rebuild every app (ignore incremental check)"
+        description: "Force: rebuild and publish every app, even with the same app and patch versions as its current release"
+        type: boolean
+        required: false
+        default: false
+      update_manual:
+        description: "Also update the manual (DEV) builds that already have a release; they stay manual"
         type: boolean
         required: false
         default: false
@@ -62,9 +67,44 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
-          CHANNEL: auto
+          UPDATE_MANUAL: ${{ inputs.update_manual || 'false' }}
         run: |
-          python scripts/check_app_updates.py
+          set -euo pipefail
+          FINAL_OUTPUT="$GITHUB_OUTPUT"
+          out_value() { grep -m1 "^$2=" "$1" | cut -d= -f2- || true; }
+
+          AUTO_DIR="$RUNNER_TEMP/plan-auto"
+          mkdir -p "$AUTO_DIR"
+          CHANNEL=auto GITHUB_OUTPUT="$AUTO_DIR/out" python scripts/check_app_updates.py
+          total=$(out_value "$AUTO_DIR/out" total_count)
+          carry=$(out_value "$AUTO_DIR/out" carry_count)
+          incremental=$(out_value "$AUTO_DIR/out" incremental)
+
+          if [ "$UPDATE_MANUAL" = "true" ]; then
+            # Manual (DEV) builds that already have a release: same rules,
+            # published to their own DEV release. Their "auto": false flag in
+            # patch-config.json is never changed by this run.
+            DEV_DIR="$RUNNER_TEMP/plan-dev"
+            mkdir -p "$DEV_DIR"
+            for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$AUTO_DIR/$f"; done
+            CHANNEL=dev SKIP_UNPUBLISHED=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
+            for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$DEV_DIR/$f"; done
+            jq -c -s 'add' "$AUTO_DIR/build_matrix.json" "$DEV_DIR/build_matrix.json" > build_matrix.json
+            jq -c -s 'add' "$AUTO_DIR/carry_over.json" "$DEV_DIR/carry_over.json" > carry_over.json
+            jq -s '{entries: (.[0].entries + .[1].entries)}' "$AUTO_DIR/new_manifest.json" "$DEV_DIR/new_manifest.json" > new_manifest.json
+            total=$(( total + $(out_value "$DEV_DIR/out" total_count) ))
+            carry=$(( carry + $(out_value "$DEV_DIR/out" carry_count) ))
+          fi
+
+          count=$(jq 'length' build_matrix.json)
+          {
+            echo "build_matrix=$(jq -c . build_matrix.json)"
+            echo "has_updates=$([ "$count" -gt 0 ] && echo true || echo false)"
+            echo "update_count=$count"
+            echo "total_count=$total"
+            echo "carry_count=$carry"
+            echo "incremental=$incremental"
+          } >> "$FINAL_OUTPUT"
 
       - name: Show Plan Summary
         run: |
@@ -156,7 +196,15 @@ jobs:
           SOURCE: ${{ matrix.source }}
           ARCH: ${{ matrix.arch }}
           CHANNEL: ${{ matrix.channel || 'auto' }}
+          # Release floor (src/release_floor.py): never older than the
+          # published app + patch pair; the same pair only when forced.
+          RELEASE_POLICY: ${{ inputs.force_full_rebuild && 'force' || 'auto' }}
           PREVIOUS_BUILT_VERSION: ${{ matrix.built_version }}
+          PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
+          # Extra patches the published build had (the updater of a manual
+          # build); none for regular automatic builds.
+          EXTRA_PATCH_SOURCES: ${{ matrix.extra_patches }}
+          EXTRA_PATCHES_STRICT: ${{ matrix.extra_patches && '1' || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
         run: |
@@ -259,8 +307,9 @@ jobs:
           count=$(find ./release-apks -maxdepth 1 -name "*.apk" | wc -l)
           echo "Rebuilt APKs available for dedicated releases: $count"
           if [ "$count" -eq 0 ]; then
-            echo "::error::No app was built in this run; nothing to publish."
-            exit 1
+            # Every planned app was skipped (nothing newer than its release)
+            # or failed; the failures already turn the run red.
+            echo "::notice::No app produced a new build in this run; nothing to publish."
           fi
 
       - name: Prepare Build Records
@@ -280,6 +329,7 @@ jobs:
 
       - name: Publish independent release for every rebuilt app
         env:
+          PLANNED_MATRIX: ${{ needs.check-updates.outputs.matrix }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -293,6 +343,7 @@ jobs:
           while IFS= read -r item; do
             app=$(jq -r '.app_name' <<< "$item")
             source=$(jq -r '.source' <<< "$item")
+            channel=$(jq -r '.channel // "auto"' <<< "$item")
             # Match this pair's own filename layout (<app>-v<ver>-<source>-v<patch>.apk,
             # see src/channel.py apk_filename) rather than "<app>-*", which also
             # matches another app sharing the prefix (youtube vs youtube-music)
@@ -302,11 +353,11 @@ jobs:
                 echo "ERROR: APKs exist but build records are missing for $app/$source"
                 exit 1
               fi
-              to_publish+=("$app:$source")
+              to_publish+=("$app:$source:$channel")
             else
               echo "No rebuilt APK for $app/$source; dedicated release unchanged."
             fi
-          done < <(jq -c '.patch_list[] | select(.auto != false)' patch-config.json)
+          done < <(jq -c 'unique_by([.app_name, .source])[]' <<< "$PLANNED_MATRIX")
 
           # Step 1: publish every app's dedicated GitHub release in parallel.
           # Each app publishes to its own release tag and its own uniquely
@@ -314,8 +365,8 @@ jobs:
           # these calls, so running them concurrently is safe.
           pids=()
           for entry in "${to_publish[@]}"; do
-            app="${entry%%:*}"; source="${entry#*:}"
-            python scripts/publish_app_release.py --app "$app" --source "$source" --channel auto --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json --releases-cache ./releases-cache.json \
+            IFS=: read -r app source channel <<< "$entry"
+            python scripts/publish_app_release.py --app "$app" --source "$source" --channel "$channel" --apks-dir ./release-apks --records-dir ./build_records --planner-manifest ./new_manifest.json --releases-cache ./releases-cache.json \
               > "./publish-logs/${app}-${source}.log" 2>&1 &
             pids+=("$!")
           done
@@ -323,14 +374,15 @@ jobs:
           failed=()
           for i in "${!pids[@]}"; do
             entry="${to_publish[$i]}"
-            echo "--- log: ${entry/:/\/} ---"
+            IFS=: read -r app source channel <<< "$entry"
+            echo "--- log: $app/$source ($channel) ---"
             if wait "${pids[$i]}"; then
               succeeded+=("$entry")
             else
-              echo "::error::Failed to publish release for ${entry/:/\/}"
+              echo "::error::Failed to publish release for $app/$source ($channel)"
               failed+=("$entry")
             fi
-            cat "./publish-logs/${entry/:/-}.log"
+            cat "./publish-logs/${app}-${source}.log"
           done
 
           # Step 2: record each successfully-published app's channel
@@ -342,8 +394,10 @@ jobs:
           # recorded state, so this still runs for every success even when
           # another app in the same batch failed.
           for entry in "${succeeded[@]}"; do
-            app="${entry%%:*}"; source="${entry#*:}"
-            python scripts/record_channel_publication.py --app "$app" --source "$source" --channel auto
+            IFS=: read -r app source channel <<< "$entry"
+            # Records the channel of the last publication only; it never
+            # turns a manual (DEV) entry into an automatic one.
+            python scripts/record_channel_publication.py --app "$app" --source "$source" --channel "$channel"
           done
 
           if [ "${#failed[@]}" -ne 0 ]; then
@@ -355,7 +409,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add patch-config.json
-            git commit -m "Record successful AUTO channel publications"
+            git commit -m "Record successful channel publications"
             git push
           fi
 

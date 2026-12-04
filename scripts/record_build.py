@@ -225,12 +225,14 @@ def main() -> int:
     version_agnostic = False
     version_mode = ""
     pending_app_version = ""
+    extra_patches: list[str] = []
     meta = {}
     try:
         meta = json.loads((Path("build_meta.json")).read_text(encoding="utf-8"))
         version_mode = str(meta.get("version_mode") or "")
         version_agnostic = bool(meta.get("version_agnostic"))
         pending_app_version = str(meta.get("pending_app_version") or "")
+        extra_patches = [str(x) for x in (meta.get("extra_patches") or []) if str(x).strip()]
     except Exception:
         pass
     kyiv_now = datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%Y-%m-%d %H:%M:%S")
@@ -253,6 +255,9 @@ def main() -> int:
         "version_mode": version_mode,
         "version_agnostic": version_agnostic,
         "pending_app_version": pending_app_version,
+        # Extra patch bundles applied on top (e.g. the in-app updater), so a
+        # later automatic rebuild of this app applies the same ones.
+        "extra_patches": extra_patches,
     }
 
     safe = f"{app}__{src}__{arch}".replace("/", "_")

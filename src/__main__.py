@@ -13,6 +13,7 @@ from src import (
     downloader,
     version_name,
     extra_patches,
+    release_floor,
 )
 from src.channel import apk_filename, normalize_channel
 
@@ -24,6 +25,12 @@ class _PatchReleaseExhausted(Exception):
     the "сразу падать" rule for mirror-unavailability). run_build() catches
     this and retries against the next older release, up to
     downloader.MAX_PATCH_RELEASES releases total."""
+
+
+class _NothingNewToPublish(_PatchReleaseExhausted):
+    """This patch release offers no app version that would be a new release
+    under the active RELEASE_POLICY (see src/release_floor.py): everything it
+    supports is older than, or the same pair as, what is already published."""
 
 
 def _should_retry_with_older_version(output: str | None) -> bool:
@@ -190,6 +197,19 @@ def _write_build_meta(version_mode: str | None, build_started_at: str,
         logging.warning(f"Could not write build_meta.json: {e}")
 
 
+def _record_extra_patches(applied: list[str]) -> None:
+    """Add the extra patch sources actually applied to build_meta.json, so the
+    release manifest remembers them and a later automatic rebuild of the same
+    app (for example a manual build refreshed by the daily run) applies them too."""
+    path = Path("build_meta.json")
+    try:
+        meta = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        meta["extra_patches"] = list(applied)
+        path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception as e:
+        logging.warning(f"Could not record extra patches in build_meta.json: {e}")
+
+
 def _run_build_once(
     app_name: str,
     source: str,
@@ -273,6 +293,17 @@ def _run_build_once(
     logging.info(f"✅ Using CLI: {cli.name}")
     logging.info(f"✅ Using patches: {patches.name}")
 
+    # Release floor (automatic builds only): never go below the published
+    # patch release, never below the published app version, and never the
+    # same pair again unless forced.
+    floor = release_floor.current_floor()
+    bundle_version = utils.extract_patch_bundle_version(Path(patches).name)
+    if floor and not floor.patch_allowed(bundle_version):
+        raise _NothingNewToPublish(
+            f"patches v{bundle_version} are older than the published "
+            f"{floor.describe()}"
+        )
+
     download_methods = [
         downloader.download_apkmirror,
         downloader.download_apkpure,
@@ -300,6 +331,22 @@ def _run_build_once(
     except downloader.UnknownPatchCompatibilityError:
         raise
     downloader.set_version_mode(version_mode)
+
+    if floor:
+        allowed = [v for v in candidates if floor.pair_allowed(v, bundle_version)]
+        dropped = [v for v in candidates if v not in allowed]
+        if dropped:
+            logging.info(
+                f"Not trying {', '.join(dropped)} with patches v{bundle_version}: "
+                f"not newer than the published {floor.describe()}"
+                + ("" if floor.force else " (same pair is published only when forced)")
+            )
+        if not allowed:
+            raise _NothingNewToPublish(
+                f"patches v{bundle_version} support nothing newer than the "
+                f"published {floor.describe()}"
+            )
+        candidates = allowed
 
     def _download_version(ver: str) -> tuple[Path | None, object | None, list[Exception]]:
         """Try every mirror for exactly one app version. Returns the usable
@@ -401,7 +448,11 @@ def _run_build_once(
         # downgrade the release. Otherwise stop; run_build()'s release
         # fallback may still retry against an older patch release.
         previous = _previously_published_version(app_name, source)
-        fallbacks = select_download_fallbacks(versions_to_try, previous)
+        if floor:
+            # Already limited to pairs newer than the published one above.
+            fallbacks = versions_to_try[1:1 + DOWNLOAD_FALLBACK_VERSIONS]
+        else:
+            fallbacks = select_download_fallbacks(versions_to_try, previous)
         if not fallbacks:
             logging.info(
                 f"No older compatible version of {app_name} is newer than the "
@@ -650,10 +701,11 @@ def _run_build_once(
         # Optional second pass: extra patch bundles requested for this build
         # (EXTRA_PATCH_SOURCES, set by the manual workflow updater switch). A no-op
         # otherwise (the daily automatic build never requests any).
-        extra_patches.apply_extra_patches(
+        applied_extras = extra_patches.apply_extra_patches(
             output_apk, app_name, source, arch,
             normalize_channel(getenv("CHANNEL", "auto")),
         )
+        _record_extra_patches(applied_extras or [])
 
         
         # Extract the patch bundle version from the downloaded patches
@@ -853,6 +905,39 @@ def _build_arches_with_fallback(app_name: str, source: str, arches: list[str]) -
     return built_apks
 
 
+def _report_skip(app_name: str, source: str, reason: str) -> None:
+    floor = release_floor.current_floor()
+    published = floor.describe() if floor else "unknown"
+    message = (
+        f"{app_name}/{source}: nothing new to publish, release left as is "
+        f"(published {published}). Last reason: {reason}. "
+        f"The next scheduled run tries again."
+    )
+    print(f"::notice title=Skipped {app_name}/{source}::{message}")
+    summary = getenv("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as stream:
+            stream.write(f"- ⏭ **{app_name}/{source}**: {message}\n")
+
+
+def _build_and_maybe_skip(app_name: str, source: str, arches: list[str]) -> list[str]:
+    """Build, but under a RELEASE_POLICY treat "no newer pair worked" as a skip.
+
+    The automatic build must not fail an app just because nothing newer than
+    its current release can be built today (the newest app is not on the
+    mirrors yet, the new patches do not apply, or nothing changed at all):
+    the release stays as it is and tomorrow's run tries again. Tool crashes
+    and other errors still fail the job.
+    """
+    try:
+        return _build_arches_with_fallback(app_name, source, arches)
+    except _PatchReleaseExhausted as e:
+        if release_floor.current_floor() is None:
+            raise
+        _report_skip(app_name, source, str(e))
+        exit(0)
+
+
 def main():
     app_name = getenv("APP_NAME")
     source = getenv("SOURCE")
@@ -874,7 +959,7 @@ def main():
                 arches = config["arches"]
                 break
         
-        built_apks = _build_arches_with_fallback(app_name, source, arches)
+        built_apks = _build_and_maybe_skip(app_name, source, arches)
         
         # Summary
         print(f"\n🎯 Built {len(built_apks)} APK(s) for {app_name}:")
@@ -887,7 +972,7 @@ def main():
     else:
         # Fallback to universal (and per-ABI variants if universal rejects single-ABI downloads)
         logging.warning("arch-config.json not found, building universal only")
-        built_apks = _build_arches_with_fallback(app_name, source, ["universal"])
+        built_apks = _build_and_maybe_skip(app_name, source, ["universal"])
         if built_apks:
             for apk in built_apks:
                 print(f"🎯 Final APK path: {apk}")

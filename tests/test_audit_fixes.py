@@ -165,7 +165,10 @@ class PublishStepSelectionTest(unittest.TestCase):
 
     def test_no_jq_alternative_operator_on_auto_flag(self):
         self.assertNotIn(".auto // true", self.text)
-        self.assertEqual(self.text.count("select(.auto != false)"), 2)
+        # The matrix fallback selects AUTO entries; the publish step publishes
+        # exactly what was planned (AUTO, plus DEV with update_manual).
+        self.assertEqual(self.text.count("select(.auto != false)"), 1)
+        self.assertIn("<<< \"$PLANNED_MATRIX\")", self.text)
 
     def test_apk_glob_is_scoped_to_app_and_source(self):
         self.assertIn('"./release-apks/${app}-v*-${source}-v*.apk"', self.text)
