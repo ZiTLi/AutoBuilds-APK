@@ -8,6 +8,7 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -41,20 +42,79 @@ def gh_json(endpoint):
 TOOL_REPO = re.compile(r"(^|-)(cli|desktop|manager)$", re.IGNORECASE)
 
 
+def _provider(item):
+    return str(item.get("provider") or "github").lower().strip()
+
+
+def _repo_id(item):
+    """owner/repo for GitHub and Codeberg, group/project for GitLab."""
+    if _provider(item) == "gitlab":
+        return str(item.get("project") or "").strip()
+    if item.get("user") and item.get("repo"):
+        return f"{item['user']}/{item['repo']}"
+    return ""
+
+
 def changelog_items(config):
     """Repositories whose release notes describe the patches of a source.
 
-    "role": "patch_changelog" picks them explicitly. Without it, every GitHub
-    repository of the source that is not a tool (role "tool", or a *-cli,
-    *-desktop, *-manager repo such as MorpheApp/morphe-cli) is used, so every
-    source gets a changelog by default.
+    "role": "patch_changelog" picks them explicitly. Without it, every
+    repository of the source (GitHub, Codeberg or GitLab) that is not a tool
+    (role "tool", or a *-cli, *-desktop, *-manager repo such as
+    MorpheApp/morphe-cli) is used, so every source gets a changelog by default.
     """
-    items = [i for i in config if isinstance(i, dict) and i.get("user") and i.get("repo")
-             and str(i.get("provider") or "github").lower() == "github"]
+    items = [i for i in config if isinstance(i, dict)
+             and _provider(i) in ("github", "codeberg", "gitlab") and _repo_id(i)]
     explicit = [i for i in items if i.get("role") == "patch_changelog"]
     if explicit:
         return explicit
-    return [i for i in items if i.get("role") != "tool" and not TOOL_REPO.search(str(i["repo"]))]
+    return [i for i in items if i.get("role") != "tool"
+            and not TOOL_REPO.search(_repo_id(i).rsplit("/", 1)[-1])]
+
+
+def _newest(releases):
+    return next((x for x in releases or [] if isinstance(x, dict) and not x.get("draft")), None)
+
+
+def fetch_release(item):
+    """Release for a source entry, as {tag, url, published_at, body}, or None.
+
+    tag "latest" = latest stable release; "", "dev", "prerelease" = newest
+    release including pre-releases (as in src/utils.py); anything else = that tag.
+    """
+    provider, rid = _provider(item), _repo_id(item)
+    tag = str(item.get("tag") or "").strip()
+    newest = tag in ("", "dev", "prerelease")
+    if provider == "github":
+        if tag == "latest":
+            r = gh_json(f"repos/{rid}/releases/latest")
+        elif newest:
+            r = _newest(gh_json(f"repos/{rid}/releases?per_page=10"))
+        else:
+            r = gh_json(f"repos/{rid}/releases/tags/{tag}")
+        return r and {"tag": r.get("tag_name"), "url": r.get("html_url"),
+                      "published_at": r.get("published_at"), "body": r.get("body")}
+    if provider == "codeberg":
+        base = f"https://codeberg.org/api/v1/repos/{rid}/releases"
+        if tag == "latest":
+            r = utils.fetch_json(f"{base}/latest")
+        elif newest:
+            r = _newest(utils.fetch_json(f"{base}?limit=10"))
+        else:
+            r = utils.fetch_json(f"{base}/tags/{quote(tag, safe='')}")
+        return r and {"tag": r.get("tag_name"), "url": r.get("html_url"),
+                      "published_at": r.get("published_at"), "body": r.get("body")}
+    if provider == "gitlab":
+        base = f"https://gitlab.com/api/v4/projects/{quote(rid, safe='')}/releases"
+        if tag == "latest":
+            r = utils.fetch_json(f"{base}/permalink/latest")
+        elif newest:
+            r = _newest(utils.fetch_json(f"{base}?per_page=10"))
+        else:
+            r = utils.fetch_json(f"{base}/{quote(tag, safe='')}")
+        return r and {"tag": r.get("tag_name"), "url": (r.get("_links") or {}).get("self"),
+                      "published_at": r.get("released_at"), "body": r.get("description")}
+    return None
 
 
 def source_changelogs(source):
@@ -64,31 +124,20 @@ def source_changelogs(source):
     config = json.loads(path.read_text(encoding="utf-8"))
     found = []
     for item in changelog_items(config):
-        user, repo = item.get("user"), item.get("repo")
-        if not user or not repo:
-            continue
+        rid = _repo_id(item)
         try:
-            tag = str(item.get("tag") or "").strip()
-            if tag == "latest":
-                release = gh_json(f"repos/{user}/{repo}/releases/latest")
-            elif tag and tag not in ("dev", "prerelease"):
-                release = gh_json(f"repos/{user}/{repo}/releases/tags/{tag}")
-            else:
-                # "" / "dev" / "prerelease" (as in src/utils.py): newest release,
-                # pre-releases included.
-                releases = gh_json(f"repos/{user}/{repo}/releases?per_page=10")
-                release = next((x for x in releases if not x.get("draft")), None)
-                if release is None:
-                    continue
+            release = fetch_release(item)
+            if not release:
+                continue
             found.append({
-                "repository": f"{user}/{repo}",
-                "tag": release.get("tag_name") or "не указан",
-                "url": release.get("html_url") or "",
+                "repository": rid,
+                "tag": release.get("tag") or "не указан",
+                "url": release.get("url") or "",
                 "published_at": release.get("published_at") or "",
                 "body": (release.get("body") or "").strip(),
             })
         except Exception as exc:
-            found.append({"repository": f"{user}/{repo}", "error": str(exc), "body": ""})
+            found.append({"repository": rid, "error": str(exc), "body": ""})
     return found
 
 

@@ -18,8 +18,15 @@ class ChangelogSourceTests(unittest.TestCase):
         self.assertEqual([f"{i['user']}/{i['repo']}" for i in changelog_items(config)],
                          ["rushiranpise/morphe-patches"])
 
-    def test_non_github_and_bundle_sources_are_skipped(self):
-        self.assertEqual(changelog_items([{"provider": "codeberg", "user": "a", "repo": "b"}]), [])
+    def test_codeberg_and_gitlab_sources_are_used(self):
+        hoo = [{"name": "morphe-patches"}, {"user": "MorpheApp", "repo": "morphe-cli", "tag": "latest"},
+               {"provider": "codeberg", "user": "RookieZ", "repo": "campus-android-lab", "tag": "latest"}]
+        self.assertEqual([i["repo"] for i in changelog_items(hoo)], ["campus-android-lab"])
+        paresh = [{"name": "paresh"}, {"provider": "github", "user": "MorpheApp", "repo": "morphe-cli"},
+                  {"provider": "gitlab", "project": "Paresh-Maheshwari/paresh-patches", "tag": "latest"}]
+        self.assertEqual([i["project"] for i in changelog_items(paresh)], ["Paresh-Maheshwari/paresh-patches"])
+
+    def test_bundle_sources_are_skipped(self):
         self.assertEqual(changelog_items([{"name": "x", "bundle_url": "https://x/y.json"}]), [])
 
 
