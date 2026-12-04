@@ -106,7 +106,7 @@ patch-config.json    Список приложений и источников �
 arch-config.json     Матрица архитектур
 obtainium-apps.json  Конфигурация для массового импорта в Obtainium
 obtainium-status.json Текущие каналы приложений для сайта
-requirements.txt     Зависимости Python
+requirements.txt     Зависимости Python (версии закреплены; о новых версиях раз в неделю сообщает Dependabot PR)
 ```
 
 ## ⚙️ Настройка
