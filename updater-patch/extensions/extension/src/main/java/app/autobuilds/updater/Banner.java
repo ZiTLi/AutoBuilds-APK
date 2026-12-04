@@ -81,6 +81,13 @@ final class Banner {
 
         actionButton = button(c, updater.text("Обновить", "Update"), true);
         actionButton.setOnClickListener(v -> updater.onUpdate());
+        // Where the button is, for logs and for UI tests of apps uiautomator cannot read.
+        actionButton.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (v.getVisibility() != View.VISIBLE || v.getWidth() == 0) return;
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            Log.i(Updater.TAG, "Banner button at " + (at[0] + v.getWidth() / 2) + "," + (at[1] + v.getHeight() / 2));
+        });
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionParams.leftMargin = dp(8);

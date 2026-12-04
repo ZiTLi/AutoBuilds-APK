@@ -23,8 +23,10 @@ adb shell settings put global verifier_verify_adb_installs 0 || true
 shot() { adb exec-out screencap -p > "$OUT/$1-api$API-$2.png" 2>/dev/null || true; }
 
 dump_ui() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
-  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  rm -f "$OUT/ui.xml"
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 && [ -s "$OUT/ui.xml" ]
 }
 
 tap_text() { # tap_text REGEX [PACKAGE_REGEX]
@@ -37,7 +39,7 @@ tap_text() { # tap_text REGEX [PACKAGE_REGEX]
 diagnose() { # print what the job log needs to explain a failure (artifacts may be unreachable)
   echo "--- updater log ($1)"; cat "$OUT/$1-api$API-updater.log"
   echo "--- related logcat ($1)"
-  grep -iE "AutoBuilds|PackageInstaller|InstallStart|BackgroundActivityStart|Background activity|ActivityTaskManager: START|AndroidRuntime|FATAL" "$OUT/$1-api$API-full.log" | tail -n 60
+  grep -iE "AutoBuilds|PackageInstaller|InstallStart|BackgroundActivityStart|Background activity|ActivityTaskManager: START|FATAL|uiautomator" "$OUT/$1-api$API-full.log" | grep -v "RuntimeInit\|boot image\|lock profiling\|main entry\|Shutting down VM" | tail -n 60
   echo "--- screen texts"
   dump_ui && python3 - "$OUT/ui.xml" <<'PY'
 import sys, xml.etree.ElementTree as ET
@@ -81,38 +83,63 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
     echo "::endgroup::"; continue
   fi
   adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
-  adb logcat -c
+  # Only this app's log lines from now on (logcat -c fails on some images).
+  SINCE="$(adb shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')"
+  ulog() { adb logcat -d -T "$SINCE" -s AutoBuildsUpdater:I 2>/dev/null; }
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 
   shown=""
   for _ in $(seq 1 45); do
-    if adb logcat -d -s AutoBuildsUpdater:I | grep -q "Banner shown"; then shown=1; break; fi
+    if ulog | grep -q "Banner shown"; then shown=1; break; fi
     sleep 2
   done
-  adb logcat -d -s AutoBuildsUpdater:* > "$OUT/$ID-api$API-updater.log"
+  ulog > "$OUT/$ID-api$API-updater.log"
   if [ -z "$shown" ]; then
     shot "$ID" no-banner
-    adb logcat -d > "$OUT/$ID-api$API-full.log"
-    diagnose "$ID"
+    adb logcat -d -T "$SINCE" > "$OUT/$ID-api$API-full.log"
     result "$ID" failed "banner not shown" $((SECONDS-START))
+    diagnose "$ID"
     echo "::endgroup::"; continue
   fi
   sleep 2
   shot "$ID" banner
 
-  if ! tap_text "Update|Обновить" "$PKG"; then
+  # Press our "Update" button. uiautomator cannot read some apps (a terminal that
+  # never goes idle), so fall back to the position the banner logs.
+  press_update() {
+    tap_text "Update|Обновить|Retry|Повторить" "$PKG" && return 0
+    local xy
+    xy=$(ulog | sed -n 's/.*Banner button at \([0-9]*\),\([0-9]*\).*/\1 \2/p' | tail -n1)
+    [ -n "$xy" ] && adb shell input tap $xy
+  }
+  if ! press_update; then
+    adb logcat -d -T "$SINCE" > "$OUT/$ID-api$API-full.log"
     result "$ID" failed "Update button not found" $((SECONDS-START))
+    diagnose "$ID"
     echo "::endgroup::"; continue
   fi
 
-  updated=""
+  updated=""; presses=1; seen_lines=0
   for _ in $(seq 1 60); do
     if [ "$(installed_version "$PKG")" = "$V2" ]; then updated=1; break; fi
-    # Confirm the system installer when it asks.
-    tap_text "update|install|ok|next" "packageinstaller" >/dev/null 2>&1 || true
+    if dump_ui; then
+      if python3 "$HERE/ui_find.py" "$OUT/ui.xml" "Allow from this source" >/dev/null; then
+        # The app sent the user to "Install unknown apps": allow it and go back.
+        xy=$(python3 "$HERE/ui_find.py" "$OUT/ui.xml" "Allow from this source")
+        adb shell input tap $xy; sleep 1; adb shell input keyevent KEYCODE_BACK
+      elif xy=$(python3 "$HERE/ui_find.py" "$OUT/ui.xml" "update|install|ok|next" "packageinstaller"); then
+        # The installer dialog: let it settle, then confirm.
+        sleep 2; adb shell input tap $xy
+      fi
+    fi
+    # The user (or a stray tap) cancelled the installer: the banner offers Update again.
+    lines=$(ulog | grep -c "Install status 3" || true)
+    if [ "$lines" -gt "$seen_lines" ] && [ "$presses" -lt 3 ]; then
+      seen_lines=$lines; presses=$((presses+1)); sleep 2; press_update || true
+    fi
     sleep 3
   done
-  adb logcat -d -s AutoBuildsUpdater:* > "$OUT/$ID-api$API-updater.log"
+  ulog > "$OUT/$ID-api$API-updater.log"
   if [ -n "$updated" ]; then
     adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     sleep 6
@@ -120,9 +147,9 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
     result "$ID" passed "$V1 -> $V2" $((SECONDS-START))
   else
     shot "$ID" not-updated
-    adb logcat -d > "$OUT/$ID-api$API-full.log"
-    diagnose "$ID"
+    adb logcat -d -T "$SINCE" > "$OUT/$ID-api$API-full.log"
     result "$ID" failed "still $(installed_version "$PKG")" $((SECONDS-START))
+    diagnose "$ID"
   fi
   adb uninstall "$PKG" >/dev/null 2>&1 || true
   echo "::endgroup::"
