@@ -18,6 +18,7 @@ from src import (
     apkfab,
     codeberg,
     androidapksbox,
+    download_cache,
 )
 
 
@@ -179,7 +180,17 @@ def reset_platform_breaker() -> None:
     _platform_failure_counts.clear()
 
 
+def set_apk_metadata(metadata: dict) -> None:
+    """Restore the app release dates of a cached download (src/download_cache.py)."""
+    global _last_apk_metadata
+    _last_apk_metadata = dict(metadata or {})
+
+
 def download_resource(url: str, name: str = None) -> Path:
+    cached = download_cache.get_resource(url, name)
+    if cached is not None:
+        _downloaded_at_by_path[str(cached)] = local_now()
+        return cached
     last_error = None
     for attempt in range(2):
         filepath = Path(name) if name else None
@@ -205,6 +216,7 @@ def download_resource(url: str, name: str = None) -> Path:
                 f"URL: {final_url} [{downloaded_size}/{total_size}] -> \"{filepath}\" [1]"
             )
             _downloaded_at_by_path[str(filepath)] = local_now()
+            download_cache.put_resource(url, filepath)
             return filepath
         except Exception as e:
             last_error = e

@@ -231,6 +231,16 @@ jobs:
           echo "source=$SRC" >> "$GITHUB_OUTPUT"
           echo "Resolved manual target: $APP / $SRC"
 
+      - name: Restore Download Cache
+        # APKs and patch/CLI files from earlier runs (src/download_cache.py).
+        id: dl-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/autobuilds
+          key: downloads-${{ steps.resolve-target.outputs.app_name }}-${{ steps.resolve-target.outputs.source }}-none
+          restore-keys: |
+            downloads-${{ steps.resolve-target.outputs.app_name }}-${{ steps.resolve-target.outputs.source }}-
+
       - name: Resolve release channel
         id: resolve-channel
         env:
@@ -368,6 +378,22 @@ jobs:
           test -s new_manifest.json
           cp new_manifest.json manual-output/new_manifest.json
           echo "Prepared ${#apks[@]} APK(s) and build records."
+
+      - name: Compute Download Cache Key
+        id: dl-key
+        if: always()
+        run: |
+          mkdir -p ~/.cache/autobuilds
+          sum=$(cd ~/.cache/autobuilds && find . -type f -printf '%P %s\n' | sort | sha256sum | cut -c1-16)
+          echo "key=downloads-${{ steps.resolve-target.outputs.app_name }}-${{ steps.resolve-target.outputs.source }}-$sum" >> "$GITHUB_OUTPUT"
+
+      - name: Save Download Cache
+        # Saved only when its contents changed (the key is a hash of them).
+        if: always() && steps.dl-key.outputs.key != steps.dl-cache.outputs.cache-matched-key
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/autobuilds
+          key: ${{ steps.dl-key.outputs.key }}
 
       - name: Upload Manual Build Artifact
         uses: actions/upload-artifact@v6
