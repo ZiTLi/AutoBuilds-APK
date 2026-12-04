@@ -156,6 +156,9 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
         # The app sent the user to "Install unknown apps": allow it and go back.
         xy=$(python3 "$HERE/ui_find.py" "$OUT/ui.xml" "Allow from this source")
         adb shell input tap $xy; sleep 1; adb shell input keyevent KEYCODE_BACK
+      elif xy=$(python3 "$HERE/ui_find.py" "$OUT/ui.xml" "Allow|Разрешить" "$PKG"); then
+        # Installs are not allowed yet: the screen's permission check offers Allow.
+        adb shell input tap $xy
       elif xy=$(python3 "$HERE/ui_find.py" "$OUT/ui.xml" "update|install|ok|next" "packageinstaller"); then
         # The installer dialog: let it settle, then confirm.
         sleep 2; adb shell input tap $xy
