@@ -84,6 +84,7 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   fi
   adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
   # Only this app's log lines from now on (logcat -c fails on some images).
+  adb logcat -c >/dev/null 2>&1 || true
   BASE=$(adb logcat -d -s AutoBuildsUpdater:I 2>/dev/null | wc -l)
   FULLBASE=$(adb logcat -d 2>/dev/null | wc -l)
   ulog() { adb logcat -d -s AutoBuildsUpdater:I 2>/dev/null | tail -n +$((BASE+1)); }
