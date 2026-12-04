@@ -1,10 +1,14 @@
-name: Deploy Obtainium import page
+name: Deploy site and Obtainium feeds
 
 on:
   push:
     branches: [main]
     paths:
       - "docs/**"
+      - "site/**"
+      - "patches/**"
+      - "scripts/build_site.py"
+      - "obtainium-apps.json"
       - ".github/workflows/deploy-pages.yml"
   workflow_run:
     workflows: ["Auto Build and Release Morphe", "Manual Patch and Update"]
@@ -36,6 +40,20 @@ jobs:
           # the run, after head_sha, and that bot push (GITHUB_TOKEN) does not
           # trigger this workflow's push event on its own.
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref }}
+      - name: Build site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Catalog (index.html) + full app pages in place of the minimal feed
+        # pages. The script checks every app page keeps exactly the feed's APK
+        # link(s) for Obtainium. If it fails, the committed minimal feed pages
+        # are deployed as before and the old import page serves as index.
+        run: |
+          if ! python3 scripts/build_site.py; then
+            echo "::warning::Site build failed; deploying the minimal feed pages and the old import page"
+            git checkout -- docs/feed
+            cp docs/obtainium/index.html docs/index.html
+          fi
+
       - name: Configure Pages
         uses: actions/configure-pages@v6
         with:
