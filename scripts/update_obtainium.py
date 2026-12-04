@@ -143,7 +143,9 @@ def main():
   # app's own additionalSettings to disable version detection the first time
   # the formats fail to match).
   settings={
-   "versionExtractionRegEx":re.escape(app)+r"-v([\d][\w.]*)-"+re.escape(source)+r"-v(.+?)(?:-dev)?\.apk$",
+   # App version may contain "-" (X: "12.46.1-prod.01"), so match it lazily
+   # up to "-<source>-v" instead of stopping at the first "-".
+   "versionExtractionRegEx":re.escape(app)+r"-v(\d[\w.\-]*?)-"+re.escape(source)+r"-v(.+?)(?:-dev)?\.apk$",
    "matchGroupToUse":"$1 v$2",
    "apkFilterRegEx":re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
    "installerMode":"system",

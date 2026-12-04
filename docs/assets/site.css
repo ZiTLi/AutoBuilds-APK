@@ -3,10 +3,13 @@
   --accent:#238636;--accent-hover:#2ea043;--link:#58a6ff;--dev:#d29922;--radius:14px;
   color-scheme:dark;
 }
+/* Theme: system by default; the sun/moon button stores an explicit choice in data-theme. */
 @media (prefers-color-scheme:light){
-  :root{--bg:#f6f8fa;--surface:#fff;--surface-2:#f0f3f6;--border:#d0d7de;--text:#1f2328;--muted:#59636e;
+  :root:not([data-theme=dark]){--bg:#f6f8fa;--surface:#fff;--surface-2:#f0f3f6;--border:#d0d7de;--text:#1f2328;--muted:#59636e;
     --accent:#1f883d;--accent-hover:#1a7f37;--link:#0969da;--dev:#9a6700;color-scheme:light}
 }
+:root[data-theme=light]{--bg:#f6f8fa;--surface:#fff;--surface-2:#f0f3f6;--border:#d0d7de;--text:#1f2328;--muted:#59636e;
+    --accent:#1f883d;--accent-hover:#1a7f37;--link:#0969da;--dev:#9a6700;color-scheme:light}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -19,7 +22,15 @@ code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgrou
 .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:12px}
 .brand{font-weight:750;font-size:18px;color:var(--text)}
 .back{color:var(--text);font-weight:600}
-.topbar nav{display:flex;gap:18px;font-size:14px}.topbar nav a{color:var(--muted)}
+.topbar nav{display:flex;align-items:center;gap:18px;font-size:14px}.topbar nav a{color:var(--muted)}
+.theme-toggle{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer}
+.theme-toggle:hover{background:var(--surface-2)}
+.theme-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-toggle .icon-moon{fill:currentColor;stroke:none}
+/* Show the icon of the theme the button switches to. */
+.theme-toggle .icon-sun{display:none}
+:root[data-theme=dark] .theme-toggle .icon-sun{display:block}:root[data-theme=dark] .theme-toggle .icon-moon{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .theme-toggle .icon-sun{display:block}:root:not([data-theme=light]) .theme-toggle .icon-moon{display:none}}
 
 .intro{padding:34px 0 8px}
 .intro h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 10px}
@@ -111,6 +122,7 @@ details[open] summary::after{content:"▴"}
 @media (max-width:600px){
   .wrap{padding:0 14px}
   .topbar nav a:first-child{display:none}
+  .topbar nav{gap:12px}
   .grid{grid-template-columns:1fr;gap:8px}
   .intro{padding:16px 0 0}.intro h1{font-size:23px;margin:0}.intro p{display:none}
   .filters{gap:8px}.filters select{flex:1}

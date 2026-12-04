@@ -197,6 +197,8 @@ jobs:
           name: apk-${{ matrix.app_name }}-${{ matrix.source }}
           path: "${{ matrix.app_name }}-*.apk"
           if-no-files-found: ignore
+          # Only handed to the publish job of this run; the APK lives on in the release.
+          retention-days: 1
 
       - name: Upload Build Records
         if: always()
@@ -205,6 +207,7 @@ jobs:
           name: build-records-${{ matrix.app_name }}-${{ matrix.source }}
           path: build_records/
           if-no-files-found: ignore
+          retention-days: 7
 
   publish-app-releases:
     name: Publish Independent App Releases

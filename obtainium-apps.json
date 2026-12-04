@@ -4,62 +4,62 @@
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/wps-office-ginarena.html",
     "author": "ZiTLi",
     "name": "WPS Office (ginarena)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"wps\\\\-office-v([\\\\d][\\\\w.]*)-ginarena-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"wps\\\\-office-v.*-ginarena-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"wps\\\\-office-v(\\\\d[\\\\w.\\\\-]*?)-ginarena-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"wps\\\\-office-v.*-ginarena-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "app.morphe.android.apps.photos",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-photos-akash-sriram.html",
     "author": "ZiTLi",
     "name": "Google Photos (akash-sriram)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"google\\\\-photos-v([\\\\d][\\\\w.]*)-akash\\\\-sriram-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"google\\\\-photos-v.*-akash\\\\-sriram-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"google\\\\-photos-v(\\\\d[\\\\w.\\\\-]*?)-akash\\\\-sriram-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"google\\\\-photos-v.*-akash\\\\-sriram-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "anddea.youtube",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube-rvx.html",
     "author": "ZiTLi",
     "name": "YouTube (rvx)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"youtube-v([\\\\d][\\\\w.]*)-rvx-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"youtube-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"youtube-v(\\\\d[\\\\w.\\\\-]*?)-rvx-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"youtube-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.reddit.frontpage",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/reddit-morphe.html",
     "author": "ZiTLi",
     "name": "Reddit (morphe)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"reddit-v([\\\\d][\\\\w.]*)-morphe-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"reddit-v.*-morphe-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"reddit-v(\\\\d[\\\\w.\\\\-]*?)-morphe-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"reddit-v.*-morphe-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "anddea.youtube.music",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube-music-rvx.html",
     "author": "ZiTLi",
     "name": "YouTube Music (rvx)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"youtube\\\\-music-v([\\\\d][\\\\w.]*)-rvx-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"youtube\\\\-music-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"youtube\\\\-music-v(\\\\d[\\\\w.\\\\-]*?)-rvx-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"youtube\\\\-music-v.*-rvx-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.zhiliaoapp.musically",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/tiktok-icysymmetra.html",
     "author": "ZiTLi",
     "name": "TikTok (icysymmetra)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"tiktok-v([\\\\d][\\\\w.]*)-icysymmetra-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"tiktok-v.*-icysymmetra-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"tiktok-v(\\\\d[\\\\w.\\\\-]*?)-icysymmetra-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"tiktok-v.*-icysymmetra-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.rarlab.rar",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/rar-rushiranpise.html",
     "author": "ZiTLi",
     "name": "Rar (rushiranpise)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"rar-v([\\\\d][\\\\w.]*)-rushiranpise-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"rar-v.*-rushiranpise-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"rar-v(\\\\d[\\\\w.\\\\-]*?)-rushiranpise-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"rar-v.*-rushiranpise-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.twitter.android",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/x-new-piko-dev.html",
     "author": "ZiTLi",
     "name": "X New (piko-dev)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"x\\\\-new-v([\\\\d][\\\\w.]*)-piko\\\\-dev-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"x\\\\-new-v.*-piko\\\\-dev-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"x\\\\-new-v(\\\\d[\\\\w.\\\\-]*?)-piko\\\\-dev-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"x\\\\-new-v.*-piko\\\\-dev-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.viber.voip",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/viber-hxreborn.html",
     "author": "ZiTLi",
     "name": "Viber (hxreborn)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"viber-v([\\\\d][\\\\w.]*)-hxreborn-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"viber-v.*-hxreborn-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"viber-v(\\\\d[\\\\w.\\\\-]*?)-hxreborn-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"viber-v.*-hxreborn-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]

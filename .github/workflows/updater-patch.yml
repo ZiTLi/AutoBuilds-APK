@@ -75,6 +75,7 @@ jobs:
           name: updater-mpp
           path: dist/*.mpp
           if-no-files-found: error
+          retention-days: 14
 
   prepare-tests:
     name: Patch test apps
@@ -146,6 +147,7 @@ jobs:
             prepared/apps.json
             prepared/install/*.apk
           if-no-files-found: error
+          retention-days: 3
 
   emulator-test:
     name: Universality test (API ${{ matrix.api }})
@@ -186,6 +188,7 @@ jobs:
           name: updater-test-results-api${{ matrix.api }}
           path: results/
           if-no-files-found: ignore
+          retention-days: 14
 
   report:
     name: Test report and cleanup

@@ -58,7 +58,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "2"
+ASSET_VERSION = "3"
 
 esc = html.escape
 
@@ -306,7 +306,13 @@ def head(title, description, depth):
 <meta name="description" content="{esc(description)}">
 <title>{esc(title)}</title>
 <link rel="stylesheet" href="{prefix}assets/site.css?v={ASSET_VERSION}">
-<script>document.documentElement.classList.add(/Android/i.test(navigator.userAgent)?'is-android':'is-desktop')</script>
+<script>
+(function(d){{var h=d.documentElement,t;h.classList.add(/Android/i.test(navigator.userAgent)?'is-android':'is-desktop');
+try{{t=localStorage.getItem('theme')}}catch(e){{}}if(t==='light'||t==='dark')h.dataset.theme=t;
+d.addEventListener('click',function(e){{if(!e.target.closest('#theme-toggle'))return;
+var cur=h.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'),next=cur==='light'?'dark':'light';
+h.dataset.theme=next;try{{localStorage.setItem('theme',next)}}catch(e){{}}}});}})(document);
+</script>
 </head>
 """
 
@@ -317,7 +323,11 @@ def topbar(depth, back=False):
             else f'<a class="brand" href="{prefix}">AutoBuilds</a>')
     return f"""<header class="topbar"><div class="wrap">
  {left}
- <nav><a href="{prefix}#help">Как установить</a><a href="{REPO_URL}" rel="noopener">GitHub</a></nav>
+ <nav><a href="{prefix}#help">Как установить</a><a href="{REPO_URL}" rel="noopener">GitHub</a>
+  <button type="button" class="theme-toggle" id="theme-toggle" title="Светлая или тёмная тема" aria-label="Переключить тему">
+   <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+   <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button></nav>
 </div></header>
 """
 
