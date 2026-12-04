@@ -34,6 +34,21 @@ tap_text() { # tap_text REGEX [PACKAGE_REGEX]
   adb shell input tap $xy
 }
 
+diagnose() { # print what the job log needs to explain a failure (artifacts may be unreachable)
+  echo "--- updater log ($1)"; cat "$OUT/$1-api$API-updater.log"
+  echo "--- related logcat ($1)"
+  grep -iE "AutoBuilds|PackageInstaller|InstallStart|BackgroundActivityStart|Background activity|ActivityTaskManager: START|AndroidRuntime|FATAL" "$OUT/$1-api$API-full.log" | tail -n 60
+  echo "--- screen texts"
+  dump_ui && python3 - "$OUT/ui.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+try:
+    for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+        t = n.get("text") or n.get("content-desc")
+        if t: print(n.get("package"), "|", t, "|", n.get("resource-id"))
+except Exception as e: print(e)
+PY
+}
+
 installed_version() {
   adb shell dumpsys package "$1" | sed -n 's/.*versionName=//p' | head -n1 | tr -d '\r'
 }
@@ -52,7 +67,7 @@ for a in json.load(open(sys.argv[1]))["apps"]:
     print("\t".join([a["id"], a["package"], a["installed_version"], a["update_version"]]))
 PY
 
-while IFS=$'\t' read -r ID PKG V1 V2; do
+while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   echo "::group::$ID ($PKG) on API $API"
   START=$SECONDS
   adb uninstall "$PKG" >/dev/null 2>&1 || true
@@ -78,6 +93,7 @@ while IFS=$'\t' read -r ID PKG V1 V2; do
   if [ -z "$shown" ]; then
     shot "$ID" no-banner
     adb logcat -d > "$OUT/$ID-api$API-full.log"
+    diagnose "$ID"
     result "$ID" failed "banner not shown" $((SECONDS-START))
     echo "::endgroup::"; continue
   fi
@@ -105,11 +121,12 @@ while IFS=$'\t' read -r ID PKG V1 V2; do
   else
     shot "$ID" not-updated
     adb logcat -d > "$OUT/$ID-api$API-full.log"
+    diagnose "$ID"
     result "$ID" failed "still $(installed_version "$PKG")" $((SECONDS-START))
   fi
   adb uninstall "$PKG" >/dev/null 2>&1 || true
   echo "::endgroup::"
-done < "$OUT/apps.tsv"
+done 3< "$OUT/apps.tsv"
 
 cat "$RESULTS"
 # Fail the job when any app failed.
