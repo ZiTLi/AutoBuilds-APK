@@ -99,7 +99,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          pip install requests
+          pip install -r requirements.txt
           python updater-patch/ci/prepare_test_apps.py \
             --mpp "$(ls dist/*.mpp | head -n1)" \
             --repo "${{ github.repository }}" \
