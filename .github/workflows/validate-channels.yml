@@ -48,11 +48,9 @@ jobs:
             scripts/build_site.py scripts/storage_status.py
 
       - name: Run offline regression tests
+        # Every test file under tests/. The build workflows no longer repeat
+        # these: they build code from main, which was validated on push/PR.
         run: |
-          python tests/test_channel.py
-          python tests/test_record_build.py
-          python tests/test_update_planner.py
-          python -m unittest discover -s tests -p "test_version_name_format.py" -v
-          python -m unittest discover -s tests -p "test_release_notes_changelog.py" -v
-          python -m unittest discover -s tests -p "test_extra_patches.py" -v
-          python -m unittest discover -s tests -p "test_build_site.py" -v
+          pip install pytest==9.2.0
+          python -m pytest tests -v
+          python tests/test_play_updates.py
