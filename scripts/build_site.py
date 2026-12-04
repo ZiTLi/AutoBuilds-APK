@@ -295,8 +295,8 @@ def probe_icons(apps):
 
 def fetch_icons(apps, out_dir):
     """Original icon for each app into assets/icons/<app>.<ext>, trying in
-    order: Google Play, APKPure (both by the unpatched package from
-    apps/*/<app>.json), then the launcher icon inside our own released APK.
+    order: Google Play (by the unpatched package from apps/*/<app>.json),
+    then the launcher icon inside our own released APK.
     Best effort: an app without an icon keeps its coloured letter."""
     icons_dir = Path(out_dir) / "assets" / "icons"
     icons_dir.mkdir(parents=True, exist_ok=True)
@@ -310,7 +310,9 @@ def fetch_icons(apps, out_dir):
             pkg = original_package(name)
             tries = []
             if pkg:
-                tries += [("Google Play", lambda: icon_from_play(pkg)), ("APKPure", lambda: icon_from_apkpure(pkg))]
+                # APKPure (icon_from_apkpure) is not tried: Cloudflare answers 403
+                # to GitHub runners (measured 2026-12-04, 9 of 9 apps).
+                tries.append(("Google Play", lambda: icon_from_play(pkg)))
             if app["apks"]:
                 tries.append(("APK", lambda: icon_from_apk(app["apks"][0]["url"])))
             for label, fn in tries:
