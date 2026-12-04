@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "app_name": "wps-office",
+  "source": "ginarena",
+  "channel": "auto",
+  "package_id": "cn.wps.moffice_eng",
+  "app_version": "26.11.1",
+  "patch_version": "2.16.0",
+  "version_name": "26.11.1 v2.16.0",
+  "release_tag": "wps-office-v26.11.1-v2.16.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/wps-office-v26.11.1-v2.16.0",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "wps-office-v26.11.1-ginarena-v2.16.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/wps-office-v26.11.1-v2.16.0/wps-office-v26.11.1-ginarena-v2.16.0.apk"
+    }
+  ]
+}

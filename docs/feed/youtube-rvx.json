@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "app_name": "youtube",
+  "source": "rvx",
+  "channel": "auto",
+  "package_id": "anddea.youtube",
+  "app_version": "21.45.90",
+  "patch_version": "1.57.0",
+  "version_name": "21.45.90 v1.57.0",
+  "release_tag": "youtube-v21.45.90-v1.57.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/youtube-v21.45.90-v1.57.0",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "youtube-v21.45.90-rvx-v1.57.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/youtube-v21.45.90-v1.57.0/youtube-v21.45.90-rvx-v1.57.0.apk"
+    }
+  ]
+}
