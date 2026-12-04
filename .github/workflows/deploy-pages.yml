@@ -27,7 +27,12 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # After a build, deploy only when it ran on main: a Manual Patch started
+    # from a test branch must not publish that branch's site.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == github.event.repository.default_branch)
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -40,7 +45,7 @@ jobs:
           # run's head_sha: the build pipelines commit docs/feed at the end of
           # the run, after head_sha, and that bot push (GITHUB_TOKEN) does not
           # trigger this workflow's push event on its own.
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.ref }}
       - name: Build site
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
