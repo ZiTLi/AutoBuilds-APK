@@ -45,7 +45,7 @@ ARCH_CONFIG = REPO_ROOT / "arch-config.json"
 SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 sys.path.insert(0, str(REPO_ROOT))
-from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel
+from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel, extract_patch_version
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
@@ -53,6 +53,15 @@ CHANNEL = normalize_channel(os.environ.get("CHANNEL", "auto"))
 CHANNEL_MIGRATIONS: set[tuple[str, str]] = set()
 ONLY_APP = os.environ.get("ONLY_APP", "").strip().lower()
 ONLY_SOURCE = os.environ.get("ONLY_SOURCE", "").strip().lower()
+# Plan only app/source pairs that already have a release in this channel and
+# leave the rest out, instead of falling back to a full rebuild. Used when the
+# daily run also refreshes the manual (DEV) builds: a manual pair that was
+# never published is not rebuilt by it.
+SKIP_UNPUBLISHED = os.environ.get("SKIP_UNPUBLISHED", "").strip().lower() in ("true", "1", "yes")
+UNPUBLISHED_PAIRS: set[tuple[str, str]] = set()
+# Releases of manual builds made before manifests recorded extra patches were
+# all built with the in-app updater (the manual workflow's "updater" switch).
+LEGACY_DEV_EXTRA_PATCHES = ["updater"]
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -785,6 +794,13 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
         apk_names.extend(release_apks)
         logging.info(f"  Loaded {app}/{source}: {tag}, {len(release_apks)} APK(s)")
 
+    if missing and SKIP_UNPUBLISHED:
+        logging.info("Not published in this channel yet, left out: " + ", ".join(missing))
+        for pair in missing:
+            app, _, source = pair.partition("/")
+            UNPUBLISHED_PAIRS.add((app.lower(), source.lower()))
+        return merged, sorted(set(apk_names))
+
     if missing:
         logging.error("Dedicated release manifests are missing for: " + ", ".join(missing))
         return None, []
@@ -891,6 +907,26 @@ def _is_newer_version(candidate: str, reference: str) -> bool:
 
 
 
+def _extra_patches_of(entry: Optional[dict]) -> List[str]:
+    """Extra patch sources the published build of this entry applied."""
+    if not entry:
+        return []
+    if "extra_patches" in entry:
+        return [str(x) for x in (entry.get("extra_patches") or []) if str(x).strip()]
+    return list(LEGACY_DEV_EXTRA_PATCHES) if CHANNEL == "dev" else []
+
+
+def _published_patch_version(entry: dict) -> str:
+    """Patch bundle version of the published APK, from its file name."""
+    apk = str(entry.get("apk") or "")
+    if not apk:
+        return ""
+    try:
+        return extract_patch_version(apk, entry["app_name"], entry["source"], CHANNEL)
+    except Exception:
+        return ""
+
+
 def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                      existing_apks: List[str]) -> Tuple[List[dict], List[str], dict]:
     """Decide which entries need rebuilding.
@@ -958,6 +994,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             # Carry the verified Package ID forward for unchanged APKs.
             "package_id": (old or {}).get("package_id", ""),
             "pending_app_version": (old or {}).get("pending_app_version", ""),
+            "extra_patches": _extra_patches_of(old),
         }
 
         reasons: List[str] = []
@@ -1091,12 +1128,21 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         # built_version: what the current release ships, so the builder can
         # fall back to an older compatible version only if it is still newer.
         published = ""
+        published_patch = ""
+        extras: List[str] = []
         for ent in new_entries.values():
             if (ent.get("app_name"), ent.get("source")) == pair and ent.get("built_version"):
                 published = ent["built_version"]
+                published_patch = _published_patch_version(ent)
+                extras = ent.get("extra_patches") or []
                 break
         deduped.append({"app_name": e["app_name"], "source": e["source"],
-                        "built_version": published})
+                        "channel": CHANNEL,
+                        "built_version": published,
+                        # The builder never goes below this pair, and builds
+                        # the very same pair again only when forced.
+                        "built_patch_version": published_patch,
+                        "extra_patches": ",".join(extras)})
 
     # Drop carry-overs whose (app, source) is being rebuilt -- the rebuild will
     # produce fresh APKs for ALL arches of that pair, so the old ones are stale.
@@ -1144,7 +1190,8 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
 def emit_full_rebuild(reason: str) -> None:
     """Seed the manifest with a deliberate first full rebuild when no prior manifest exists."""
     logging.warning(f"Falling back to FULL rebuild: {reason}")
-    full = build_full_matrix()
+    full = [dict(e, built_version="", built_patch_version="", extra_patches="")
+            for e in build_full_matrix()]
     Path("build_matrix.json").write_text(json.dumps(full), encoding="utf-8")
     Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
     # Seed the manifest with planner metadata even on the first migration
@@ -1184,16 +1231,17 @@ def main() -> int:
         full = build_full_matrix()
         logging.info(f"Full matrix: {len(full)} (app, source, arch) entries")
 
+        # Read the published state even when forced: the builder needs the
+        # published pair as its floor (never older, same pair only when forced).
+        old_manifest, existing_apks = fetch_dedicated_release_state()
         if FORCE_FULL:
             logging.info("FORCE_FULL_REBUILD=true -> rebuilding everything")
-            old_manifest = None
-        else:
-            old_manifest, existing_apks = fetch_dedicated_release_state()
-        if FORCE_FULL:
-            existing_apks = []
+        if UNPUBLISHED_PAIRS:
+            full = [e for e in full
+                    if (e["app_name"].lower(), e["source"].lower()) not in UNPUBLISHED_PAIRS]
         logging.info(f"Existing release has {len(existing_apks)} APK assets")
 
-        if old_manifest is None and not FORCE_FULL:
+        if old_manifest is None:
             # No manifest yet -> first incremental run; rebuild everything once
             # to populate it. (Future runs will be incremental.)
             emit_full_rebuild("no manifest in existing release (first incremental run)")

@@ -196,6 +196,8 @@ def main():
             # Set when an older compatible version was built because the newest
             # was not downloadable yet; cleared by the next normal build.
             "pending_app_version":str(record.get("pending_app_version") or ""),
+            # Extra patch bundles (e.g. the updater) this build applied.
+            "extra_patches":list(record.get("extra_patches") or []),
         })
         if record.get("version_mode"):
             entry["version_mode"]=record["version_mode"]

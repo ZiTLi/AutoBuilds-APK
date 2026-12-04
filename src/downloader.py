@@ -1,4 +1,5 @@
 import json
+import os
 import logging
 import re
 import time
@@ -278,7 +279,15 @@ def get_patch_release_candidates(source: str, limit: int = MAX_PATCH_RELEASES) -
     tag = "latest" if raw_tag is None else str(raw_tag).strip()
     if provider != "github" or not user or not repo:
         return [None]
-    if tag not in ("", "dev", "prerelease"):
+    stable_only = False
+    if tag == "latest" and (os.environ.get("RELEASE_POLICY") or "").strip():
+        # Automatic builds (RELEASE_POLICY set, see src/release_floor.py) may
+        # fall back to the previous stable releases of a "latest" source when
+        # the newest one builds nothing new; the release floor stops them
+        # from going below the published patch version. Pre-releases stay
+        # out: "latest" never meant dev builds.
+        stable_only = True
+    elif tag not in ("", "dev", "prerelease"):
         # A pinned tag ("latest", or an exact version) is an explicit choice
         # to use exactly that one release. The fallback chain only applies
         # to sources that already opted into "whatever is newest" (tag ""),
@@ -286,7 +295,13 @@ def get_patch_release_candidates(source: str, limit: int = MAX_PATCH_RELEASES) -
         # downgraded to -- or retried against -- an older or dev build.
         return [None]
 
-    releases = utils.list_recent_releases(user, repo, limit=limit)
+    if stable_only:
+        releases = [
+            r for r in utils.list_recent_releases(user, repo, limit=limit * 4)
+            if not r.get("prerelease") and not r.get("draft")
+        ][:limit]
+    else:
+        releases = utils.list_recent_releases(user, repo, limit=limit)
     return releases or [None]
 
 

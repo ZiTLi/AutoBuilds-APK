@@ -1,0 +1,121 @@
+"""Release floor of the automatic build: never older than the published pair,
+the same pair only when forced (src/release_floor.py)."""
+import os
+import sys
+from pathlib import Path
+from unittest import mock
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src import release_floor  # noqa: E402
+from src.release_floor import ReleaseFloor  # noqa: E402
+
+
+def test_patch_versions_order_releases_above_their_prereleases():
+    cmp = release_floor.compare_patch_versions
+    assert cmp("1.59.0", "1.58.0") == 1
+    assert cmp("1.20.0", "1.20.0-dev.3") == 1
+    assert cmp("1.20.0-dev.3", "1.20.0-dev.2") == 1
+    assert cmp("1.20.0-dev.10", "1.20.0-dev.9") == 1
+    assert cmp("v2.4.0", "2.4.0") == 0
+    assert cmp("1.21.0-dev.1", "1.20.0") == 1
+    assert cmp("unknown", "1.0.0") is None
+
+
+def test_new_app_with_same_patch_is_allowed():
+    floor = ReleaseFloor("21.45.90", "1.59.0", force=False)
+    assert floor.pair_allowed("21.46.10", "1.59.0")
+
+
+def test_same_app_with_new_patch_is_allowed():
+    floor = ReleaseFloor("21.45.90", "1.59.0", force=False)
+    assert floor.pair_allowed("21.45.90", "1.60.0")
+
+
+def test_same_pair_is_skipped_unless_forced():
+    assert not ReleaseFloor("21.45.90", "1.59.0", force=False).pair_allowed("21.45.90", "1.59.0")
+    assert ReleaseFloor("21.45.90", "1.59.0", force=True).pair_allowed("21.45.90", "1.59.0")
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_older_app_or_patch_is_never_allowed(force):
+    floor = ReleaseFloor("21.45.90", "1.59.0", force=force)
+    assert not floor.pair_allowed("21.44.00", "1.60.0")
+    assert not floor.pair_allowed("21.46.00", "1.58.0")
+    assert not floor.patch_allowed("1.58.0")
+    assert floor.patch_allowed("1.59.0")
+
+
+def test_unknown_published_version_means_no_floor():
+    floor = ReleaseFloor("", "", force=False)
+    assert floor.pair_allowed("1.0", "0.1.0")
+    assert floor.patch_allowed("0.0.1")
+
+
+def test_policy_comes_from_the_environment():
+    with mock.patch.dict(os.environ, {"RELEASE_POLICY": ""}):
+        assert release_floor.current_floor() is None
+    env = {"RELEASE_POLICY": "force", "PREVIOUS_BUILT_VERSION": "1.0",
+           "PREVIOUS_PATCH_VERSION": "2.0.0"}
+    with mock.patch.dict(os.environ, env):
+        assert release_floor.current_floor() == ReleaseFloor("1.0", "2.0.0", True)
+    with mock.patch.dict(os.environ, {"RELEASE_POLICY": "bogus"}):
+        with pytest.raises(ValueError):
+            release_floor.current_floor()
+
+
+def test_latest_source_falls_back_to_stable_releases_only_under_a_policy():
+    from src import downloader
+    from tests.test_patch_release_fallback import _with_source
+    entries = [
+        {"name": "x"},
+        {"user": "Org", "repo": "some-cli", "tag": "latest", "role": "tool"},
+        {"user": "Org", "repo": "some-patches", "tag": "latest"},
+    ]
+    releases = [
+        {"tag_name": "v3.0.0-dev.1", "prerelease": True},
+        {"tag_name": "v2.0.0"},
+        {"tag_name": "v1.0.0"},
+    ]
+
+    def check():
+        with mock.patch.object(downloader.utils, "list_recent_releases", lambda *a, **k: list(releases)):
+            with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
+                tags = [r["tag_name"] for r in downloader.get_patch_release_candidates("s", limit=3)]
+            with mock.patch.dict(os.environ, {"RELEASE_POLICY": ""}):
+                manual = downloader.get_patch_release_candidates("s", limit=3)
+        return tags, manual
+
+    tags, manual = _with_source("s", entries, check)
+    assert tags == ["v2.0.0", "v1.0.0"]
+    assert manual == [None]
+
+
+def test_nothing_new_is_a_skip_under_a_policy_and_an_error_without_one():
+    import src.__main__ as builder
+
+    def exhausted(*_a, **_k):
+        raise builder._NothingNewToPublish("patches support nothing newer")
+
+    with mock.patch.object(builder, "_build_arches_with_fallback", exhausted):
+        with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto", "GITHUB_STEP_SUMMARY": ""}):
+            with pytest.raises(SystemExit) as stop:
+                builder._build_and_maybe_skip("app", "src", ["universal"])
+            assert stop.value.code == 0
+        with mock.patch.dict(os.environ, {"RELEASE_POLICY": ""}):
+            with pytest.raises(builder._PatchReleaseExhausted):
+                builder._build_and_maybe_skip("app", "src", ["universal"])
+
+
+def test_tool_errors_still_fail_under_a_policy():
+    import src.__main__ as builder
+
+    def crash(*_a, **_k):
+        raise RuntimeError("java crashed")
+
+    with mock.patch.object(builder, "_build_arches_with_fallback", crash):
+        with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
+            with pytest.raises(RuntimeError):
+                builder._build_and_maybe_skip("app", "src", ["universal"])
