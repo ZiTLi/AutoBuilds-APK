@@ -297,7 +297,10 @@ def get_patch_release_candidates(source: str, limit: int = MAX_PATCH_RELEASES) -
 
     if stable_only:
         releases = [
-            r for r in utils.list_recent_releases(user, repo, limit=limit * 4)
+            # A full page: repos such as MorpheApp/morphe-patches publish a
+            # dozen or more dev pre-releases between two stable releases, so a
+            # short window would hold only the newest stable one.
+            r for r in utils.list_recent_releases(user, repo, limit=100)
             if not r.get("prerelease") and not r.get("draft")
         ][:limit]
     else:

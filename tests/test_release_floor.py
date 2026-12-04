@@ -93,6 +93,30 @@ def test_latest_source_falls_back_to_stable_releases_only_under_a_policy():
     assert manual == [None]
 
 
+def test_stable_fallback_looks_past_many_prereleases():
+    from src import downloader
+    from tests.test_patch_release_fallback import _with_source
+    entries = [
+        {"name": "x"},
+        {"user": "Org", "repo": "some-cli", "tag": "latest", "role": "tool"},
+        {"user": "Org", "repo": "some-patches", "tag": "latest"},
+    ]
+    # Like MorpheApp/morphe-patches: v2.5.0, then 15 dev builds, then v2.4.0.
+    releases = [{"tag_name": "v2.5.0"}] + [
+        {"tag_name": f"v2.5.0-dev.{n}", "prerelease": True} for n in range(15, 0, -1)
+    ] + [{"tag_name": "v2.4.0"}, {"tag_name": "v2.3.0"}]
+
+    def fake_list(user, repo, limit=3):
+        return releases[:limit]
+
+    def check():
+        with mock.patch.object(downloader.utils, "list_recent_releases", fake_list):
+            with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
+                return [r["tag_name"] for r in downloader.get_patch_release_candidates("s", limit=3)]
+
+    assert _with_source("s", entries, check) == ["v2.5.0", "v2.4.0", "v2.3.0"]
+
+
 def test_nothing_new_is_a_skip_under_a_policy_and_an_error_without_one():
     import src.__main__ as builder
 
