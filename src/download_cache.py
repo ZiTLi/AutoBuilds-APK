@@ -113,7 +113,7 @@ def get_resource(url: str, name: str | None = None) -> Path | None:
     folder = _resource_dir(url)
     if folder is None or not folder.is_dir():
         return None
-    files = [p for p in folder.iterdir() if p.is_file()]
+    files = [p for p in folder.iterdir() if p.is_file() and p.name != ".url"]
     if len(files) != 1 or files[0].stat().st_size == 0:
         return None
     logging.info(f"♻️ Using cached {files[0].name}")
@@ -133,8 +133,42 @@ def put_resource(url: str, path: Path) -> None:
             shutil.rmtree(folder)
         folder.mkdir(parents=True)
         shutil.copy2(path, folder / Path(path).name)
+        (folder / ".url").write_text(url, encoding="utf-8")
     except Exception as e:
         logging.warning(f"Could not cache {path}: {e}")
+
+
+def prune_below_published(app: str, published_app: str, patch_repo: str,
+                          published_patch: str) -> None:
+    """Drop cached files the automatic build will never use again: this app's
+    APK versions below the published one, and this source's patch releases
+    below the published patch version (src/release_floor.py)."""
+    from src import release_floor, utils
+    base = root()
+    if base is None:
+        return
+    if published_app:
+        app_dir = base / "apks" / _safe(app)
+        for version_dir in (app_dir.glob("*/*") if app_dir.is_dir() else []):
+            version = version_dir.name.split("@", 1)[0]
+            if release_floor.compare_app_versions(version, published_app) == -1:
+                logging.info(f"Cache: dropping {app} v{version} (below published v{published_app})")
+                shutil.rmtree(version_dir, ignore_errors=True)
+    resources = base / "resources"
+    prefix = f"https://github.com/{patch_repo}/releases/download/".lower() if patch_repo else ""
+    if not (published_patch and prefix and resources.is_dir()):
+        return
+    for entry in resources.iterdir():
+        try:
+            url = (entry / ".url").read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if not url.lower().startswith(prefix):
+            continue
+        tag = url[len(prefix):].split("/", 1)[0]
+        if release_floor.compare_patch_versions(tag, published_patch) == -1:
+            logging.info(f"Cache: dropping {patch_repo} {tag} (below published patches v{published_patch})")
+            shutil.rmtree(entry, ignore_errors=True)
 
 
 def prune_resources(max_age_days: int = RESOURCE_MAX_AGE_DAYS) -> None:
