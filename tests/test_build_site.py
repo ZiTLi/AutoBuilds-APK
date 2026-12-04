@@ -79,6 +79,13 @@ class BuildSiteTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_site.check_obtainium_links(bad, "https://p/feed/a.html", feed_apks, {})
 
+    def test_pick_apk_icon_prefers_highest_density_square_mipmap(self):
+        names = ["res/mipmap-hdpi-v4/ic_launcher.png", "res/mipmap-xxxhdpi-v4/ic_launcher_round.png",
+                 "res/mipmap-xxxhdpi-v4/ic_launcher.png", "res/drawable-xxxhdpi/icon.png",
+                 "res/mipmap-anydpi-v26/ic_launcher.xml", "res/a1.png"]
+        self.assertEqual(build_site.pick_apk_icon(names), "res/mipmap-xxxhdpi-v4/ic_launcher.png")
+        self.assertIsNone(build_site.pick_apk_icon(["res/mipmap-anydpi-v26/ic_launcher.xml", "res/xY.png"]))
+
     def test_import_link_matches_browser_encoding(self):
         entry = {"id": "a.b", "name": "A (b)"}
         # encodeURIComponent(JSON.stringify(entry)), then encodeURIComponent again for the redirect.
