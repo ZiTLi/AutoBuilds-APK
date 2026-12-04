@@ -982,10 +982,28 @@ def _build_and_maybe_skip(app_name: str, source: str, arches: list[str]) -> list
         exit(0)
 
 
+def _patch_repo(source: str) -> str:
+    """owner/repo of the source's patch entry, or "" (for cache pruning)."""
+    path = utils.find_config_file(Path("sources"), source)
+    try:
+        entries = json.loads(path.read_text(encoding="utf-8")) if path else []
+    except Exception:
+        return ""
+    for entry in entries[1:] if isinstance(entries, list) else []:
+        if isinstance(entry, dict) and entry.get("user") and entry.get("repo") \
+                and not downloader._is_tool_entry(entry):
+            return f"{entry['user']}/{entry['repo']}"
+    return ""
+
+
 def main():
     download_cache.prune_resources()
     app_name = getenv("APP_NAME")
     source = getenv("SOURCE")
+    floor = release_floor.current_floor()
+    if floor and floor.app_version and app_name and source:
+        download_cache.prune_below_published(
+            app_name, floor.app_version, _patch_repo(source), floor.patch_version)
 
     if not app_name or not source:
         logging.error("APP_NAME and SOURCE environment variables must be set")

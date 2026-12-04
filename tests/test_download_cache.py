@@ -69,3 +69,29 @@ def test_download_resource_uses_the_cache(tmp_path, monkeypatch):
         with mock.patch.object(downloader.session, "get", side_effect=AssertionError("network used")):
             path = downloader.download_resource(url)
         assert path.read_bytes() == b"jar"
+
+
+def test_files_below_the_published_pair_are_dropped(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with mock.patch.dict(os.environ, {"DOWNLOAD_CACHE_DIR": str(tmp_path / "cache"), "DOWNLOAD_CACHE": ""}):
+        for ver in ("2026.47.0", "2026.48.0", "2026.49.0"):
+            f = tmp_path / f"reddit-{ver}.apk"
+            f.write_bytes(b"x")
+            download_cache.put_apk("reddit", ver, "universal", None, f)
+        urls = {
+            tag: f"https://github.com/MorpheApp/morphe-patches/releases/download/{tag}/patches.mpp"
+            for tag in ("v2.4.0-dev.15", "v2.4.0", "v2.5.0")
+        }
+        other = "https://github.com/Other/patches/releases/download/v1.0.0/patches.mpp"
+        f = tmp_path / "patches.mpp"
+        f.write_bytes(b"m")
+        for url in [*urls.values(), other]:
+            download_cache.put_resource(url, f)
+        download_cache.prune_below_published("reddit", "2026.48.0", "MorpheApp/morphe-patches", "2.4.0")
+        assert download_cache.get_apk("reddit", "2026.47.0", "universal")[0] is None
+        assert download_cache.get_apk("reddit", "2026.48.0", "universal")[0] is not None
+        assert download_cache.get_apk("reddit", "2026.49.0", "universal")[0] is not None
+        assert download_cache.get_resource(urls["v2.4.0-dev.15"]) is None
+        assert download_cache.get_resource(urls["v2.4.0"]) is not None
+        assert download_cache.get_resource(urls["v2.5.0"]) is not None
+        assert download_cache.get_resource(other) is not None
