@@ -2,7 +2,6 @@
 import json
 import os
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -12,53 +11,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.extra_config import configured_extra_sources  # noqa: E402
 
 
-def write_config(directory: Path, entries: list) -> Path:
-    path = directory / "patch-config.json"
-    path.write_text(json.dumps({"patch_list": entries}), encoding="utf-8")
-    return path
-
-
 class ConfiguredExtraSourcesTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.dir = Path(self.tmp.name)
-        patcher = mock.patch.dict(os.environ, {}, clear=False)
-        patcher.start()
-        os.environ.pop("EXTRA_PATCH_SOURCES", None)
-        self.addCleanup(patcher.stop)
-        self.addCleanup(self.tmp.cleanup)
+    def env(self, value):
+        return mock.patch.dict(os.environ, {"EXTRA_PATCH_SOURCES": value})
 
-    def test_absent_field_means_no_extra_patches(self):
-        config = write_config(self.dir, [{"app_name": "youtube", "source": "rvx", "auto": True}])
-        self.assertEqual(configured_extra_sources("youtube", "rvx", config), [])
+    def test_off_without_the_variable(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("EXTRA_PATCH_SOURCES", None)
+            self.assertEqual(configured_extra_sources("youtube", "rvx"), [])
 
-    def test_config_list(self):
-        config = write_config(self.dir, [
-            {"app_name": "youtube", "source": "rvx", "extra_patches": ["updater"]},
-            {"app_name": "reddit", "source": "morphe"},
-        ])
-        self.assertEqual(configured_extra_sources("YouTube", "RVX", config), ["updater"])
-        self.assertEqual(configured_extra_sources("reddit", "morphe", config), [])
+    def test_off_values(self):
+        for value in ("", "  ", "none", "false", "0"):
+            with self.env(value):
+                self.assertEqual(configured_extra_sources("a", "s"), [], value)
 
-    def test_duplicates_and_main_source_are_dropped(self):
-        config = write_config(self.dir, [
-            {"app_name": "a", "source": "s", "extra_patches": ["updater", "Updater", "s", " "]},
-        ])
-        self.assertEqual(configured_extra_sources("a", "s", config), ["updater"])
+    def test_list_without_duplicates_or_main_source(self):
+        with self.env("updater, Updater, s, x"):
+            self.assertEqual(configured_extra_sources("a", "s"), ["updater", "x"])
 
-    def test_env_overrides_config(self):
-        config = write_config(self.dir, [{"app_name": "a", "source": "s", "extra_patches": ["updater"]}])
-        with mock.patch.dict(os.environ, {"EXTRA_PATCH_SOURCES": "x, y"}):
-            self.assertEqual(configured_extra_sources("a", "s", config), ["x", "y"])
-        with mock.patch.dict(os.environ, {"EXTRA_PATCH_SOURCES": "none"}):
-            self.assertEqual(configured_extra_sources("a", "s", config), [])
-        with mock.patch.dict(os.environ, {"EXTRA_PATCH_SOURCES": "  "}):
-            self.assertEqual(configured_extra_sources("a", "s", config), ["updater"])
-
-    def test_invalid_field_type_is_rejected(self):
-        config = write_config(self.dir, [{"app_name": "a", "source": "s", "extra_patches": 5}])
-        with self.assertRaises(ValueError):
-            configured_extra_sources("a", "s", config)
+    def test_auto_build_config_is_ignored(self):
+        # patch-config.json has no say: only the manual workflow's switch turns it on.
+        root = Path(__file__).resolve().parents[1]
+        data = json.loads((root / "patch-config.json").read_text(encoding="utf-8"))
+        self.assertFalse(any("extra_patches" in e for e in data["patch_list"]))
 
 
 class SelectionArgsTest(unittest.TestCase):
@@ -76,16 +51,6 @@ class SelectionArgsTest(unittest.TestCase):
         self.assertEqual(args[:2], ["-e", "AutoBuilds updater"])
         self.assertIn("-OupdateUrl=https://zitli.github.io/AutoBuilds-APK/feed/youtube-rvx.json", args)
         self.assertIn("-Oarch=arm64-v8a", args)
-
-
-class RepositoryConfigTest(unittest.TestCase):
-    def test_every_configured_extra_source_exists(self):
-        root = Path(__file__).resolve().parents[1]
-        data = json.loads((root / "patch-config.json").read_text(encoding="utf-8"))
-        sources = {p.stem.lower() for p in (root / "sources").glob("*.json")}
-        for entry in data["patch_list"]:
-            for extra in entry.get("extra_patches", []) or []:
-                self.assertIn(extra.lower(), sources, f"{entry} uses unknown extra source {extra}")
 
 
 if __name__ == "__main__":

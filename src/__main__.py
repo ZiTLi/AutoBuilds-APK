@@ -528,9 +528,9 @@ def _run_build_once(
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
 
-        # Optional second pass: extra patch bundles configured for this app
-        # (patch-config.json "extra_patches" or EXTRA_PATCH_SOURCES). A no-op
-        # for apps without them.
+        # Optional second pass: extra patch bundles requested for this build
+        # (EXTRA_PATCH_SOURCES, set by the manual workflow updater switch). A no-op
+        # otherwise (the daily automatic build never requests any).
         extra_patches.apply_extra_patches(
             output_apk, app_name, source, arch,
             normalize_channel(getenv("CHANNEL", "auto")),

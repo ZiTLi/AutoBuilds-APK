@@ -51,6 +51,8 @@ cd updater-patch
 
 Workflow **Updater Patch** (`.github/workflows/updater-patch.yml`) собирает патч при каждом изменении `updater-patch/`, прогоняет тест универсальности и на `main` при новой версии (`version` в `gradle.properties`) публикует `.mpp` в пре-релиз `updater-patch`, откуда его берёт `sources/updater.json`.
 
+В сборку патч попадает только через переключатель **updater** в workflow **Manual Patch and Update**.
+
 ## Тест универсальности
 
 `ci/prepare_test_apps.py` берёт свежие APK нескольких открытых приложений на разных технологиях (Fossify Calculator на Kotlin Views, Seal на Jetpack Compose, LocalSend на Flutter), патчит их только этим патчем и делает две сборки: `v1.0.0` и `v1.0.1`. `ci/emulator_test.sh` на эмуляторах Android 8.0 (API 26), 11 (API 30) и 15 (API 35) ставит `v1.0.0`, ждёт плашку, нажимает «Update», подтверждает системный установщик и проверяет, что приложение заменилось на `v1.0.1`. Скриншоты и логи — в артефактах запуска, таблица — в Summary.

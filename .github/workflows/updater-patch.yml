@@ -232,5 +232,5 @@ jobs:
           gh release create updater-patch --repo "$REPO" --prerelease \
             --target "${{ github.sha }}" \
             --title "AutoBuilds updater patch $VERSION" \
-            --notes "Universal Morphe patch that adds an update banner and in-app self-update. Applied as the optional second patch (\`\"extra_patches\": [\"updater\"]\` in patch-config.json). Built from updater-patch/ at ${{ github.sha }}." \
+            --notes "Universal Morphe patch that adds an update banner and in-app self-update. Applied as the optional second patch of Manual Patch and Update (updater switch). Built from updater-patch/ at ${{ github.sha }}." \
             "$file"

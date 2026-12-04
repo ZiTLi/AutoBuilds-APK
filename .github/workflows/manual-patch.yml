@@ -137,11 +137,11 @@ on:
           - armeabi-v7a
           - universal
         default: 'universal'
-      extra_patches:
-        description: 'Optional second patch bundle(s), comma-separated sources/ names (e.g. updater). Empty = as in patch-config.json, none = off.'
+      updater:
+        description: 'Add the in-app updater (second patch: update banner + self-update from this repository releases)'
         required: false
-        type: string
-        default: ''
+        type: boolean
+        default: false
       replace_in_release:
         description: 'Publish/replace APK in the dedicated app release'
         required: true
@@ -260,7 +260,9 @@ jobs:
           SOURCE: ${{ steps.resolve-target.outputs.source }}
           REQUESTED_VERSION: ${{ inputs.version }}
           ARCH: ${{ inputs.architecture }}
-          EXTRA_PATCH_SOURCES: ${{ inputs.extra_patches }}
+          # Optional second patch pass (src/extra_patches.py); manual builds only.
+          EXTRA_PATCH_SOURCES: ${{ inputs.updater && 'updater' || '' }}
+          EXTRA_PATCHES_STRICT: ${{ inputs.updater && '1' || '' }}
           CHANNEL: ${{ steps.resolve-channel.outputs.channel }}
           ONLY_APP: ${{ steps.resolve-target.outputs.app_name }}
           ONLY_SOURCE: ${{ steps.resolve-target.outputs.source }}

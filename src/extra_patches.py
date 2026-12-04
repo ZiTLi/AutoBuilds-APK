@@ -6,12 +6,9 @@ with the CLI of that extra source (so a Morphe .mpp can be applied on top of a
 ReVanced build, and the other way round). Nothing changes for apps without
 extra sources.
 
-Where the extra sources come from (the first one that is set wins):
-
-1. ``EXTRA_PATCH_SOURCES`` environment variable: comma-separated source names,
-   e.g. ``updater``. ``none`` turns extra patches off for this run.
-2. ``"extra_patches"`` of the app's entry in patch-config.json, a list of
-   source names, e.g. ``"extra_patches": ["updater"]``.
+They are applied only when ``EXTRA_PATCH_SOURCES`` lists them (comma-separated
+source names, e.g. ``updater``). The Manual Patch and Update workflow sets it
+from its "updater" switch; the daily automatic build does not use it.
 
 An extra source is an ordinary ``sources/<name>.json``. Its first element may
 also say which patches to enable and with which options; ``{app}``,
