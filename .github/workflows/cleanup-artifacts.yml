@@ -35,10 +35,11 @@ jobs:
           page=1
           : > list.tsv
           while :; do
-            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100&page=$page" \
-              --jq '.artifacts[] | select(.expired | not) | [.id, .name, .size_in_bytes, .created_at] | @tsv' > page.tsv
-            [ -s page.tsv ] || break
-            cat page.tsv >> list.tsv
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100&page=$page" > page.json
+            # Stop on an empty page, not on a page whose artifacts all expired:
+            # older non-expired ones can still follow.
+            [ "$(jq '.artifacts | length' page.json)" -gt 0 ] || break
+            jq -r '.artifacts[] | select(.expired | not) | [.id, .name, .size_in_bytes, .created_at] | @tsv' page.json >> list.tsv
             page=$((page+1))
           done
           while IFS=$'\t' read -r id name size created; do
