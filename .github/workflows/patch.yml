@@ -21,6 +21,7 @@ jobs:
   check-updates:
     name: Check for Updates
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
@@ -110,6 +111,7 @@ jobs:
     needs: check-updates
     if: needs.check-updates.outputs.has_updates == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       flaresolverr:
         image: ghcr.io/flaresolverr/flaresolverr:latest
@@ -214,6 +216,7 @@ jobs:
     name: Publish Independent App Releases
     needs: [check-updates, build-apps]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     if: always() && needs.check-updates.outputs.has_updates == 'true' && needs.build-apps.result == 'success'
     permissions:
       contents: write
@@ -365,6 +368,7 @@ jobs:
     name: Sync Obtainium Import List
     needs: [check-updates, build-apps, publish-app-releases]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Sync after a successful release, or on a no-update run (the dedicated app releases already contain the current APKs). Never publish a new list
     # after a failed build.
     if: >-
@@ -428,6 +432,7 @@ jobs:
     name: Cleanup Workflow Runs
     needs: [build-apps, publish-app-releases]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: always()
     permissions:
       actions: write
