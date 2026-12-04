@@ -152,6 +152,7 @@ jobs:
   manual-build:
     name: Build Selected App
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     outputs:
       channel: ${{ steps.resolve-channel.outputs.channel }}
       app_name: ${{ steps.resolve-target.outputs.app_name }}
@@ -395,6 +396,7 @@ jobs:
     needs: manual-build
     if: inputs.replace_in_release == true
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
 
