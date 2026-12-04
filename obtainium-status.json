@@ -49,6 +49,13 @@
     "display_name": "Rar (rushiranpise)"
   },
   {
+    "id": "com.twitter.android",
+    "app_name": "x-new",
+    "source": "piko-dev",
+    "channel": "dev",
+    "display_name": "X New (piko-dev)"
+  },
+  {
     "id": "com.viber.voip",
     "app_name": "viber",
     "source": "hxreborn",

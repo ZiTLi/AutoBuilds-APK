@@ -380,7 +380,8 @@
     {
       "app_name": "x-new",
       "source": "piko-dev",
-      "auto": false
+      "auto": false,
+      "last_channel": "dev"
     },
     {
       "app_name": "gboard",

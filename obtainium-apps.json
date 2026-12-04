@@ -49,6 +49,13 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"rar-v([\\\\d][\\\\w.]*)-rushiranpise-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"rar-v.*-rushiranpise-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
+    "id": "com.twitter.android",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/x-new-piko-dev.html",
+    "author": "ZiTLi",
+    "name": "X New (piko-dev)",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"x\\\\-new-v([\\\\d][\\\\w.]*)-piko\\\\-dev-v(.+?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"x\\\\-new-v.*-piko\\\\-dev-v.*(?:-dev)?\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
     "id": "com.viber.voip",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/viber-hxreborn.html",
     "author": "ZiTLi",
