@@ -28,10 +28,13 @@ concurrency:
 jobs:
   deploy:
     # After a build, deploy only when it ran on main: a Manual Patch started
-    # from a test branch must not publish that branch's site.
+    # from a test branch must not publish that branch's site. A failed run is
+    # deployed too: the daily build publishes the apps that did build even
+    # when another one failed. The deploy always uses main's current state.
     if: >-
       github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
+      ((github.event.workflow_run.conclusion == 'success' ||
+        github.event.workflow_run.conclusion == 'failure') &&
        github.event.workflow_run.head_branch == github.event.repository.default_branch)
     environment:
       name: github-pages

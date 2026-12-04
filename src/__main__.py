@@ -98,7 +98,70 @@ def _unpatched_build_reason(output: str | None, downloaded_version: str) -> str 
             )
     return None
 
-def _write_build_meta(version_mode: str | None, build_started_at: str) -> None:
+# How many older patch-compatible versions to try when the newest one is not
+# downloadable from any mirror (typical for a release that is only a day old).
+DOWNLOAD_FALLBACK_VERSIONS = 2
+
+
+def _is_newer_version(candidate: str, reference: str) -> bool:
+    """True if ``candidate`` is strictly newer than ``reference``; False when unsure."""
+    try:
+        cand = utils.normalize_version(candidate)
+        ref = utils.normalize_version(reference)
+    except Exception:
+        return False
+    if not cand or not ref:
+        return False
+    n = max(len(cand), len(ref))
+    return cand + [0] * (n - len(cand)) > ref + [0] * (n - len(ref))
+
+
+def _previously_published_version(app_name: str, source: str) -> str:
+    """Version shipped in the current release of this app/source, or "" if unknown.
+
+    The auto workflow passes it from the planner via PREVIOUS_BUILT_VERSION; the
+    manual workflow runs the planner in the same job, so new_manifest.json is read.
+    """
+    env_version = (getenv("PREVIOUS_BUILT_VERSION") or "").strip()
+    if env_version:
+        return env_version
+    manifest = Path("new_manifest.json")
+    if not manifest.is_file():
+        return ""
+    try:
+        entries = json.loads(manifest.read_text(encoding="utf-8")).get("entries", {})
+    except Exception:
+        return ""
+    versions = [
+        str(e.get("built_version") or "").strip()
+        for e in entries.values()
+        if isinstance(e, dict) and e.get("app_name") == app_name and e.get("source") == source
+    ]
+    versions = [v for v in versions if v]
+    if not versions:
+        return ""
+    newest = versions[0]
+    for v in versions[1:]:
+        if _is_newer_version(v, newest):
+            newest = v
+    return newest
+
+
+def select_download_fallbacks(candidates: list[str], previous: str,
+                              limit: int = DOWNLOAD_FALLBACK_VERSIONS) -> list[str]:
+    """Older candidate versions worth trying when the newest can't be downloaded.
+
+    Only versions strictly newer than the one already published qualify, so a
+    fallback never replaces a release with an older build. Unknown previous
+    version -> no fallback.
+    """
+    if not previous:
+        return []
+    return [v for v in candidates[1:1 + limit] if _is_newer_version(v, previous)]
+
+
+def _write_build_meta(version_mode: str | None, build_started_at: str,
+                      pending_app_version: str = "") -> None:
     """Record how this build chose its app version.
 
     record_build.py and merge_manifest.py propagate this into manifest.json.
@@ -111,6 +174,9 @@ def _write_build_meta(version_mode: str | None, build_started_at: str) -> None:
             json.dumps({
                 "version_mode": version_mode or "",
                 "version_agnostic": version_mode == "latest",
+                # Newest compatible version that could not be downloaded, when an
+                # older one was built instead; the planner rebuilds until it ships.
+                "pending_app_version": pending_app_version,
                 "timezone": "Europe/Kyiv",
                 "dates": {
                     "apk": downloader.get_apk_metadata(),
@@ -320,6 +386,7 @@ def _run_build_once(
 
     input_apk, used_method, compat_errors = _download_version(versions_to_try[0])
     version = versions_to_try[0]
+    pending_app_version = ""
 
     if input_apk is None:
         logging.error(f"❌ Failed to download {app_name} v{version} from any mirror")
@@ -328,19 +395,38 @@ def _run_build_once(
             # clear error instead of a generic "no download" so the patch
             # source/config gets fixed.
             raise compat_errors[-1]
-        # A download failure (the file is unavailable everywhere right now)
-        # is not evidence the patches are incompatible, so there is nothing
-        # to gain by cycling through every older candidate version just to
-        # find out each is unavailable too. Stop here; run_build()'s
-        # release-fallback may still retry this whole app against an older
-        # patch release.
-        raise _PatchReleaseExhausted(
-            f"Could not download {app_name} v{version} from any configured mirror"
-        )
+        # The newest version is often missing from mirrors for a day or two
+        # after its release. Try the next patch-compatible versions, but only
+        # ones newer than what is already published: an older build would
+        # downgrade the release. Otherwise stop; run_build()'s release
+        # fallback may still retry against an older patch release.
+        previous = _previously_published_version(app_name, source)
+        fallbacks = select_download_fallbacks(versions_to_try, previous)
+        if not fallbacks:
+            logging.info(
+                f"No older compatible version of {app_name} is newer than the "
+                f"published one ({previous or 'unknown'}); skipping it until the "
+                f"newest version is downloadable"
+            )
+        for fallback_ver in fallbacks:
+            logging.warning(
+                f"{app_name} v{version} is not downloadable yet; trying v{fallback_ver} "
+                f"(published: {previous})"
+            )
+            input_apk, used_method, compat_errors = _download_version(fallback_ver)
+            if input_apk is not None:
+                pending_app_version = version
+                version = fallback_ver
+                versions_to_try = versions_to_try[versions_to_try.index(fallback_ver):]
+                break
+        if input_apk is None:
+            raise _PatchReleaseExhausted(
+                f"Could not download {app_name} v{version} from any configured mirror"
+            )
 
     # Record how the version was chosen (latest store vs patch-declared)
     # while it is still known; build records persist it for the planner.
-    _write_build_meta(downloader.get_version_mode(), build_started_at)
+    _write_build_meta(downloader.get_version_mode(), build_started_at, pending_app_version)
 
     exclude_patches = []
     include_patches = []

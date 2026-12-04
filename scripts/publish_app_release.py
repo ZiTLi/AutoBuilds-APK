@@ -193,6 +193,9 @@ def main():
             "built_at":record.get("built_at",""),
             "dates":record.get("dates",{}),
             "version_agnostic":bool(record.get("version_agnostic")),
+            # Set when an older compatible version was built because the newest
+            # was not downloadable yet; cleared by the next normal build.
+            "pending_app_version":str(record.get("pending_app_version") or ""),
         })
         if record.get("version_mode"):
             entry["version_mode"]=record["version_mode"]

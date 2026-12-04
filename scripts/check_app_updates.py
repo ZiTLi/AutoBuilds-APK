@@ -957,6 +957,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             "built_version": old_built_ver,
             # Carry the verified Package ID forward for unchanged APKs.
             "package_id": (old or {}).get("package_id", ""),
+            "pending_app_version": (old or {}).get("pending_app_version", ""),
         }
 
         reasons: List[str] = []
@@ -973,6 +974,11 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                 reasons.append("patch-source-updated")
             if not old.get("built_version", ""):
                 reasons.append("legacy-manifest-missing-built-version")
+            # The last build fell back to an older compatible version because
+            # the newest was not downloadable yet: retry until it ships.
+            pending_ver = (old.get("pending_app_version") or "").strip()
+            if pending_ver and _is_newer_version(pending_ver, old.get("built_version", "")):
+                reasons.append(f"newer-compatible-version-pending: {pending_ver}")
             # Package IDs must be read from the actual final APK. Legacy
             # manifests predate this field, so rebuild each affected app once
             # to bootstrap trustworthy IDs instead of falling back to guesses.
@@ -1082,7 +1088,15 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         seen_pairs.add(pair)
         # Strip 'arch' from the matrix entry to match the original schema that
         # the existing build-apps job expects.
-        deduped.append({"app_name": e["app_name"], "source": e["source"]})
+        # built_version: what the current release ships, so the builder can
+        # fall back to an older compatible version only if it is still newer.
+        published = ""
+        for ent in new_entries.values():
+            if (ent.get("app_name"), ent.get("source")) == pair and ent.get("built_version"):
+                published = ent["built_version"]
+                break
+        deduped.append({"app_name": e["app_name"], "source": e["source"],
+                        "built_version": published})
 
     # Drop carry-overs whose (app, source) is being rebuilt -- the rebuild will
     # produce fresh APKs for ALL arches of that pair, so the old ones are stale.

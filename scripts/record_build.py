@@ -224,11 +224,13 @@ def main() -> int:
     # that distinction to rebuild on app updates without looping on pinned apps.
     version_agnostic = False
     version_mode = ""
+    pending_app_version = ""
     meta = {}
     try:
         meta = json.loads((Path("build_meta.json")).read_text(encoding="utf-8"))
         version_mode = str(meta.get("version_mode") or "")
         version_agnostic = bool(meta.get("version_agnostic"))
+        pending_app_version = str(meta.get("pending_app_version") or "")
     except Exception:
         pass
     kyiv_now = datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%Y-%m-%d %H:%M:%S")
@@ -250,6 +252,7 @@ def main() -> int:
         "arch": arch,
         "version_mode": version_mode,
         "version_agnostic": version_agnostic,
+        "pending_app_version": pending_app_version,
     }
 
     safe = f"{app}__{src}__{arch}".replace("/", "_")

@@ -61,9 +61,13 @@ def _plan(entry, store_latest="2.0", recommended="", current_sig="sig-1"):
         return planner.plan_incremental(matrix, manifest, [entry["apk"]])
 
 
+def _pairs(build):
+    return [{"app_name": e["app_name"], "source": e["source"]} for e in build]
+
+
 def test_version_agnostic_app_rebuilds_when_store_releases_newer_version():
     build, carry, entries = _plan(_entry(agnostic=True), store_latest="2.0")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
     assert carry == []
     assert entries["app|src|universal"]["apk"] == "app-universal-src-v1.0.apk"
 
@@ -89,25 +93,47 @@ def test_pinned_config_version_does_not_rebuild_on_store_bump():
 
 def test_patches_declaring_a_newer_version_trigger_rebuild():
     build, _, _ = _plan(_entry(agnostic=False), store_latest="1.0", recommended="2.0")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
 
 
 def test_patch_source_change_triggers_rebuild():
     build, _, _ = _plan(_entry(agnostic=False), store_latest="1.0", current_sig="sig-2")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
 
 
 def test_new_app_entry_triggers_rebuild():
     build, _, _ = _plan(_entry(apk="", built=""), store_latest="1.0", current_sig="sig-1")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
 
 
 def test_legacy_manifest_without_package_id_triggers_rebuild():
     entry = _entry()
     entry.pop("package_id")
     build, carry, _ = _plan(entry, store_latest="1.0")
-    assert build == [{"app_name": "app", "source": "src"}]
+    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
     assert carry == []
+
+
+def test_matrix_entry_carries_published_version():
+    build, _, _ = _plan(_entry(built="1.0"), store_latest="1.0", current_sig="sig-2")
+    assert build == [{"app_name": "app", "source": "src", "built_version": "1.0"}]
+
+
+def test_pending_newer_version_after_fallback_triggers_rebuild():
+    entry = _entry(built="1.0")
+    entry["pending_app_version"] = "1.1"
+    build, carry, entries = _plan(entry, store_latest="1.0")
+    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
+    assert carry == []
+    assert entries["app|src|universal"]["pending_app_version"] == "1.1"
+
+
+def test_pending_version_already_shipped_does_not_rebuild():
+    entry = _entry(built="1.1")
+    entry["pending_app_version"] = "1.1"
+    build, carry, _ = _plan(entry, store_latest="1.1")
+    assert build == []
+    assert carry == ["app-universal-src-v1.0.apk"]
 
 
 def main():

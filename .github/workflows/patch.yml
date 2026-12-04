@@ -156,6 +156,7 @@ jobs:
           SOURCE: ${{ matrix.source }}
           ARCH: ${{ matrix.arch }}
           CHANNEL: ${{ matrix.channel || 'auto' }}
+          PREVIOUS_BUILT_VERSION: ${{ matrix.built_version }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
         run: |
@@ -207,7 +208,15 @@ jobs:
     needs: [check-updates, build-apps]
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: always() && needs.check-updates.outputs.has_updates == 'true' && needs.build-apps.result == 'success'
+    # Publish whatever was built even when another app failed: one app that
+    # can't be downloaded today must not hold back every other release. The
+    # run still ends red (the failed build job), and the failed app is retried
+    # on the next run because its release manifest is unchanged.
+    if: >-
+      !cancelled() &&
+      needs.check-updates.result == 'success' &&
+      needs.check-updates.outputs.has_updates == 'true' &&
+      (needs.build-apps.result == 'success' || needs.build-apps.result == 'failure')
     permissions:
       contents: write
 
@@ -252,7 +261,10 @@ jobs:
           find ./all-apks -name "*.apk" -exec cp -f {} ./release-apks/ \; 2>/dev/null || true
           count=$(find ./release-apks -maxdepth 1 -name "*.apk" | wc -l)
           echo "Rebuilt APKs available for dedicated releases: $count"
-          test "$count" -gt 0
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No app was built in this run; nothing to publish."
+            exit 1
+          fi
 
       - name: Prepare Build Records
         run: |
@@ -355,15 +367,14 @@ jobs:
     needs: [check-updates, build-apps, publish-app-releases]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Sync after a successful release, or on a no-update run (the dedicated app releases already contain the current APKs). Never publish a new list
-    # after a failed build.
+    # Sync after a successful publish (also a partial one: failed apps keep
+    # their previous release), or on a no-update run. Never after a failed publish.
     if: >-
       always() &&
       needs.check-updates.result == 'success' &&
       (
         (
           needs.check-updates.outputs.has_updates == 'true' &&
-          needs.build-apps.result == 'success' &&
           needs.publish-app-releases.result == 'success'
         ) ||
         (
