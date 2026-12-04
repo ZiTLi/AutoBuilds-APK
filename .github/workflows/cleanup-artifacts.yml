@@ -1,0 +1,54 @@
+name: Cleanup old artifacts
+
+# Manual only. Deletes large Actions artifacts older than N days: APK copies
+# (apk-*, the APK itself stays in its release), updater test apps and manual
+# build outputs. Build records, test results and Pages artifacts are kept.
+on:
+  workflow_dispatch:
+    inputs:
+      older_than_days:
+        description: "Delete artifacts older than this many days"
+        default: "2"
+        required: true
+      dry_run:
+        description: "Only list, do not delete"
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DAYS: ${{ inputs.older_than_days }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d "-${DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          echo "Deleting apk-*, updater-test-apps, manual-build-output created before $cutoff"
+          total=0; count=0
+          page=1
+          : > list.tsv
+          while :; do
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100&page=$page" \
+              --jq '.artifacts[] | select(.expired | not) | [.id, .name, .size_in_bytes, .created_at] | @tsv' > page.tsv
+            [ -s page.tsv ] || break
+            cat page.tsv >> list.tsv
+            page=$((page+1))
+          done
+          while IFS=$'\t' read -r id name size created; do
+            case "$name" in apk-*|updater-test-apps|manual-build-output) ;; *) continue;; esac
+            [[ "$created" < "$cutoff" ]] || continue
+            echo "$name $id $((size/1048576)) MB $created"
+            total=$((total+size)); count=$((count+1))
+            if [ "$DRY" != "true" ]; then
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id" --silent
+            fi
+          done < list.tsv
+          msg="$( [ "$DRY" = "true" ] && echo "Would delete" || echo "Deleted" ) $count artifacts, $((total/1048576)) MB"
+          echo "$msg"; echo "### $msg" >> "$GITHUB_STEP_SUMMARY"

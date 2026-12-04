@@ -44,7 +44,7 @@ jobs:
             scripts/update_obtainium.py scripts/publish_app_release.py \
             scripts/generate_release_notes.py scripts/record_build.py \
             scripts/resolve_manual_channel.py scripts/record_channel_publication.py \
-            scripts/build_site.py
+            scripts/build_site.py scripts/storage_status.py
 
       - name: Run offline regression tests
         run: |
