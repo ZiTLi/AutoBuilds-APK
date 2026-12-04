@@ -14,9 +14,14 @@ on:
         description: "Only list, do not delete"
         type: boolean
         default: false
+      delete_ci_releases:
+        description: "Also delete leftover temporary releases updater-ci-* (and their tags)"
+        type: boolean
+        default: true
 
 permissions:
   actions: write
+  contents: write
 
 jobs:
   cleanup:
@@ -53,3 +58,19 @@ jobs:
           done < list.tsv
           msg="$( [ "$DRY" = "true" ] && echo "Would delete" || echo "Deleted" ) $count artifacts, $((total/1048576)) MB"
           echo "$msg"; echo "### $msg" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete leftover updater-ci releases
+        if: inputs.delete_ci_releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          tags=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[].tag_name | select(startswith("updater-ci-"))')
+          for tag in $tags; do
+            echo "updater-ci release: $tag"
+            if [ "$DRY" != "true" ]; then
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+            fi
+          done
+          echo "### updater-ci releases: $(echo $tags | wc -w) $( [ "$DRY" = "true" ] && echo found || echo deleted)" >> "$GITHUB_STEP_SUMMARY"
