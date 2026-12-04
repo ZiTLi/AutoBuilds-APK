@@ -296,11 +296,12 @@ def downloaded_version_code(path: Path) -> int | None:
                             return int(str(data[key]).strip())
             if "AndroidManifest.xml" in names:
                 return _badging(str(path))
-            base = next((n for n in ("base.apk",) if n in names), None)
+            # The base APK may sit at the root or in a folder of the bundle.
+            apks = [n for n in names if n.lower().endswith(".apk")]
+            base = next((n for n in apks if n.rsplit("/", 1)[-1] == "base.apk"), None)
             if base is None:
-                apks = [n for n in names if n.endswith(".apk") and "/" not in n and not n.startswith("split_")
-                        and not n.startswith("config.")]
-                base = apks[0] if len(apks) == 1 else None
+                plain = [n for n in apks if not n.rsplit("/", 1)[-1].startswith(("split_", "config."))]
+                base = plain[0] if len(plain) == 1 else None
             if base is None:
                 return None
             with tempfile.TemporaryDirectory() as tmp:
