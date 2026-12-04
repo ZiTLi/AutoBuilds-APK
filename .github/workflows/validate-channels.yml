@@ -9,7 +9,6 @@ on:
       - "src/**"
       - "scripts/**"
       - "tests/**"
-      - "docs/obtainium/**"
       - "docs/assets/**"
       - "site/**"
       - "obtainium-status.json"

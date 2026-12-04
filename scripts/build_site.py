@@ -326,7 +326,7 @@ def footer(depth):
     prefix = "../" * depth
     return f"""<footer class="footer"><div class="wrap">
  Сборки собираются автоматически из <a href="{REPO_URL}" rel="noopener">ZiTLi/AutoBuilds-APK</a>.
- <a href="{prefix}obtainium/">Старая страница импорта</a> · <a href="https://raw.githubusercontent.com/{REPO}/main/obtainium-apps.json" rel="noopener">JSON для Obtainium</a>
+ <a href="https://raw.githubusercontent.com/{REPO}/main/obtainium-apps.json" rel="noopener">JSON для Obtainium</a>
 </div></footer>
 """
 
