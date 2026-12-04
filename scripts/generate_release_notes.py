@@ -71,9 +71,11 @@ def source_changelogs(source):
             tag = str(item.get("tag") or "").strip()
             if tag == "latest":
                 release = gh_json(f"repos/{user}/{repo}/releases/latest")
-            elif tag:
+            elif tag and tag not in ("dev", "prerelease"):
                 release = gh_json(f"repos/{user}/{repo}/releases/tags/{tag}")
             else:
+                # "" / "dev" / "prerelease" (as in src/utils.py): newest release,
+                # pre-releases included.
                 releases = gh_json(f"repos/{user}/{repo}/releases?per_page=10")
                 release = next((x for x in releases if not x.get("draft")), None)
                 if release is None:
