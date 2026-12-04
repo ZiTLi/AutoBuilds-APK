@@ -248,6 +248,16 @@ jobs:
           path: build_records/
           if-no-files-found: ignore
 
+      - name: Upload Failed Pairs
+        # Pairs whose patching failed (src/failed_pairs.py); the publish job
+        # adds them to failed-pairs.json so they are not tried again.
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: failed-pairs-${{ matrix.app_name }}-${{ matrix.source }}
+          path: failed_pairs/
+          if-no-files-found: ignore
+
   publish-app-releases:
     name: Publish Independent App Releases
     needs: [check-updates, build-apps]
@@ -299,6 +309,12 @@ jobs:
         with:
           path: ./all-records
           pattern: build-records-*
+
+      - name: Download Failed Pairs
+        uses: actions/download-artifact@v7
+        with:
+          path: ./all-failed-pairs
+          pattern: failed-pairs-*
 
       - name: Collect Rebuilt APKs
         run: |
@@ -400,17 +416,22 @@ jobs:
             python scripts/record_channel_publication.py --app "$app" --source "$source" --channel "$channel"
           done
 
+          # Remember the pairs that failed to patch in this run.
+          python scripts/merge_failed_pairs.py ./all-failed-pairs
+
+          # Commit before reporting publish failures, so the apps that did
+          # publish keep their recorded state.
+          if ! git diff --quiet -- patch-config.json failed-pairs.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add patch-config.json failed-pairs.json
+            git commit -m "Record channel publications and failed pairs"
+            git push
+          fi
+
           if [ "${#failed[@]}" -ne 0 ]; then
             echo "::error::${#failed[@]} app(s) failed to publish: ${failed[*]}"
             exit 1
-          fi
-
-          if ! git diff --quiet -- patch-config.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add patch-config.json
-            git commit -m "Record successful channel publications"
-            git push
           fi
 
   sync-obtainium:

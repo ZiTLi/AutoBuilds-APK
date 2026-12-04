@@ -1,0 +1,107 @@
+"""Memory of (app version, patch version) pairs that failed to patch.
+
+The automatic build (RELEASE_POLICY=auto, see src/release_floor.py) does not
+try a pair again once the patches failed on it: a fingerprint mismatch or
+"0 patches applied" does not go away by itself. A new app version or a new
+patch release is a new pair and is tried as usual. Download failures are not
+remembered (the mirrors may have the file tomorrow), and a forced run
+(RELEASE_POLICY=force) ignores the memory and tries everything again.
+
+- ``failed-pairs.json`` (repository root): the memory, read by the builder.
+  Keys are ``<app>|<source>|<channel>``; values are lists of
+  ``{"app_version", "patch_version", "reason", "failed_at"}``.
+- ``failed_pairs/<app>__<source>.json``: what one build job adds; the publish
+  job merges these into failed-pairs.json and commits it
+  (scripts/merge_failed_pairs.py).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+MEMORY_FILE = Path("failed-pairs.json")
+NEW_DIR = Path("failed_pairs")
+MAX_AGE_DAYS = 60
+
+_memory: dict | None = None
+
+
+def _key(app: str, source: str, channel: str) -> str:
+    return f"{app.lower()}|{source.lower()}|{channel.lower()}"
+
+
+def _active() -> bool:
+    return (os.environ.get("RELEASE_POLICY") or "").strip().lower() == "auto"
+
+
+def load(path: Path = MEMORY_FILE) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        logging.warning(f"Ignoring unreadable {path}: {e}")
+        return {}
+
+
+def is_failed(app: str, source: str, channel: str, app_version: str, patch_version: str) -> bool:
+    """True when this pair already failed to patch (automatic builds only)."""
+    global _memory
+    if not _active():
+        return False
+    if _memory is None:
+        _memory = load()
+    for item in _memory.get(_key(app, source, channel), []):
+        if (str(item.get("app_version")) == app_version
+                and str(item.get("patch_version")) == patch_version):
+            return True
+    return False
+
+
+def record(app: str, source: str, channel: str, app_version: str,
+           patch_version: str, reason: str, out_dir: Path = NEW_DIR) -> None:
+    """Remember a pair whose patching failed (automatic builds only)."""
+    if not _active() or not app_version or not patch_version or patch_version == "unknown":
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{app}__{source}.json"
+    data = load(path)
+    items = data.setdefault(_key(app, source, channel), [])
+    if any(i.get("app_version") == app_version and i.get("patch_version") == patch_version
+           for i in items):
+        return
+    items.append({
+        "app_version": app_version,
+        "patch_version": patch_version,
+        "reason": reason[:300],
+        "failed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    })
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    logging.info(f"Remembered failed pair {app} v{app_version} + patches v{patch_version}")
+
+
+def merge(memory: dict, new: dict, now: datetime | None = None,
+          max_age_days: int = MAX_AGE_DAYS) -> dict:
+    """Add new failures to the memory and drop entries older than max_age_days."""
+    now = now or datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=max_age_days)
+    result: dict = {}
+    for source in (memory, new):
+        for key, items in source.items():
+            bucket = result.setdefault(key, [])
+            for item in items or []:
+                pair = (item.get("app_version"), item.get("patch_version"))
+                if any((i.get("app_version"), i.get("patch_version")) == pair for i in bucket):
+                    continue
+                try:
+                    when = datetime.strptime(item.get("failed_at", ""), "%Y-%m-%dT%H:%M:%SZ")
+                    when = when.replace(tzinfo=timezone.utc)
+                except ValueError:
+                    when = now
+                if when >= cutoff:
+                    bucket.append(item)
+    return {k: v for k, v in sorted(result.items()) if v}
