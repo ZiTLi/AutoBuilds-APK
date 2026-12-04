@@ -58,6 +58,10 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private static final String KEY_DISMISSED_UNTIL = "dismissed_until";
 
     private static final long DISMISS_MS = 24L * 60 * 60 * 1000;
+    // How long the version chip stays on screen after it shows a result (Дима's spec).
+    private static final long CHIP_OUTDATED_MS = 5 * 60 * 1000;
+    private static final long CHIP_LATEST_MS = 60 * 1000;
+    private static final long CHIP_ERROR_MS = 60 * 1000;
     private static final int TIMEOUT_MS = 20000;
     private static final String APK_NAME = "autobuilds-update.apk";
 
@@ -76,6 +80,17 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private UpdateScreen screen;
     private VersionChip chip;
     private final boolean showChip;
+    private VersionChip.State chipState = VersionChip.State.UNKNOWN;
+    private String chipError = "";
+    private boolean chipHidden; // its timer ran out, until "Minimize" shows it again
+    private boolean chipClosed; // "Close" pressed: no chip until the app restarts
+    private final Runnable hideChip = () -> {
+        chipHidden = true;
+        if (chip != null) chip.detach();
+        Log.i(TAG, "Version chip hidden by its timer");
+    };
+    /** Why the last check failed ("No internet", "Error 404"), or "". */
+    private String checkError = "";
 
     /** The newer build to offer, or null. */
     private Release available;
@@ -224,29 +239,70 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             Log.i(TAG, "Last check " + ((now - last) / 60000) + " min ago, using cached feed");
             return;
         }
+        check();
+    }
+
+    /** Asks the feed now. The chip shows "Checking…", then the result or the error. */
+    private void check() {
         if (checking) return;
         checking = true;
+        checkError = "";
+        setChip(VersionChip.State.CHECKING, "");
         new Thread(() -> {
             String body = null;
+            Throwable error = null;
             try {
                 body = new String(httpGet(updateUrl), "UTF-8");
             } catch (Throwable t) {
+                error = t;
                 Log.w(TAG, "Update check failed: " + t);
             }
             final String result = body;
+            final Throwable failure = error;
             main.post(() -> {
                 checking = false;
-                if (result == null) return;
+                if (result == null) {
+                    checkFailed(errorLabel(failure));
+                    return;
+                }
                 Release release = Release.parse(result, this);
                 prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis())
                         .putString(KEY_FEED, release == null ? null : result).apply();
                 if (release == null) {
                     Log.w(TAG, "Feed has no usable build for this app");
+                    checkFailed(text("Ошибка фида", "Feed error"));
                     return;
                 }
                 offer(release, true);
             });
         }, "AutoBuildsUpdater-check").start();
+    }
+
+    private void checkFailed(String label) {
+        checkError = label;
+        setChip(VersionChip.State.ERROR, label);
+        if (screen != null && !busy) screen.showAvailable(available);
+    }
+
+    /** "No internet", "Error 404"... for the chip and the screen. */
+    private String errorLabel(Throwable t) {
+        if (t instanceof java.net.UnknownHostException || t instanceof java.net.ConnectException
+                || t instanceof java.net.SocketTimeoutException || t instanceof java.net.NoRouteToHostException) {
+            return text("Нет сети", "No internet");
+        }
+        String m = t == null ? null : t.getMessage();
+        if (m != null && m.startsWith("HTTP ")) return text("Ошибка ", "Error ") + m.substring(5).trim();
+        return text("Ошибка проверки", "Check failed");
+    }
+
+    /** Retries the check (tap on an error chip or Retry on the screen). */
+    void retryCheck() {
+        Log.i(TAG, "Check retried by the user");
+        check();
+    }
+
+    String checkError() {
+        return checkError;
     }
 
     private void offer(Release release, boolean fresh) {
@@ -260,7 +316,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 + "' (" + (fresh ? "fresh" : "cached") + "): " + (newer ? "update available" : "up to date"));
         available = newer ? release : null;
         latest = release;
-        if (chip != null) chip.setState(newer ? VersionChip.State.OUTDATED : VersionChip.State.LATEST);
+        checkError = "";
+        setChip(newer ? VersionChip.State.OUTDATED : VersionChip.State.LATEST, "");
         // A screen the user opened from the chip stays, and now says the build is the newest.
         if (!newer && screen != null && !busy) screen.showAvailable(null);
         showScreenIfNeeded();
@@ -288,14 +345,41 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     }
 
     private void showChip(Activity activity) {
-        if (!showChip || activity.isFinishing()) return;
+        if (!showChip || chipHidden || chipClosed || activity == null || activity.isFinishing()) return;
         if (chip == null) {
             chip = new VersionChip(this, prefs);
-            if (latest != null) {
-                chip.setState(available != null ? VersionChip.State.OUTDATED : VersionChip.State.LATEST);
-            }
+            chip.setState(chipState, chipError);
         }
         if (!chip.isOn(activity)) chip.attach(activity);
+    }
+
+    /** New chip state; a result starts the timer after which the chip goes away. */
+    private void setChip(VersionChip.State state, String error) {
+        chipState = state;
+        chipError = error;
+        if (chip != null) chip.setState(state, error);
+        restartChipTimer();
+    }
+
+    private void restartChipTimer() {
+        main.removeCallbacks(hideChip);
+        long delay;
+        switch (chipState) {
+            case OUTDATED: delay = CHIP_OUTDATED_MS; break;
+            case LATEST: delay = CHIP_LATEST_MS; break;
+            case ERROR: delay = CHIP_ERROR_MS; break;
+            default: return; // still checking: stays
+        }
+        main.postDelayed(hideChip, delay);
+    }
+
+    /** The chip was tapped. An error chip checks again; any other opens the screen. */
+    void onChipTap() {
+        if (chipState == VersionChip.State.ERROR) {
+            retryCheck();
+        } else {
+            openScreen();
+        }
     }
 
     /** The chip was tapped: show the screen, whether an update is published or not. */
@@ -310,13 +394,40 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     // ---------------------------------------------------------------- screen actions
 
-    void onLater() {
+    private void postpone() {
         if (available != null) {
             prefs.edit().putString(KEY_DISMISSED_VERSION, available.versionName())
                     .putLong(KEY_DISMISSED_UNTIL, System.currentTimeMillis() + DISMISS_MS).apply();
         }
         if (screen != null) screen.detach();
-        Log.i(TAG, available != null ? "Update postponed by the user" : "Update screen closed");
+    }
+
+    /** "Minimize" (and Back): the screen goes, the chip comes back and its timer restarts. */
+    void onMinimize() {
+        postpone();
+        chipHidden = false;
+        chipClosed = false;
+        showChip(resumed.get());
+        restartChipTimer();
+        Log.i(TAG, "Update screen minimized");
+    }
+
+    /** "Close": the screen and the chip go away until the app is started again. */
+    void onClose() {
+        postpone();
+        chipClosed = true;
+        main.removeCallbacks(hideChip);
+        if (chip != null) chip.detach();
+        Log.i(TAG, "Update screen and chip closed");
+    }
+
+    /** The screen's main button: Update when a build is offered, else check again. */
+    void onAction() {
+        if (available != null || busy) {
+            onUpdate();
+        } else {
+            retryCheck();
+        }
     }
 
     void onUpdate() {

@@ -90,9 +90,9 @@ final class UpdateScreen {
             d.requestWindowFeature(Window.FEATURE_NO_TITLE);
             d.setContentView(build(d.getContext()));
             d.setCancelable(true);
-            // Back closes the screen like the Close button; dismissing it because the
-            // activity went away does not.
-            d.setOnCancelListener(x -> updater.onLater());
+            // Back minimizes the screen like the Minimize button; dismissing it because
+            // the activity went away does not.
+            d.setOnCancelListener(x -> updater.onMinimize());
             Window w = d.getWindow();
             if (w != null) {
                 w.setBackgroundDrawable(new ColorDrawable(BG));
@@ -200,20 +200,21 @@ final class UpdateScreen {
             }
         }
 
-        TextView close = text(c, updater.text("Закрыть", "Close"), 16, ACCENT, true);
-        close.setGravity(Gravity.CENTER);
-        close.setMinHeight(dp(56));
-        GradientDrawable outline = new GradientDrawable();
-        outline.setColor(BG);
-        outline.setCornerRadius(dp(28));
-        outline.setStroke(dp(1), MUTED);
-        close.setBackground(outline);
-        close.setClickable(true);
-        close.setOnClickListener(v -> updater.onLater());
-        FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(
+        // "Minimize" keeps the version chip (its timer starts again); "Close" removes both.
+        LinearLayout bottom = new LinearLayout(c);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        TextView minimize = bottomButton(c, updater.text("Свернуть", "Minimize"), false);
+        minimize.setOnClickListener(v -> updater.onMinimize());
+        bottom.addView(minimize, weight(dp(5)));
+        TextView close = bottomButton(c, updater.text("Закрыть", "Close"), true);
+        close.setOnClickListener(v -> updater.onClose());
+        LinearLayout.LayoutParams closeWeight = weight(0);
+        closeWeight.leftMargin = dp(5);
+        bottom.addView(close, closeWeight);
+        FrameLayout.LayoutParams bottomParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        closeParams.setMargins(dp(16), 0, dp(16), dp(16));
-        root.addView(close, closeParams);
+        bottomParams.setMargins(dp(16), 0, dp(16), dp(16));
+        root.addView(bottom, bottomParams);
 
         // Keep the content clear of the status and navigation bars, edge-to-edge or not.
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -222,6 +223,19 @@ final class UpdateScreen {
             return insets;
         });
         return root;
+    }
+
+    private TextView bottomButton(Context c, String label, boolean filled) {
+        TextView b = text(c, label, 16, filled ? TEXT : ACCENT, true);
+        b.setGravity(Gravity.CENTER);
+        b.setMinHeight(dp(56));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(filled ? CARD : BG);
+        bg.setCornerRadius(dp(28));
+        bg.setStroke(dp(1), filled ? DIVIDER : MUTED);
+        b.setBackground(bg);
+        b.setClickable(true);
+        return b;
     }
 
     private View header(Context c) {
@@ -300,7 +314,7 @@ final class UpdateScreen {
         actionButton.setCompoundDrawablePadding(dp(8));
         actionButton.setClickable(true);
         actionButton.setFocusable(true);
-        actionButton.setOnClickListener(v -> updater.onUpdate());
+        actionButton.setOnClickListener(v -> updater.onAction());
         // Where the button is, for logs and for UI tests of apps uiautomator cannot read.
         actionButton.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (v.getVisibility() != View.VISIBLE || v.getWidth() == 0) return;
@@ -381,14 +395,22 @@ final class UpdateScreen {
         if (statusText == null || actionButton == null || progress == null) return;
         switch (mode) {
             case AVAILABLE:
-                statusText.setTextColor(ACCENT);
-                statusText.setText(release == null
-                        ? (updater.latest() == null
-                            ? updater.text("Проверка обновлений…", "Checking for updates…")
-                            : updater.text("Установлена последняя версия", "You have the latest version"))
-                        : updater.text("Доступно обновление: ", "Update available: ") + shortVersion(release));
-                actionButton.setText(updater.text("Обновление", "Update"));
-                actionButton.setVisibility(release == null ? View.GONE : View.VISIBLE);
+                String error = updater.checkError();
+                statusText.setTextColor(release == null && !error.isEmpty() ? ERROR : ACCENT);
+                if (release != null) {
+                    statusText.setText(updater.text("Доступно обновление: ", "Update available: ") + shortVersion(release));
+                } else if (!error.isEmpty()) {
+                    statusText.setText(updater.text("Не удалось проверить: ", "Cannot check: ") + error);
+                } else if (updater.latest() == null) {
+                    statusText.setText(updater.text("Проверка обновлений…", "Checking for updates…"));
+                } else {
+                    statusText.setText(updater.text("Установлена последняя версия", "You have the latest version"));
+                }
+                actionButton.setText(release != null ? updater.text("Обновление", "Update")
+                        : updater.text("Повторить", "Retry"));
+                actionButton.setVisibility(release != null || !error.isEmpty() ? View.VISIBLE : View.GONE);
+                actionButton.setCompoundDrawablesRelative(
+                        release != null ? new Icon(Icon.DOWNLOAD, TEXT, dp(18)) : null, null, null, null);
                 progress.setVisibility(View.GONE);
                 break;
             case PROGRESS:

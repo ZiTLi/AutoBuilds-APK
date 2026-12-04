@@ -18,13 +18,14 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 /**
- * A small version pill on the edge of every screen of the app: green when this build is the
- * newest one, red when an update is published, grey until the first check. A tap opens the
- * update screen. It can be dragged up and down the right edge, so it never stays over a button
- * of the app; the position is remembered.
+ * A small version pill on the edge of every screen of the app. It is yellow ("Checking…")
+ * while the feed is asked, then green with the version when this build is the newest, red
+ * when an update is published, orange with the reason ("No internet", "Error 404") when the
+ * check failed. A tap opens the update screen, or checks again on an error. It can be dragged
+ * up and down the right edge; the position is remembered. Updater hides it after a while.
  */
 final class VersionChip {
-    enum State { UNKNOWN, LATEST, OUTDATED }
+    enum State { UNKNOWN, CHECKING, LATEST, OUTDATED, ERROR }
 
     private static final String KEY_POSITION = "chip_position"; // 0..1 of the screen height
 
@@ -34,6 +35,17 @@ final class VersionChip {
     private final GradientDrawable background = new GradientDrawable();
     private WeakReference<Activity> host = new WeakReference<>(null);
     private State state = State.UNKNOWN;
+    private String error = "";
+    private int dots;
+    private final Runnable animate = new Runnable() {
+        @Override
+        public void run() {
+            if (state != State.CHECKING) return;
+            dots = (dots + 1) % 4;
+            render();
+            view.postDelayed(this, 400);
+        }
+    };
 
     VersionChip(Updater updater, SharedPreferences prefs) {
         this.updater = updater;
@@ -53,9 +65,12 @@ final class VersionChip {
         render();
     }
 
-    void setState(State state) {
+    void setState(State state, String error) {
         this.state = state;
+        this.error = error == null ? "" : error;
+        view.removeCallbacks(animate);
         render();
+        if (state == State.CHECKING) view.postDelayed(animate, 400);
     }
 
     boolean isOn(Activity activity) {
@@ -75,6 +90,10 @@ final class VersionChip {
             view.setTranslationZ(dp(24));
             host = new WeakReference<>(activity);
             decor.post(this::place);
+            if (state == State.CHECKING) {
+                view.removeCallbacks(animate);
+                view.postDelayed(animate, 400);
+            }
             Log.i(Updater.TAG, "Version chip shown on " + activity.getClass().getName());
         } catch (Throwable t) {
             Log.e(Updater.TAG, "Cannot show the version chip on " + activity.getClass().getName(), t);
@@ -92,6 +111,16 @@ final class VersionChip {
         String label = !parts[1].isEmpty() ? "v" + parts[1] : parts[0];
         int fg, bg;
         switch (state) {
+            case CHECKING:
+                fg = Color.parseColor("#F2CC60");
+                bg = Color.parseColor("#E64D3B0A");
+                label = updater.text("Проверка", "Checking") + "...".substring(0, dots) + "   ".substring(dots);
+                break;
+            case ERROR:
+                fg = Color.parseColor("#FFB86B");
+                bg = Color.parseColor("#E65A3210");
+                label = "⟳ " + (error.isEmpty() ? updater.text("Ошибка", "Error") : error);
+                break;
             case LATEST:
                 fg = Color.parseColor("#7EE2A8");
                 bg = Color.parseColor("#E6123D27");
@@ -158,7 +187,7 @@ final class VersionChip {
                         }
                     } else {
                         v.performClick();
-                        updater.openScreen();
+                        updater.onChipTap();
                     }
                     return true;
                 case MotionEvent.ACTION_CANCEL:
