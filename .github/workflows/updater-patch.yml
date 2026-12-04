@@ -1,0 +1,236 @@
+name: Updater Patch
+
+# Builds the universal "AutoBuilds updater" Morphe patch (updater-patch/),
+# tests it on several apps and Android versions, and publishes the .mpp to
+# the fixed "updater-patch" pre-release that sources/updater.json reads.
+
+on:
+  push:
+    paths:
+      - "updater-patch/**"
+      - ".github/workflows/updater-patch.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the built .mpp to the updater-patch release (also happens on main when the version changes)"
+        type: boolean
+        default: false
+      emulator_tests:
+        description: "Run the universality test on emulators"
+        type: boolean
+        default: true
+
+concurrency:
+  group: updater-patch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build patch bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      version: ${{ steps.out.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build .mpp
+        working-directory: updater-patch
+        env:
+          # Morphe's Gradle plugin and patcher are on GitHub Packages.
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon --stacktrace
+
+      - name: Collect output
+        id: out
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version *= *//p' updater-patch/gradle.properties | tr -d ' \r')
+          mkdir -p dist
+          src=$(ls updater-patch/patches/build/libs/*.mpp | head -n1)
+          cp "$src" "dist/autobuilds-updater-patches-$version.mpp"
+          ls -la dist
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: updater-mpp
+          path: dist/*.mpp
+          if-no-files-found: error
+
+  prepare-tests:
+    name: Patch test apps
+    needs: build
+    if: github.event_name == 'push' || inputs.emulator_tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # temporary CI release with the "newer" builds
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: updater-mpp
+          path: dist
+
+      - name: Patch test apps
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          pip install requests
+          python updater-patch/ci/prepare_test_apps.py \
+            --mpp "$(ls dist/*.mpp | head -n1)" \
+            --repo "${{ github.repository }}" \
+            --tag "updater-ci-${{ github.run_id }}" \
+            --out prepared
+          cat prepared/apps.json
+
+      - name: Publish temporary CI release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="updater-ci-${{ github.run_id }}"
+          gh release create "$tag" --repo "${{ github.repository }}" --prerelease \
+            --target "${{ github.sha }}" \
+            --title "Updater patch CI test (temporary)" \
+            --notes "Temporary builds for the updater patch test run ${{ github.run_id }}. Deleted when the run ends." \
+            prepared/publish/*
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: updater-test-apps
+          path: |
+            prepared/apps.json
+            prepared/install/*.apk
+          if-no-files-found: error
+
+  emulator-test:
+    name: Universality test (API ${{ matrix.api }})
+    needs: prepare-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 35]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: updater-test-apps
+          path: prepared
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash updater-patch/ci/emulator_test.sh prepared results ${{ matrix.api }}
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: updater-test-results-api${{ matrix.api }}
+          path: results/
+          if-no-files-found: ignore
+
+  report:
+    name: Test report and cleanup
+    needs: [prepare-tests, emulator-test]
+    if: always() && needs.prepare-tests.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: updater-test-*
+          path: artifacts
+
+      - name: Summary
+        run: |
+          python3 updater-patch/ci/summarize.py artifacts artifacts/updater-test-apps/apps.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete temporary CI release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete "updater-ci-${{ github.run_id }}" --repo "${{ github.repository }}" --cleanup-tag --yes || true
+
+  publish:
+    name: Publish to updater-patch release
+    needs: [build, emulator-test]
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.emulator-test.result == 'success' || needs.emulator-test.result == 'skipped') &&
+      ((github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: updater-mpp
+          path: dist
+
+      - name: Publish when the version is new
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          file=$(ls dist/*.mpp | head -n1)
+          name=$(basename "$file")
+          existing=$(gh release view updater-patch --repo "$REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if echo "$existing" | grep -qx "$name" && [ "${{ inputs.publish }}" != "true" ]; then
+            echo "$name is already published; nothing to do."
+            exit 0
+          fi
+          # Recreate the release so the tag follows this commit and the build
+          # planner sees one new release (it rebuilds apps that use the updater).
+          gh release delete updater-patch --repo "$REPO" --cleanup-tag --yes 2>/dev/null || true
+          gh release create updater-patch --repo "$REPO" --prerelease \
+            --target "${{ github.sha }}" \
+            --title "AutoBuilds updater patch $VERSION" \
+            --notes "Universal Morphe patch that adds an update banner and in-app self-update. Applied as the optional second patch (\`\"extra_patches\": [\"updater\"]\` in patch-config.json). Built from updater-patch/ at ${{ github.sha }}." \
+            "$file"

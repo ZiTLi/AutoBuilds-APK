@@ -38,7 +38,7 @@ jobs:
       - name: Compile changed Python entry points
         run: |
           python -m py_compile \
-            src/channel.py src/__main__.py \
+            src/channel.py src/__main__.py src/extra_config.py src/extra_patches.py \
             scripts/check_app_updates.py scripts/download_app_manifests.py \
             scripts/update_obtainium.py scripts/publish_app_release.py \
             scripts/generate_release_notes.py scripts/record_build.py \
@@ -51,3 +51,4 @@ jobs:
           python tests/test_update_planner.py
           python -m unittest discover -s tests -p "test_version_name_format.py" -v
           python -m unittest discover -s tests -p "test_release_notes_changelog.py" -v
+          python -m unittest discover -s tests -p "test_extra_patches.py" -v

@@ -1,0 +1,593 @@
+package app.autobuilds.updater;
+
+import android.app.Activity;
+import android.app.Application;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.ProviderInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.ref.WeakReference;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Locale;
+
+/**
+ * Checks the update feed of this build, shows a banner in the app when a newer build is
+ * published, and installs it in place with PackageInstaller.
+ *
+ * Everything runs off the app's code: activity callbacks find the screen to show the banner on,
+ * and a background thread does the network work. Any failure is logged and never thrown.
+ */
+final class Updater implements Application.ActivityLifecycleCallbacks {
+    static final String TAG = "AutoBuildsUpdater";
+
+    private static final String META_UPDATE_URL = "app.autobuilds.updater.UPDATE_URL";
+    private static final String META_ARCH = "app.autobuilds.updater.ARCH";
+    private static final String META_INTERVAL = "app.autobuilds.updater.CHECK_INTERVAL_MINUTES";
+
+    private static final String PREFS = "autobuilds_updater";
+    private static final String KEY_LAST_CHECK = "last_check";
+    private static final String KEY_FEED = "feed";
+    private static final String KEY_DISMISSED_VERSION = "dismissed_version";
+    private static final String KEY_DISMISSED_UNTIL = "dismissed_until";
+
+    private static final long DISMISS_MS = 24L * 60 * 60 * 1000;
+    private static final int TIMEOUT_MS = 20000;
+    private static final String APK_NAME = "autobuilds-update.apk";
+
+    private static Updater instance;
+
+    final Application app;
+    final boolean russian;
+    private final String updateUrl;
+    private final String arch;
+    private final long intervalMs;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final SharedPreferences prefs;
+    private final String installAction;
+
+    private WeakReference<Activity> resumed = new WeakReference<>(null);
+    private Banner banner;
+
+    /** The newer build to offer, or null. */
+    private Release available;
+    private boolean checking;
+    private boolean checkedThisProcess;
+    private boolean busy; // downloading or installing
+    private boolean waitingForInstallPermission;
+    private boolean receiverRegistered;
+
+    static synchronized void init(Context context) {
+        if (instance != null || context == null) return;
+        Context appContext = context.getApplicationContext();
+        if (!(appContext instanceof Application)) {
+            Log.w(TAG, "No Application context, updater disabled");
+            return;
+        }
+        Bundle meta = readMetaData(appContext);
+        String url = meta == null ? null : string(meta.get(META_UPDATE_URL));
+        if (url == null || url.isEmpty()) {
+            Log.w(TAG, "No update URL configured, updater disabled");
+            return;
+        }
+        String arch = meta == null ? null : string(meta.get(META_ARCH));
+        long minutes = 180;
+        String interval = meta == null ? null : string(meta.get(META_INTERVAL));
+        if (interval != null) {
+            try {
+                minutes = Long.parseLong(interval.startsWith("m") ? interval.substring(1) : interval);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        instance = new Updater((Application) appContext, url, arch == null ? "universal" : arch, minutes * 60_000L);
+        ((Application) appContext).registerActivityLifecycleCallbacks(instance);
+        Log.i(TAG, "Updater started for " + appContext.getPackageName() + ", feed " + url);
+    }
+
+    private Updater(Application app, String updateUrl, String arch, long intervalMs) {
+        this.app = app;
+        this.updateUrl = updateUrl;
+        this.arch = arch;
+        this.intervalMs = Math.max(0, intervalMs);
+        this.prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this.installAction = app.getPackageName() + ".autobuilds.updater.INSTALL_STATUS";
+        this.russian = "ru".equals(Locale.getDefault().getLanguage())
+                || "uk".equals(Locale.getDefault().getLanguage())
+                || "be".equals(Locale.getDefault().getLanguage());
+    }
+
+    private static Bundle readMetaData(Context context) {
+        try {
+            ProviderInfo info = context.getPackageManager().getProviderInfo(
+                    new ComponentName(context, UpdaterProvider.class), PackageManager.GET_META_DATA);
+            return info.metaData;
+        } catch (Throwable t) {
+            Log.e(TAG, "Cannot read updater configuration", t);
+            return null;
+        }
+    }
+
+    private static String string(Object value) {
+        return value == null ? null : String.valueOf(value).trim();
+    }
+
+    String installedVersionName() {
+        try {
+            PackageInfo info = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
+            return info.versionName == null ? "" : info.versionName;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    // ---------------------------------------------------------------- activity callbacks
+
+    @Override
+    public void onActivityResumed(Activity activity) {
+        resumed = new WeakReference<>(activity);
+        if (waitingForInstallPermission) {
+            waitingForInstallPermission = false;
+            if (canInstall()) {
+                startUpdate();
+                return;
+            }
+        }
+        if (!checkedThisProcess) {
+            checkedThisProcess = true;
+            maybeCheck();
+        }
+        showBannerIfNeeded();
+    }
+
+    @Override
+    public void onActivityPaused(Activity activity) {
+        if (banner != null && banner.isOn(activity)) {
+            banner.detach();
+        }
+        if (resumed.get() == activity) resumed = new WeakReference<>(null);
+    }
+
+    @Override
+    public void onActivityDestroyed(Activity activity) {
+        if (banner != null && banner.isOn(activity)) {
+            banner.detach();
+        }
+    }
+
+    @Override
+    public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+    }
+
+    @Override
+    public void onActivityStarted(Activity activity) {
+    }
+
+    @Override
+    public void onActivityStopped(Activity activity) {
+    }
+
+    @Override
+    public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
+    }
+
+    // ---------------------------------------------------------------- update check
+
+    private void maybeCheck() {
+        // Show what the last check found right away, then refresh it when it is old.
+        Release cached = Release.parse(prefs.getString(KEY_FEED, null), this);
+        if (cached != null) offer(cached, false);
+
+        long last = prefs.getLong(KEY_LAST_CHECK, 0);
+        long now = System.currentTimeMillis();
+        if (cached != null && now - last < intervalMs && now >= last) {
+            Log.i(TAG, "Last check " + ((now - last) / 60000) + " min ago, using cached feed");
+            return;
+        }
+        if (checking) return;
+        checking = true;
+        new Thread(() -> {
+            String body = null;
+            try {
+                body = new String(httpGet(updateUrl), "UTF-8");
+            } catch (Throwable t) {
+                Log.w(TAG, "Update check failed: " + t);
+            }
+            final String result = body;
+            main.post(() -> {
+                checking = false;
+                if (result == null) return;
+                Release release = Release.parse(result, this);
+                prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis())
+                        .putString(KEY_FEED, release == null ? null : result).apply();
+                if (release == null) {
+                    Log.w(TAG, "Feed has no usable build for this app");
+                    return;
+                }
+                offer(release, true);
+            });
+        }, "AutoBuildsUpdater-check").start();
+    }
+
+    private void offer(Release release, boolean fresh) {
+        String installed = installedVersionName();
+        if (!release.packageId.isEmpty() && !release.packageId.equals(app.getPackageName())) {
+            Log.w(TAG, "Feed is for " + release.packageId + ", not " + app.getPackageName());
+            return;
+        }
+        boolean newer = Versions.isNewer(release.appVersion, release.patchVersion, installed);
+        Log.i(TAG, "Installed '" + installed + "', published '" + release.versionName()
+                + "' (" + (fresh ? "fresh" : "cached") + "): " + (newer ? "update available" : "up to date"));
+        available = newer ? release : null;
+        if (!newer && banner != null && !busy) banner.detach();
+        showBannerIfNeeded();
+    }
+
+    private boolean dismissed(Release release) {
+        String version = prefs.getString(KEY_DISMISSED_VERSION, null);
+        long until = prefs.getLong(KEY_DISMISSED_UNTIL, 0);
+        return release.versionName().equals(version) && System.currentTimeMillis() < until;
+    }
+
+    private void showBannerIfNeeded() {
+        Activity activity = resumed.get();
+        if (activity == null || activity.isFinishing()) return;
+        if (available == null && !busy) return;
+        if (!busy && dismissed(available)) return;
+        if (banner == null) banner = new Banner(this);
+        if (!banner.isOn(activity)) banner.attach(activity);
+        if (busy) return;
+        banner.showAvailable(available);
+    }
+
+    // ---------------------------------------------------------------- banner actions
+
+    void onLater() {
+        if (available != null) {
+            prefs.edit().putString(KEY_DISMISSED_VERSION, available.versionName())
+                    .putLong(KEY_DISMISSED_UNTIL, System.currentTimeMillis() + DISMISS_MS).apply();
+        }
+        if (banner != null) banner.detach();
+        Log.i(TAG, "Update postponed by the user");
+    }
+
+    void onUpdate() {
+        if (busy || available == null) return;
+        if (!canInstall()) {
+            waitingForInstallPermission = true;
+            if (banner != null) banner.showMessage(text(
+                    "Разрешите установку из этого приложения и вернитесь назад",
+                    "Allow installs from this app, then come back"), null);
+            try {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + app.getPackageName()));
+                Activity activity = resumed.get();
+                if (activity != null) {
+                    activity.startActivity(intent);
+                } else {
+                    app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "Cannot open the install permission screen", t);
+                waitingForInstallPermission = false;
+                fail(text("Не удалось открыть настройки", "Cannot open settings"));
+            }
+            return;
+        }
+        startUpdate();
+    }
+
+    private boolean canInstall() {
+        if (Build.VERSION.SDK_INT < 26) return true;
+        try {
+            return app.getPackageManager().canRequestPackageInstalls();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private void startUpdate() {
+        final Release release = available;
+        if (busy || release == null) return;
+        busy = true;
+        showBannerIfNeeded();
+        if (banner != null) banner.showProgress(text("Загрузка обновления…", "Downloading update…"), 0);
+        Log.i(TAG, "Downloading " + release.apkUrl);
+        new Thread(() -> {
+            try {
+                File apk = download(release.apkUrl);
+                verify(apk, release);
+                main.post(() -> {
+                    if (banner != null) banner.showProgress(text("Установка…", "Installing…"), -1);
+                });
+                install(apk);
+            } catch (final Throwable t) {
+                Log.e(TAG, "Update failed", t);
+                main.post(() -> fail(text("Ошибка обновления: ", "Update failed: ") + shortMessage(t)));
+            }
+        }, "AutoBuildsUpdater-download").start();
+    }
+
+    private void fail(String message) {
+        busy = false;
+        if (banner == null) banner = new Banner(this);
+        Activity activity = resumed.get();
+        if (activity != null && !banner.isOn(activity)) banner.attach(activity);
+        banner.showMessage(message, text("Повторить", "Retry"));
+    }
+
+    private static String shortMessage(Throwable t) {
+        String m = t.getMessage();
+        if (m == null || m.isEmpty()) m = t.getClass().getSimpleName();
+        return m.length() > 120 ? m.substring(0, 120) + "…" : m;
+    }
+
+    String text(String ru, String en) {
+        return russian ? ru : en;
+    }
+
+    // ---------------------------------------------------------------- download and install
+
+    private static byte[] httpGet(String url) throws IOException {
+        HttpURLConnection connection = open(url);
+        try (InputStream in = connection.getInputStream()) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) > 0) {
+                out.write(buffer, 0, n);
+                if (out.size() > 1024 * 1024) throw new IOException("Feed is too large");
+            }
+            return out.toByteArray();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /** Opens a connection and follows redirects, including https -> http ones Java refuses. */
+    private static HttpURLConnection open(String url) throws IOException {
+        for (int hops = 0; hops < 8; hops++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(TIMEOUT_MS);
+            c.setReadTimeout(TIMEOUT_MS);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", "AutoBuilds-Updater");
+            c.setRequestProperty("Cache-Control", "no-cache");
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String location = c.getHeaderField("Location");
+                c.disconnect();
+                if (location == null) throw new IOException("HTTP " + code + " without Location");
+                url = new URL(new URL(url), location).toString();
+                continue;
+            }
+            if (code != 200) {
+                c.disconnect();
+                throw new IOException("HTTP " + code);
+            }
+            return c;
+        }
+        throw new IOException("Too many redirects");
+    }
+
+    private File download(String url) throws IOException {
+        File dir = new File(app.getCacheDir(), "autobuilds-updater");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
+        File target = new File(dir, APK_NAME);
+        File partial = new File(dir, APK_NAME + ".part");
+        HttpURLConnection connection = open(url);
+        long total = connection.getContentLength();
+        try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(partial)) {
+            byte[] buffer = new byte[64 * 1024];
+            long done = 0;
+            int lastPercent = -1;
+            int n;
+            while ((n = in.read(buffer)) > 0) {
+                out.write(buffer, 0, n);
+                done += n;
+                if (total > 0) {
+                    final int percent = (int) (done * 100 / total);
+                    if (percent != lastPercent) {
+                        lastPercent = percent;
+                        main.post(() -> {
+                            if (banner != null) banner.showProgress(
+                                    text("Загрузка обновления… ", "Downloading update… ") + percent + "%", percent);
+                        });
+                    }
+                }
+            }
+        } finally {
+            connection.disconnect();
+        }
+        if (target.exists() && !target.delete()) throw new IOException("Cannot replace " + target);
+        if (!partial.renameTo(target)) throw new IOException("Cannot save " + target);
+        Log.i(TAG, "Downloaded " + target.length() + " bytes");
+        return target;
+    }
+
+    /** Refuses a file that is not a build of this same app. */
+    private void verify(File apk, Release release) throws IOException {
+        PackageInfo info = app.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+        if (info == null) throw new IOException(text("файл не является APK", "the file is not an APK"));
+        if (!app.getPackageName().equals(info.packageName)) {
+            throw new IOException(text("APK другого приложения: ", "APK of another app: ") + info.packageName);
+        }
+        Log.i(TAG, "Verified " + info.packageName + " " + info.versionName);
+    }
+
+    private void install(File apk) throws IOException {
+        registerReceiver();
+        PackageInstaller installer = app.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params =
+                new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(app.getPackageName());
+        params.setSize(apk.length());
+        if (Build.VERSION.SDK_INT >= 31) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        }
+        int sessionId = installer.createSession(params);
+        PackageInstaller.Session session = installer.openSession(sessionId);
+        try {
+            try (InputStream in = new FileInputStream(apk);
+                 OutputStream out = session.openWrite("base.apk", 0, apk.length())) {
+                byte[] buffer = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+                session.fsync(out);
+            }
+            Intent callback = new Intent(installAction).setPackage(app.getPackageName());
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+            PendingIntent pending = PendingIntent.getBroadcast(app, sessionId, callback, flags);
+            session.commit(pending.getIntentSender());
+            Log.i(TAG, "Install session " + sessionId + " committed");
+        } catch (IOException | RuntimeException e) {
+            session.abandon();
+            throw e;
+        } finally {
+            session.close();
+        }
+    }
+
+    private void registerReceiver() {
+        if (receiverRegistered) return;
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                onInstallStatus(intent);
+            }
+        };
+        IntentFilter filter = new IntentFilter(installAction);
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.registerReceiver(receiver, filter, 4 /* Context.RECEIVER_NOT_EXPORTED */);
+        } else {
+            app.registerReceiver(receiver, filter);
+        }
+        receiverRegistered = true;
+    }
+
+    private void onInstallStatus(Intent intent) {
+        int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+        Log.i(TAG, "Install status " + status + (message == null ? "" : ": " + message));
+        switch (status) {
+            case PackageInstaller.STATUS_PENDING_USER_ACTION:
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm == null) {
+                    fail(text("Система не показала окно установки", "The system did not show the installer"));
+                    return;
+                }
+                try {
+                    Activity activity = resumed.get();
+                    if (activity != null) {
+                        activity.startActivity(confirm);
+                    } else {
+                        app.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    }
+                } catch (Throwable t) {
+                    Log.e(TAG, "Cannot show the installer", t);
+                    fail(text("Не удалось открыть установщик", "Cannot open the installer"));
+                }
+                break;
+            case PackageInstaller.STATUS_SUCCESS:
+                // Usually never reached: Android stops this process to replace the app.
+                busy = false;
+                available = null;
+                if (banner != null) banner.detach();
+                break;
+            case PackageInstaller.STATUS_FAILURE_ABORTED:
+                busy = false;
+                showBannerIfNeeded();
+                break;
+            default:
+                fail(text("Установка не удалась", "Install failed") + (message == null ? "" : ": " + message));
+        }
+    }
+
+    // ---------------------------------------------------------------- feed
+
+    /** The build the feed publishes for this app and architecture. */
+    static final class Release {
+        String packageId = "";
+        String appVersion = "";
+        String patchVersion = "";
+        String apkUrl = "";
+        String notesUrl = "";
+
+        String versionName() {
+            return patchVersion.isEmpty() ? appVersion : appVersion + " v" + patchVersion;
+        }
+
+        /**
+         * Feed format (docs/feed/<app>-<source>.json):
+         * {"package_id": "...", "app_version": "...", "patch_version": "...", "release_url": "...",
+         *  "apks": [{"arch": "universal", "url": "https://..."}]}
+         */
+        static Release parse(String json, Updater updater) {
+            if (json == null || json.isEmpty()) return null;
+            try {
+                JSONObject root = new JSONObject(json);
+                Release r = new Release();
+                r.packageId = root.optString("package_id", "");
+                r.appVersion = root.optString("app_version", "");
+                r.patchVersion = root.optString("patch_version", "");
+                r.notesUrl = root.optString("release_url", "");
+                JSONArray apks = root.optJSONArray("apks");
+                if (apks == null || apks.length() == 0 || r.appVersion.isEmpty()) return null;
+                r.apkUrl = pickApk(apks, updater.arch);
+                return r.apkUrl.isEmpty() ? null : r;
+            } catch (Throwable t) {
+                Log.w(TAG, "Cannot parse feed: " + t);
+                return null;
+            }
+        }
+
+        /** Same architecture as this build, else universal, else one the device supports. */
+        private static String pickApk(JSONArray apks, String arch) {
+            String universal = "";
+            String supported = "";
+            for (int i = 0; i < apks.length(); i++) {
+                JSONObject apk = apks.optJSONObject(i);
+                if (apk == null) continue;
+                String a = apk.optString("arch", "universal");
+                String url = apk.optString("url", "");
+                if (url.isEmpty()) continue;
+                if (a.equalsIgnoreCase(arch)) return url;
+                if (a.equalsIgnoreCase("universal") && universal.isEmpty()) universal = url;
+                if (supported.isEmpty()) {
+                    for (String abi : Build.SUPPORTED_ABIS) {
+                        if (abi.equalsIgnoreCase(a)) {
+                            supported = url;
+                            break;
+                        }
+                    }
+                }
+            }
+            return !universal.isEmpty() ? universal : supported;
+        }
+    }
+}

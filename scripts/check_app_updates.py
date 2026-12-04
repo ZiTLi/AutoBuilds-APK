@@ -46,6 +46,7 @@ SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 sys.path.insert(0, str(REPO_ROOT))
 from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel
+from src.extra_config import configured_extra_sources
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
@@ -826,6 +827,21 @@ def make_manifest_key(app: str, source: str, arch: str) -> str:
     return f"{app}|{source}|{arch}"
 
 
+def get_pair_signature(app: str, source: str) -> str:
+    """Source signature of a pair, plus the signatures of its optional extra
+    patch sources (src/extra_patches.py). Pairs without extra sources keep
+    exactly the plain source signature, so enabling the feature does not
+    rebuild them; enabling extra patches for a pair, or a new release of an
+    extra source, rebuilds that pair."""
+    sig = get_source_signature(source)
+    for extra in configured_extra_sources(app, source, PATCH_CONFIG):
+        # Only releases of an extra source count: its repository may be this
+        # very repository, whose default branch moves with every build commit.
+        extra_sig = re.sub(r"\|sha:[0-9a-fA-F]+", "", get_source_signature(extra))
+        sig += f"|+{extra}={extra_sig}"
+    return sig
+
+
 def _is_unreliable_source_sig(sig: str) -> bool:
     s = (sig or "").lower()
     return (
@@ -909,7 +925,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         mkey = make_manifest_key(app, src, arch)
 
         cur_app_ver = load_app_config_version(app)            # '' if 'latest'
-        cur_src_sig = get_source_signature(src)
+        cur_src_sig = get_pair_signature(app, src)
         old = old_entries.get(mkey)
         old_src_sig = (old or {}).get("source_sig", "")
         if old and old_src_sig and _is_unreliable_source_sig(cur_src_sig):
@@ -1148,7 +1164,7 @@ def emit_full_rebuild(reason: str) -> None:
             "arch": arch,
             "config_version": load_app_config_version(app),
             "source_sig": "",
-            "pending_source_sig": get_source_signature(source),
+            "pending_source_sig": get_pair_signature(app, source),
             "apk": "",
             "built_version": "",
             "version_agnostic": False,
