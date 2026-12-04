@@ -49,6 +49,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private static final String META_UPDATE_URL = "app.autobuilds.updater.UPDATE_URL";
     private static final String META_ARCH = "app.autobuilds.updater.ARCH";
     private static final String META_INTERVAL = "app.autobuilds.updater.CHECK_INTERVAL_MINUTES";
+    private static final String META_CHIP = "app.autobuilds.updater.VERSION_CHIP";
 
     private static final String PREFS = "autobuilds_updater";
     private static final String KEY_LAST_CHECK = "last_check";
@@ -73,9 +74,13 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     private WeakReference<Activity> resumed = new WeakReference<>(null);
     private UpdateScreen screen;
+    private VersionChip chip;
+    private final boolean showChip;
 
     /** The newer build to offer, or null. */
     private Release available;
+    /** What the feed publishes now (newer or not), or null before the first answer. */
+    private Release latest;
     private boolean checking;
     private boolean checkedThisProcess;
     private boolean busy; // downloading or installing
@@ -104,13 +109,16 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             } catch (NumberFormatException ignored) {
             }
         }
-        instance = new Updater((Application) appContext, url, arch == null ? "universal" : arch, minutes * 60_000L);
+        String chip = meta == null ? null : string(meta.get(META_CHIP));
+        instance = new Updater((Application) appContext, url, arch == null ? "universal" : arch, minutes * 60_000L,
+                chip == null || !chip.endsWith("false"));
         ((Application) appContext).registerActivityLifecycleCallbacks(instance);
         Log.i(TAG, "Updater started for " + appContext.getPackageName() + ", feed " + url);
     }
 
-    private Updater(Application app, String updateUrl, String arch, long intervalMs) {
+    private Updater(Application app, String updateUrl, String arch, long intervalMs, boolean showChip) {
         this.app = app;
+        this.showChip = showChip;
         this.updateUrl = updateUrl;
         this.arch = arch;
         this.intervalMs = Math.max(0, intervalMs);
@@ -166,6 +174,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             checkedThisProcess = true;
             maybeCheck();
         }
+        showChip(activity);
         showScreenIfNeeded();
     }
 
@@ -174,6 +183,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         if (screen != null && screen.isOn(activity)) {
             screen.detach();
         }
+        if (chip != null && chip.isOn(activity)) chip.detach();
         if (resumed.get() == activity) resumed = new WeakReference<>(null);
     }
 
@@ -182,6 +192,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         if (screen != null && screen.isOn(activity)) {
             screen.detach();
         }
+        if (chip != null && chip.isOn(activity)) chip.detach();
     }
 
     @Override
@@ -248,7 +259,10 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         Log.i(TAG, "Installed '" + installed + "', published '" + release.versionName()
                 + "' (" + (fresh ? "fresh" : "cached") + "): " + (newer ? "update available" : "up to date"));
         available = newer ? release : null;
-        if (!newer && screen != null && !busy) screen.detach();
+        latest = release;
+        if (chip != null) chip.setState(newer ? VersionChip.State.OUTDATED : VersionChip.State.LATEST);
+        // A screen the user opened from the chip stays, and now says the build is the newest.
+        if (!newer && screen != null && !busy) screen.showAvailable(null);
         showScreenIfNeeded();
     }
 
@@ -269,6 +283,31 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         screen.showAvailable(available);
     }
 
+    Release latest() {
+        return latest;
+    }
+
+    private void showChip(Activity activity) {
+        if (!showChip || activity.isFinishing()) return;
+        if (chip == null) {
+            chip = new VersionChip(this, prefs);
+            if (latest != null) {
+                chip.setState(available != null ? VersionChip.State.OUTDATED : VersionChip.State.LATEST);
+            }
+        }
+        if (!chip.isOn(activity)) chip.attach(activity);
+    }
+
+    /** The chip was tapped: show the screen, whether an update is published or not. */
+    void openScreen() {
+        Activity activity = resumed.get();
+        if (activity == null || activity.isFinishing()) return;
+        if (screen == null) screen = new UpdateScreen(this);
+        if (!screen.isOn(activity)) screen.attach(activity);
+        if (!busy) screen.showAvailable(available);
+        Log.i(TAG, "Update screen opened from the version chip");
+    }
+
     // ---------------------------------------------------------------- screen actions
 
     void onLater() {
@@ -277,7 +316,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                     .putLong(KEY_DISMISSED_UNTIL, System.currentTimeMillis() + DISMISS_MS).apply();
         }
         if (screen != null) screen.detach();
-        Log.i(TAG, "Update postponed by the user");
+        Log.i(TAG, available != null ? "Update postponed by the user" : "Update screen closed");
     }
 
     void onUpdate() {

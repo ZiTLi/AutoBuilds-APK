@@ -65,6 +65,7 @@ final class UpdateScreen {
     // What the screen shows; kept here so a new dialog (another activity) shows the same state.
     private Mode mode = Mode.AVAILABLE;
     private Updater.Release release;
+    private Updater.Release builtFor; // the feed entry the header and links were built from
     private String message = "";
     private String action;
     private int percent = -1;
@@ -136,10 +137,9 @@ final class UpdateScreen {
     }
 
     void showAvailable(Updater.Release release) {
-        boolean changed = this.release != release;
         this.release = release;
         mode = Mode.AVAILABLE;
-        if (changed && dialog != null) {
+        if (dialog != null && builtFor != updater.latest()) {
             // The header and the links come from the feed: build them again.
             dialog.setContentView(build(dialog.getContext()));
         }
@@ -163,6 +163,7 @@ final class UpdateScreen {
     // ---------------------------------------------------------------- layout
 
     private View build(Context c) {
+        builtFor = updater.latest();
         FrameLayout root = new FrameLayout(c);
         root.setBackgroundColor(BG);
 
@@ -245,7 +246,7 @@ final class UpdateScreen {
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         names.addView(name);
-        String source = release == null ? "" : release.source;
+        String source = builtFor == null ? "" : builtFor.source;
         names.addView(text(c, "AutoBuilds" + (source.isEmpty() ? "" : " · " + source), 15, MUTED, false));
         row.addView(names, weight(0));
         return row;
@@ -338,15 +339,19 @@ final class UpdateScreen {
     /** {label, url, icon} of the links this build can offer. */
     private List<String[]> links() {
         List<String[]> out = new ArrayList<>();
-        if (release == null) return out;
-        String repo = repoUrl(release.notesUrl);
-        if (!release.notesUrl.isEmpty()) {
-            out.add(new String[]{updater.text("Релиз", "Release"), release.notesUrl, String.valueOf(Icon.TAG)});
+        Updater.Release feed = builtFor;
+        String page = updater.feedPageUrl();
+        if (feed == null) {
+            if (!page.isEmpty()) out.add(new String[]{updater.text("Сайт", "Website"), page, String.valueOf(Icon.GLOBE)});
+            return out;
+        }
+        String repo = repoUrl(feed.notesUrl);
+        if (!feed.notesUrl.isEmpty()) {
+            out.add(new String[]{updater.text("Релиз", "Release"), feed.notesUrl, String.valueOf(Icon.TAG)});
         }
         if (!repo.isEmpty()) {
             out.add(new String[]{"GitHub", repo, String.valueOf(Icon.CODE)});
         }
-        String page = updater.feedPageUrl();
         if (!page.isEmpty()) {
             out.add(new String[]{updater.text("Сайт", "Website"), page, String.valueOf(Icon.GLOBE)});
         }
@@ -378,7 +383,9 @@ final class UpdateScreen {
             case AVAILABLE:
                 statusText.setTextColor(ACCENT);
                 statusText.setText(release == null
-                        ? updater.text("Установлена последняя версия", "You have the latest version")
+                        ? (updater.latest() == null
+                            ? updater.text("Проверка обновлений…", "Checking for updates…")
+                            : updater.text("Установлена последняя версия", "You have the latest version"))
                         : updater.text("Доступно обновление: ", "Update available: ") + shortVersion(release));
                 actionButton.setText(updater.text("Обновление", "Update"));
                 actionButton.setVisibility(release == null ? View.GONE : View.VISIBLE);
@@ -412,7 +419,7 @@ final class UpdateScreen {
     }
 
     private boolean isPrerelease(String installed) {
-        String channel = release == null ? "" : release.channel.toLowerCase();
+        String channel = builtFor == null ? "" : builtFor.channel.toLowerCase();
         if (channel.equals("dev") || channel.contains("pre") || channel.contains("beta")) return true;
         String v = installed.toLowerCase();
         return v.contains("dev") || v.contains("beta") || v.contains("alpha") || v.contains("-rc");

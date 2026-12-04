@@ -164,6 +164,10 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
     adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     sleep 6
     shot "$ID" after-update
+    # The updated build is the newest one: its version chip must be green.
+    if [ "$API" -ge 33 ] && [ -f "$OUT/$ID-api$API-after-update.png" ]; then
+      echo "SCREENSHOT-BEGIN $ID-api$API-after"; base64 -w0 "$OUT/$ID-api$API-after-update.png"; echo; echo "SCREENSHOT-END"
+    fi
     result "$ID" passed "$V1 -> $V2" $((SECONDS-START))
   else
     shot "$ID" not-updated

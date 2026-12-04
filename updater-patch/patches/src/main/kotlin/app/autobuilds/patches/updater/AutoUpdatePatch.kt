@@ -15,6 +15,7 @@ private const val EXTENSION_PROVIDER = "app.autobuilds.updater.UpdaterProvider"
 internal const val META_UPDATE_URL = "app.autobuilds.updater.UPDATE_URL"
 internal const val META_ARCH = "app.autobuilds.updater.ARCH"
 internal const val META_INTERVAL = "app.autobuilds.updater.CHECK_INTERVAL_MINUTES"
+internal const val META_CHIP = "app.autobuilds.updater.VERSION_CHIP"
 
 private val REQUIRED_PERMISSIONS = listOf(
     "android.permission.INTERNET",
@@ -32,7 +33,7 @@ private val REQUIRED_PERMISSIONS = listOf(
 @Suppress("unused")
 val autoUpdatePatch = patch(
     name = PATCH_NAME,
-    description = "Shows an update screen when a newer build of this app is published and updates the app in place.",
+    description = "Shows a version chip and an update screen when a newer build of this app is published and updates the app in place.",
     default = false,
 ) {
     extendWith("extensions/extension.mpe")
@@ -60,6 +61,14 @@ val autoUpdatePatch = patch(
         title = "Check interval (minutes)",
         description = "Minimum time between two update checks. 0 checks at every app start.",
     ) { value -> value?.toIntOrNull()?.let { it >= 0 } ?: false }
+
+    val versionChip by stringOption(
+        key = "versionChip",
+        default = "true",
+        title = "Version chip",
+        description = "Show a small version chip on the app's screens (green: newest build, red: update " +
+            "available). A tap opens the update screen. true or false.",
+    ) { value -> value == "true" || value == "false" }
 
     execute {
         val url = updateUrl ?: throw PatchException("Option updateUrl is required")
@@ -105,6 +114,11 @@ val autoUpdatePatch = patch(
                     setAttribute("android:name", META_INTERVAL)
                     // A text prefix keeps it a string resource value, not an int.
                     setAttribute("android:value", "m${checkIntervalMinutes ?: "180"}")
+                }
+                appendChild("meta-data") {
+                    setAttribute("android:name", META_CHIP)
+                    // Text, not a boolean resource value.
+                    setAttribute("android:value", "chip-${versionChip ?: "true"}")
                 }
             }
         }
