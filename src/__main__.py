@@ -15,6 +15,7 @@ from src import (
     extra_patches,
     release_floor,
     failed_pairs,
+    download_cache,
 )
 from src.channel import apk_filename, normalize_channel
 
@@ -375,6 +376,10 @@ def _run_build_once(
         # than the patches declare: kept only in case no mirror has the declared one.
         other_build: tuple[Path, object] | None = None
         wanted_code = utils.preferred_version_code(arch)
+        cached, cached_meta = download_cache.get_apk(app_name, ver, arch, wanted_code)
+        if cached is not None:
+            downloader.set_apk_metadata(cached_meta)
+            return cached, "cache", compat_errors
         for method in download_methods:
             try:
                 apk_path, got_ver, _ = method(app_name, str(cli), str(patches), arch, override_version=ver)
@@ -433,6 +438,8 @@ def _run_build_once(
                     logging.info(f"✓ {method.__name__} served the declared versionCode {wanted_code}")
             if other_build is not None:
                 other_build[0].unlink(missing_ok=True)
+            download_cache.put_apk(app_name, ver, arch, wanted_code, apk_path,
+                                   downloader.get_apk_metadata())
             return apk_path, method, compat_errors
         if other_build is not None:
             logging.warning(
@@ -441,6 +448,7 @@ def _run_build_once(
             )
             original = other_build[0].with_name(other_build[0].name.split("-", 3)[3])
             other_build[0].replace(original)
+            # Not cached: a later run should look for the declared build again.
             return original, other_build[1], compat_errors
         return None, None, compat_errors
 
@@ -975,6 +983,7 @@ def _build_and_maybe_skip(app_name: str, source: str, arches: list[str]) -> list
 
 
 def main():
+    download_cache.prune_resources()
     app_name = getenv("APP_NAME")
     source = getenv("SOURCE")
 
