@@ -1,0 +1,8 @@
+.gradle/
+**/build/
+!src/**/build/
+local.properties
+.idea/
+*.apk
+morphe-signing.key
+patches-list.json

@@ -11,7 +11,8 @@ import sys
 from src import (
     utils,
     downloader,
-    version_name
+    version_name,
+    extra_patches,
 )
 from src.channel import apk_filename, normalize_channel
 
@@ -559,6 +560,14 @@ def _run_build_once(
 
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
+
+        # Optional second pass: extra patch bundles requested for this build
+        # (EXTRA_PATCH_SOURCES, set by the manual workflow updater switch). A no-op
+        # otherwise (the daily automatic build never requests any).
+        extra_patches.apply_extra_patches(
+            output_apk, app_name, source, arch,
+            normalize_channel(getenv("CHANNEL", "auto")),
+        )
 
         
         # Extract the patch bundle version from the downloaded patches

@@ -137,6 +137,11 @@ on:
           - armeabi-v7a
           - universal
         default: 'universal'
+      updater:
+        description: 'Add the in-app updater (second patch: version chip, update screen and self-update from this repository releases)'
+        required: false
+        type: boolean
+        default: false
       replace_in_release:
         description: 'Publish/replace APK in the dedicated app release'
         required: true
@@ -255,6 +260,9 @@ jobs:
           SOURCE: ${{ steps.resolve-target.outputs.source }}
           REQUESTED_VERSION: ${{ inputs.version }}
           ARCH: ${{ inputs.architecture }}
+          # Optional second patch pass (src/extra_patches.py); manual builds only.
+          EXTRA_PATCH_SOURCES: ${{ inputs.updater && 'updater' || '' }}
+          EXTRA_PATCHES_STRICT: ${{ inputs.updater && '1' || '' }}
           CHANNEL: ${{ steps.resolve-channel.outputs.channel }}
           ONLY_APP: ${{ steps.resolve-target.outputs.app_name }}
           ONLY_SOURCE: ${{ steps.resolve-target.outputs.source }}

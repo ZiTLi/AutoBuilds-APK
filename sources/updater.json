@@ -1,0 +1,23 @@
+[
+  {
+    "name": "updater",
+    "enable": ["AutoBuilds updater"],
+    "options": {
+      "AutoBuilds updater": {
+        "updateUrl": "https://zitli.github.io/AutoBuilds-APK/feed/{app}-{source}.json",
+        "arch": "{arch}"
+      }
+    }
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
+    "tag": "latest",
+    "role": "tool"
+  },
+  {
+    "user": "ZiTLi",
+    "repo": "AutoBuilds-APK",
+    "tag": "updater-patch"
+  }
+]

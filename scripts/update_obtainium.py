@@ -116,6 +116,19 @@ def main():
    f' <a class="dl" href="{REPO_URL}/releases/download/{release_tag}/{name}">Скачать APK{(" ("+arch+")") if (arch:=next((v.get("arch") for v in entries.values() if v.get("apk")==name),"")) and arch!="universal" else ""}</a>'
    for name in apk_names
   )
+  # Machine-readable twin of the page for the in-app updater patch
+  # (updater-patch/, sources/updater.json). Same data, same release.
+  FEED_DIR.joinpath(f"{app}-{source}.json").write_text(
+   json.dumps({
+    "schema":1,"app_name":app,"source":source,"channel":manifest_channel,
+    "package_id":next(iter(ids)),"app_version":appver,"patch_version":patchver,
+    "version_name":f"{appver} v{patchver}" if patchver else appver,
+    "release_tag":release_tag,"release_url":f"{REPO_URL}/releases/tag/{release_tag}",
+    "apks":[{"arch":next((v.get("arch") for v in entries.values() if v.get("apk")==name),"universal") or "universal",
+             "name":name,"url":f"{REPO_URL}/releases/download/{release_tag}/{name}"} for name in apk_names],
+   },ensure_ascii=False,indent=2)+"\n",
+   encoding="utf-8",
+  )
   FEED_DIR.joinpath(f"{app}-{source}.html").write_text(
    FEED_PAGE_TEMPLATE.format(title=f"{title} ({source})",appver=appver,patchver=patchver,links=links_html),
    encoding="utf-8",
