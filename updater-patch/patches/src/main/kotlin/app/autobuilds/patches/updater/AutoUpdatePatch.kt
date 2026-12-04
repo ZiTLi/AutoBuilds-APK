@@ -20,6 +20,8 @@ internal const val META_CHIP = "app.autobuilds.updater.VERSION_CHIP"
 private val REQUIRED_PERMISSIONS = listOf(
     "android.permission.INTERNET",
     "android.permission.REQUEST_INSTALL_PACKAGES",
+    // Only to ask before a large download over mobile data.
+    "android.permission.ACCESS_NETWORK_STATE",
 )
 
 /**

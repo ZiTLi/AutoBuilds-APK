@@ -359,10 +359,14 @@ final class UpdateScreen {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(text(c, updater.text("Версия", "Version"), 14, MUTED, false), weight(0));
         boolean pre = isPrerelease(installed);
+        // Red when an update is waiting, whatever the channel.
+        boolean old = updater.updateAvailable();
+        int badgeFg = old ? Color.parseColor("#FFB4AB") : pre ? Color.parseColor("#F2CC60") : Color.parseColor("#7EE2A8");
+        int badgeBg = old ? Color.parseColor("#5C1A16") : pre ? Color.parseColor("#4D3B0A") : Color.parseColor("#123D27");
         TextView badge = text(c, pre ? updater.text("Предрелиз", "Pre-release") : updater.text("Стабильная", "Stable"),
-                13, pre ? Color.parseColor("#F2CC60") : Color.parseColor("#7EE2A8"), true);
+                13, badgeFg, true);
         badge.setPadding(dp(12), dp(4), dp(12), dp(4));
-        badge.setBackground(rounded(pre ? Color.parseColor("#4D3B0A") : Color.parseColor("#123D27"), dp(14)));
+        badge.setBackground(rounded(badgeBg, dp(14)));
         top.addView(badge);
         card.addView(top);
 
@@ -477,7 +481,9 @@ final class UpdateScreen {
                 String error = updater.checkError();
                 statusText.setTextColor(release == null && !error.isEmpty() ? ERROR : ACCENT);
                 if (release != null) {
-                    statusText.setText(updater.text("Доступно обновление: ", "Update available: ") + shortVersion(release));
+                    String size = updater.updateSize();
+                    statusText.setText(updater.text("Доступно обновление: ", "Update available: ") + shortVersion(release)
+                            + (size.isEmpty() ? "" : " · " + size));
                 } else if (!error.isEmpty()) {
                     statusText.setText(updater.text("Не удалось проверить: ", "Cannot check: ") + error);
                 } else if (updater.latest() == null) {

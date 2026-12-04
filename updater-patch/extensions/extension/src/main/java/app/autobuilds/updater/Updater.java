@@ -55,6 +55,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private static final String KEY_LAST_CHECK = "last_check";
     private static final String KEY_CHECK_DAY = "check_day"; // local yyyyMMdd of the last good check
     private static final String KEY_MODE = "mode";
+    private static final String KEY_UPDATING_TO = "updating_to"; // set just before an install
     static final String MODE_LAUNCH = "launch";
     static final String MODE_DAILY = "daily";
     private static final String KEY_FEED = "feed";
@@ -108,6 +109,9 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private boolean updateAfterPermission;       // ...after Update was pressed
     private boolean screenOpen;   // the screen is wanted: brought back after rotation or another activity
     private Intent pendingConfirm; // the system install dialog, to show when the app is in front again
+    private long updateBytes = -1;  // size of the offered APK, from a HEAD request
+    private String sizeFor = "";    // ...for this APK URL
+    private boolean meteredAsked;   // "not on Wi-Fi" was shown; the next press downloads
     private boolean receiverRegistered;
 
     static synchronized void init(Context context) {
@@ -263,6 +267,20 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
      */
     private void maybeCheck() {
         Release cached = Release.parse(prefs.getString(KEY_FEED, null), this);
+        String updatedTo = prefs.getString(KEY_UPDATING_TO, "");
+        if (!updatedTo.isEmpty()) {
+            prefs.edit().remove(KEY_UPDATING_TO).apply();
+            if (updatedTo.equals(installedVersionName())) {
+                // First start of the build the app just installed: say so for a few seconds.
+                Log.i(TAG, "Updated to " + updatedTo);
+                latest = cached;
+                available = null;
+                prefs.edit().putString(KEY_CHECK_DAY, today()).apply();
+                String[] parts = Versions.split(updatedTo);
+                setChip(VersionChip.State.UPDATED, parts[1].isEmpty() ? parts[0] : "v" + parts[1]);
+                return;
+            }
+        }
         if (MODE_DAILY.equals(mode()) && cached != null && today().equals(prefs.getString(KEY_CHECK_DAY, ""))) {
             Log.i(TAG, "Already checked today, using the result");
             boolean newer = Versions.isNewer(cached.appVersion, cached.patchVersion, installedVersionName());
@@ -376,6 +394,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         latest = release;
         checkError = "";
         setChip(newer ? VersionChip.State.OUTDATED : VersionChip.State.LATEST, "");
+        if (newer) fetchSize(release.apkUrl);
         // A screen the user opened from the chip stays, and now says the build is the newest.
         if (!newer && screen != null && !busy) screen.showAvailable(null);
         showScreenIfNeeded();
@@ -425,7 +444,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         long delay;
         switch (chipState) {
             case OUTDATED: delay = CHIP_OUTDATED_MS; break;
-            case LATEST: delay = CHIP_LATEST_MS; break;
+            case LATEST:
+            case UPDATED: delay = CHIP_LATEST_MS; break;
             case ERROR: delay = CHIP_ERROR_MS; break;
             default: return; // still checking: stays
         }
@@ -501,7 +521,57 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                     "Installs are not allowed yet: press Allow under Permission check"), null);
             return;
         }
+        if (!meteredAsked && isMetered()) {
+            meteredAsked = true;
+            String size = updateSize();
+            if (screen != null) screen.showMessage(text(
+                    "Вы не на Wi-Fi. Загрузить " + (size.isEmpty() ? "обновление" : size) + " через мобильную сеть?",
+                    "You are not on Wi-Fi. Download " + (size.isEmpty() ? "the update" : size) + " over mobile data?"),
+                    text("Загрузить", "Download"));
+            return;
+        }
+        meteredAsked = false;
         startUpdate();
+    }
+
+    private boolean isMetered() {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            return cm != null && cm.isActiveNetworkMetered();
+        } catch (Throwable t) {
+            return false; // no ACCESS_NETWORK_STATE: do not ask
+        }
+    }
+
+    /** "152 МБ", or "" while unknown. */
+    String updateSize() {
+        if (updateBytes <= 0) return "";
+        double mb = updateBytes / (1024.0 * 1024.0);
+        return (mb >= 10 ? String.valueOf(Math.round(mb)) : String.format(Locale.US, "%.1f", mb))
+                + text(" МБ", " MB");
+    }
+
+    private void fetchSize(String url) {
+        if (url.equals(sizeFor)) return;
+        sizeFor = url;
+        updateBytes = -1;
+        new Thread(() -> {
+            long size = -1;
+            try {
+                HttpURLConnection c = open(url, "HEAD");
+                size = c.getContentLength();
+                c.disconnect();
+            } catch (Throwable t) {
+                Log.w(TAG, "Cannot read the update size: " + t);
+            }
+            final long result = size;
+            main.post(() -> {
+                if (!url.equals(sizeFor)) return;
+                updateBytes = result;
+                if (screen != null && !busy && available != null) screen.showAvailable(available);
+            });
+        }, "AutoBuildsUpdater-size").start();
     }
 
     boolean canInstallPackages() {
@@ -546,6 +616,9 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         final Release release = available;
         if (busy || release == null) return;
         busy = true;
+        chipHidden = false;
+        setChip(VersionChip.State.DOWNLOADING, "0%");
+        showChip(resumed.get());
         showScreenIfNeeded();
         if (screen != null) screen.showProgress(text("Загрузка обновления…", "Downloading update…"), 0);
         Log.i(TAG, "Downloading " + release.apkUrl);
@@ -553,7 +626,9 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             try {
                 File apk = download(release.apkUrl);
                 verify(apk, release);
+                prefs.edit().putString(KEY_UPDATING_TO, release.versionName()).commit();
                 main.post(() -> {
+                    setChip(VersionChip.State.INSTALLING, "");
                     if (screen != null) screen.showProgress(text("Установка…", "Installing…"), -1);
                 });
                 install(apk);
@@ -566,6 +641,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     private void fail(String message) {
         busy = false;
+        prefs.edit().remove(KEY_UPDATING_TO).apply();
+        if (available != null) setChip(VersionChip.State.OUTDATED, "");
         if (screen == null) screen = new UpdateScreen(this);
         Activity activity = resumed.get();
         if (activity != null && !screen.isOn(activity)) screen.attach(activity);
@@ -628,8 +705,13 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     /** Opens a connection and follows redirects, including https -> http ones Java refuses. */
     private static HttpURLConnection open(String url) throws IOException {
+        return open(url, "GET");
+    }
+
+    private static HttpURLConnection open(String url, String method) throws IOException {
         for (int hops = 0; hops < 8; hops++) {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setRequestMethod(method);
             c.setConnectTimeout(TIMEOUT_MS);
             c.setReadTimeout(TIMEOUT_MS);
             c.setInstanceFollowRedirects(false);
@@ -672,6 +754,10 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                     if (percent != lastPercent) {
                         lastPercent = percent;
                         main.post(() -> {
+                            if (chip != null && chipState == VersionChip.State.DOWNLOADING) {
+                                chipError = percent + "%";
+                                chip.setState(VersionChip.State.DOWNLOADING, chipError);
+                            }
                             if (screen != null) screen.showProgress(
                                     text("Загрузка обновления… ", "Downloading update… ") + percent + "%", percent);
                         });
@@ -806,6 +892,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 break;
             case PackageInstaller.STATUS_FAILURE_ABORTED:
                 busy = false;
+                prefs.edit().remove(KEY_UPDATING_TO).apply();
+                if (available != null) setChip(VersionChip.State.OUTDATED, "");
                 showScreenIfNeeded();
                 break;
             case PackageInstaller.STATUS_FAILURE_STORAGE:

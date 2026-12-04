@@ -132,7 +132,11 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   # Press our "Update" button. uiautomator cannot read some apps (a terminal that
   # never goes idle), so fall back to the position the banner logs.
   press_update() {
-    tap_text "Update|Обновить|Обновление|Retry|Повторить" "$PKG" && return 0
+    if tap_text "Update|Обновить|Обновление|Retry|Повторить" "$PKG"; then
+      # On a metered network the screen asks once more before downloading.
+      sleep 2; tap_text "Download|Загрузить" "$PKG" || true
+      return 0
+    fi
     local xy
     xy=$(ulog | sed -n 's/.*[A-Za-z] button at \([0-9]*\),\([0-9]*\).*/\1 \2/p' | tail -n1)
     [ -n "$xy" ] && adb shell input tap $xy

@@ -25,7 +25,7 @@ import java.lang.ref.WeakReference;
  * up and down the right edge; the position is remembered. Updater hides it after a while.
  */
 final class VersionChip {
-    enum State { UNKNOWN, CHECKING, LATEST, OUTDATED, ERROR }
+    enum State { UNKNOWN, CHECKING, LATEST, OUTDATED, ERROR, DOWNLOADING, INSTALLING, UPDATED }
 
     private static final String KEY_POSITION = "chip_position"; // 0..1 of the screen height
 
@@ -37,6 +37,17 @@ final class VersionChip {
     private State state = State.UNKNOWN;
     private String error = "";
     private int dots;
+    /** Hidden while the app shows something full screen (a video): checked every second. */
+    private final Runnable fullscreenWatch = new Runnable() {
+        @Override
+        public void run() {
+            View decor = (View) view.getParent();
+            if (decor == null) return;
+            int visibility = isFullscreen(decor) ? View.GONE : View.VISIBLE;
+            if (view.getVisibility() != visibility) view.setVisibility(visibility);
+            view.postDelayed(this, 1000);
+        }
+    };
     private final Runnable animate = new Runnable() {
         @Override
         public void run() {
@@ -90,6 +101,8 @@ final class VersionChip {
             view.setTranslationZ(dp(24));
             host = new WeakReference<>(activity);
             decor.post(this::place);
+            view.removeCallbacks(fullscreenWatch);
+            view.post(fullscreenWatch);
             if (state == State.CHECKING) {
                 view.removeCallbacks(animate);
                 view.postDelayed(animate, 400);
@@ -100,7 +113,21 @@ final class VersionChip {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private static boolean isFullscreen(View decor) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsets insets = decor.getRootWindowInsets();
+                return insets != null && !insets.isVisible(android.view.WindowInsets.Type.statusBars());
+            }
+            return (decor.getWindowSystemUiVisibility() & View.SYSTEM_UI_FLAG_FULLSCREEN) != 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     void detach() {
+        view.removeCallbacks(fullscreenWatch);
         ViewGroup parent = (ViewGroup) view.getParent();
         if (parent != null) parent.removeView(view);
         host = new WeakReference<>(null);
@@ -120,6 +147,21 @@ final class VersionChip {
                 fg = Color.parseColor("#FFB86B");
                 bg = Color.parseColor("#E65A3210");
                 label = "⟳ " + (error.isEmpty() ? updater.text("Ошибка", "Error") : error);
+                break;
+            case DOWNLOADING:
+                fg = Color.parseColor("#9CC3FF");
+                bg = Color.parseColor("#E61F3550");
+                label = "⬇ " + error;
+                break;
+            case INSTALLING:
+                fg = Color.parseColor("#9CC3FF");
+                bg = Color.parseColor("#E61F3550");
+                label = updater.text("Установка…", "Installing…");
+                break;
+            case UPDATED:
+                fg = Color.parseColor("#7EE2A8");
+                bg = Color.parseColor("#E6123D27");
+                label = updater.text("✓ Обновлено до ", "✓ Updated to ") + error;
                 break;
             case LATEST:
                 fg = Color.parseColor("#7EE2A8");
