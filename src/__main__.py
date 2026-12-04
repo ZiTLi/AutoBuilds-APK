@@ -239,6 +239,10 @@ def _run_build_once(
         APK and the method that produced it, or (None, None, compat_errors)
         if no mirror had a usable copy of this version."""
         compat_errors: list[Exception] = []
+        # A download of the right version name but another build (versionCode)
+        # than the patches declare: kept only in case no mirror has the declared one.
+        other_build: tuple[Path, object] | None = None
+        wanted_code = utils.preferred_version_code(arch)
         for method in download_methods:
             try:
                 apk_path, got_ver, _ = method(app_name, str(cli), str(patches), arch, override_version=ver)
@@ -276,7 +280,36 @@ def _run_build_once(
                 downloader.record_rejected_abis(abis)
                 apk_path.unlink(missing_ok=True)
                 continue
+            # Several builds share one version name (Instagram publishes a new
+            # versionCode per rollout). Patches made for one build may refuse
+            # every other one, so try the next mirror for the declared build.
+            if wanted_code:
+                got_code = utils.downloaded_version_code(apk_path)
+                if got_code is not None and got_code != wanted_code:
+                    logging.warning(
+                        f"{method.__name__} served versionCode {got_code}, the patches declare "
+                        f"{wanted_code}; trying the next source for that build"
+                    )
+                    if other_build is None:
+                        kept = apk_path.with_name(f"other-build-{got_code}-{apk_path.name}")
+                        apk_path.replace(kept)
+                        other_build = (kept, method)
+                    else:
+                        apk_path.unlink(missing_ok=True)
+                    continue
+                if got_code == wanted_code:
+                    logging.info(f"✓ {method.__name__} served the declared versionCode {wanted_code}")
+            if other_build is not None:
+                other_build[0].unlink(missing_ok=True)
             return apk_path, method, compat_errors
+        if other_build is not None:
+            logging.warning(
+                f"No source had versionCode {wanted_code}; using {other_build[0].name} "
+                f"from {other_build[1].__name__}"
+            )
+            original = other_build[0].with_name(other_build[0].name.split("-", 3)[3])
+            other_build[0].replace(original)
+            return original, other_build[1], compat_errors
         return None, None, compat_errors
 
     versions_to_try: list[str] = list(candidates) if candidates else []

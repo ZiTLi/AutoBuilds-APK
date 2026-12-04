@@ -268,6 +268,50 @@ def preferred_version_code(arch: str | None) -> int | None:
     return _supported_version_codes.get(normalized)
 
 
+def downloaded_version_code(path: Path) -> int | None:
+    """versionCode of a downloaded APK or bundle (XAPK, APKM, APKS), or None if unknown.
+
+    Bundles say it in their own metadata (XAPK manifest.json, APKM info.json);
+    otherwise the base APK's manifest is read with aapt.
+    """
+    import subprocess
+    import tempfile
+
+    def _badging(apk: str) -> int | None:
+        from src.version_name import find_aapt
+        result = subprocess.run([find_aapt(), "dump", "badging", apk], capture_output=True,
+                                text=True, errors="replace", timeout=60, check=False)
+        found = re.search(r"versionCode='(\d+)'", result.stdout or "")
+        return int(found.group(1)) if found else None
+
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = set(zf.namelist())
+            for meta, keys in (("manifest.json", ("version_code", "versionCode")),
+                               ("info.json", ("versioncode", "version_code", "versionCode"))):
+                if meta in names:
+                    data = json.loads(zf.read(meta).decode("utf-8", "replace"))
+                    for key in keys:
+                        if str(data.get(key, "")).strip().isdigit():
+                            return int(str(data[key]).strip())
+            if "AndroidManifest.xml" in names:
+                return _badging(str(path))
+            base = next((n for n in ("base.apk",) if n in names), None)
+            if base is None:
+                apks = [n for n in names if n.endswith(".apk") and "/" not in n and not n.startswith("split_")
+                        and not n.startswith("config.")]
+                base = apks[0] if len(apks) == 1 else None
+            if base is None:
+                return None
+            with tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp) / "base.apk"
+                target.write_bytes(zf.read(base))
+                return _badging(str(target))
+    except Exception as exc:  # unknown is not a rejection
+        logging.debug(f"Cannot read versionCode of {path}: {exc}")
+        return None
+
+
 _REVANCED_CLI_MAJOR_RE = re.compile(r"revanced-cli-(\d+)", re.IGNORECASE)
 
 
