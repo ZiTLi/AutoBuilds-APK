@@ -56,6 +56,7 @@ jobs:
         # link(s) for Obtainium. If it fails, the committed minimal feed pages
         # are deployed as before with a plain index.
         run: |
+          python3 scripts/build_site.py --probe-icons || true  # TEMP: icon source timing
           if ! python3 scripts/build_site.py; then
             echo "::warning::Site build failed; deploying the minimal feed pages with a plain index"
             git checkout -- docs/feed

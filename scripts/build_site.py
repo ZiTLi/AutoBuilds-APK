@@ -211,7 +211,7 @@ def icon_from_apkpure(pkg):
         except ValueError:
             continue
         if name.startswith(pkg + "_icon_"):
-            return _get(m.group(1) + "?w=128")
+            return _get(m.group(1) + "?w=128&fakeurl=1")  # 404 without fakeurl
     return None
 
 
@@ -275,6 +275,22 @@ def icon_from_apk(url):
     with zipfile.ZipFile(io.BufferedReader(_HttpRange(url), buffer_size=256 * 1024)) as z:
         name = pick_apk_icon(z.namelist())
         return z.read(name) if name else None
+
+
+def probe_icons(apps):
+    """Diagnostics: time every icon source for every app (nothing is written)."""
+    import time
+    for app in apps:
+        pkg = original_package(app["app"])
+        for label, fn in (("play", lambda: icon_from_play(pkg)), ("apkpure", lambda: icon_from_apkpure(pkg)),
+                          ("apk", lambda: icon_from_apk(app["apks"][0]["url"]))):
+            t = time.time()
+            try:
+                data = fn()
+                res = f"{len(data)} B" if _is_image(data) else "no icon"
+            except Exception as e:
+                res = f"error {str(e)[:60]}"
+            print(f"PROBE {app['app']:14} {label:8} {time.time() - t:5.1f}s {res}")
 
 
 def fetch_icons(apps, out_dir):
@@ -717,9 +733,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--releases-json")
     ap.add_argument("--out", default=str(ROOT / "docs"))
-    ap.add_argument("--no-icons", action="store_true", help="skip downloading icons from Google Play")
+    ap.add_argument("--no-icons", action="store_true", help="skip downloading icons")
+    ap.add_argument("--probe-icons", action="store_true", help="only time every icon source, write nothing")
     args = ap.parse_args()
     releases = load_json(args.releases_json) if args.releases_json else fetch_releases()
+    if args.probe_icons:
+        probe_icons(collect(releases))
+        return
     build(args.out, releases, icons=not args.no_icons)
 
 
