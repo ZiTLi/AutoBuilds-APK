@@ -84,8 +84,10 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   fi
   adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow >/dev/null 2>&1 || true
   # Only this app's log lines from now on (logcat -c fails on some images).
-  SINCE="$(adb shell date '+%m-%d %H:%M:%S.000' | tr -d '\r')"
-  ulog() { adb logcat -d -T "'$SINCE'" -s AutoBuildsUpdater:I 2>/dev/null; }
+  BASE=$(adb logcat -d -s AutoBuildsUpdater:I 2>/dev/null | wc -l)
+  FULLBASE=$(adb logcat -d 2>/dev/null | wc -l)
+  ulog() { adb logcat -d -s AutoBuildsUpdater:I 2>/dev/null | tail -n +$((BASE+1)); }
+  flog() { adb logcat -d 2>/dev/null | tail -n +$((FULLBASE+1)); }
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 
   shown=""
@@ -96,7 +98,7 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   ulog > "$OUT/$ID-api$API-updater.log"
   if [ -z "$shown" ]; then
     shot "$ID" no-banner
-    adb logcat -d -T "'$SINCE'" > "$OUT/$ID-api$API-full.log"
+    flog > "$OUT/$ID-api$API-full.log"
     result "$ID" failed "banner not shown" $((SECONDS-START))
     diagnose "$ID"
     echo "::endgroup::"; continue
@@ -113,7 +115,7 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
     [ -n "$xy" ] && adb shell input tap $xy
   }
   if ! press_update; then
-    adb logcat -d -T "'$SINCE'" > "$OUT/$ID-api$API-full.log"
+    flog > "$OUT/$ID-api$API-full.log"
     result "$ID" failed "Update button not found" $((SECONDS-START))
     diagnose "$ID"
     echo "::endgroup::"; continue
@@ -147,7 +149,7 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
     result "$ID" passed "$V1 -> $V2" $((SECONDS-START))
   else
     shot "$ID" not-updated
-    adb logcat -d -T "'$SINCE'" > "$OUT/$ID-api$API-full.log"
+    flog > "$OUT/$ID-api$API-full.log"
     result "$ID" failed "still $(installed_version "$PKG")" $((SECONDS-START))
     diagnose "$ID"
   fi
