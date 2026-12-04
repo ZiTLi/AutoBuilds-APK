@@ -161,8 +161,12 @@ while IFS=$'\t' read -r -u 3 ID PKG V1 V2; do
   done
   ulog > "$OUT/$ID-api$API-updater.log"
   if [ -n "$updated" ]; then
-    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-    sleep 6
+    # Right after a package replace the launcher intent may not start the app yet: retry.
+    for _ in 1 2 3; do
+      adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+      sleep 6
+      adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$PKG" && break
+    done
     shot "$ID" after-update
     # The updated build is the newest one: its version chip must be green.
     if [ "$API" -ge 33 ] && [ -f "$OUT/$ID-api$API-after-update.png" ]; then
