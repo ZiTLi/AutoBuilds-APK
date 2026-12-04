@@ -19,6 +19,11 @@ adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 adb shell settings put global package_verifier_enable 0 || true
 adb shell settings put global verifier_verify_adb_installs 0 || true
+# A freshly booted emulator can be up before its network is: wait for DNS.
+for _ in $(seq 1 30); do
+  adb shell ping -c 1 -W 2 github.com >/dev/null 2>&1 && break
+  sleep 2
+done
 
 shot() { adb exec-out screencap -p > "$OUT/$1-api$API-$2.png" 2>/dev/null || true; }
 

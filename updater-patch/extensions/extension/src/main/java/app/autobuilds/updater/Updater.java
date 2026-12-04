@@ -101,6 +101,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     /** What the feed publishes now (newer or not), or null before the first answer. */
     private Release latest;
     private boolean checking;
+    private boolean autoRetried;
     private boolean checkedThisProcess;
     private boolean busy; // downloading or installing
     private boolean waitingForInstallPermission; // sent to the system settings from the screen
@@ -292,6 +293,12 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 checking = false;
                 if (result == null) {
                     checkFailed(errorLabel(failure));
+                    // The network is often not up yet right after the phone wakes or the
+                    // app starts: try once more by itself a few seconds later.
+                    if (isOffline(failure) && !autoRetried) {
+                        autoRetried = true;
+                        main.postDelayed(this::check, 5000);
+                    }
                     return;
                 }
                 Release release = Release.parse(result, this);
@@ -314,10 +321,14 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         if (screen != null && !busy) screen.showAvailable(available);
     }
 
+    private static boolean isOffline(Throwable t) {
+        return t instanceof java.net.UnknownHostException || t instanceof java.net.ConnectException
+                || t instanceof java.net.SocketTimeoutException || t instanceof java.net.NoRouteToHostException;
+    }
+
     /** "No internet", "Error 404"... for the chip and the screen. */
     private String errorLabel(Throwable t) {
-        if (t instanceof java.net.UnknownHostException || t instanceof java.net.ConnectException
-                || t instanceof java.net.SocketTimeoutException || t instanceof java.net.NoRouteToHostException) {
+        if (isOffline(t)) {
             return text("Нет сети", "No internet");
         }
         String m = t == null ? null : t.getMessage();
