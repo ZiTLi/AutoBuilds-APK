@@ -1,0 +1,18 @@
+# Checks weekly whether the pinned Python dependencies in requirements.txt
+# have a new version and opens one PR with all of them. Validate Build
+# Channels runs the tests on that PR; merge it only after a test build.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Europe/Kyiv
+    open-pull-requests-limit: 2
+    groups:
+      python-deps:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps"

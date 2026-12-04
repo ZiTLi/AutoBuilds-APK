@@ -12,6 +12,7 @@ on:
       - "docs/assets/**"
       - "site/**"
       - "obtainium-status.json"
+      - "requirements.txt"
   workflow_dispatch:
 
 permissions:

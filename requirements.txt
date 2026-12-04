@@ -1,4 +1,7 @@
-PyGithub
-beautifulsoup4
-curl-cffi
-requests
+# Pinned to the versions the builds were last verified with (2026-12-04).
+# Dependabot (.github/dependabot.yml) opens a PR when a newer version is out;
+# Validate Build Channels runs the tests on it before it is merged.
+PyGithub==2.11.0
+beautifulsoup4==4.15.0
+curl-cffi==0.17.0
+requests==2.34.2
