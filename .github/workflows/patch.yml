@@ -471,7 +471,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add patch-config.json failed-pairs.json
             git commit -m "Record channel publications and failed pairs"
-            git push
+            bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
           fi
 
           if [ "${#failed[@]}" -ne 0 ]; then
@@ -540,7 +540,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update Obtainium app list"
-          git push
+          bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
 
   cleanup:
     name: Cleanup Workflow Runs
