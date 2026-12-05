@@ -163,3 +163,12 @@ def test_patch_source_switch_keeps_only_app_floor():
         "pending_source_sig": "HaiGH-Space/morphe-patches@v1.0.4;MorpheApp/morphe-cli@v2|role:tool",
     })
     assert not planner.patch_source_switched({})
+
+
+def test_signature_names_the_release_patch_version():
+    sig = ("MorpheApp/morphe-cli@v2.6.3@2026-12-03T08:59:34Z|morphe-desktop-2.6.3-all.jar:sha256:x|sha:6ad8;"
+           "icysymmetra/tiktok-patches-for-morphe@v0.11.0-dev.7@2026-11-14T15:11:47Z|"
+           "patches-0.11.0-dev.6.mpp:sha256:a,patches-0.11.0-dev.7.mpp:sha256:b|sha:8759|role:patch_changelog")
+    assert planner._sig_patch_version(sig) == "0.11.0-dev.7"
+    assert planner._sig_patch_version("MorpheApp/morphe-cli@v2.6.3|x") == ""
+    assert planner._sig_patch_version("gitlab:a/b@err:timeout") == ""

@@ -825,6 +825,10 @@ def queue_reason(code):
     m = re.match(r"newer-compatible-version-pending:\s*(.+)$", code)
     if m:
         return (f"есть более новая совместимая версия {m.group(1)}", f"a newer compatible version {m.group(1)} is pending")
+    m = re.match(r"patches-behind-release:\s*(.+?)\s*<\s*(.+)$", code)
+    if m:
+        return (f"в релизе патчи {m.group(1)}, а есть {m.group(2)}",
+                f"the release has patches {m.group(1)}, {m.group(2)} is out")
     fixed = {"patch-source-updated": ("вышли новые патчи", "new patches were released"),
              "new-entry": ("новое приложение в сборке", "new app in the build"),
              "force-rebuild": ("принудительная пересборка", "forced rebuild")}

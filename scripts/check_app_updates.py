@@ -46,6 +46,7 @@ ARCH_CONFIG = REPO_ROOT / "arch-config.json"
 SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 sys.path.insert(0, str(REPO_ROOT))
+from src import release_floor
 from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel, extract_patch_version, slug_for
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -959,6 +960,37 @@ def _published_patch_version(entry: dict) -> str:
         return ""
 
 
+def _sig_patch_version(sig: str) -> str:
+    """Version of the patch release a source signature names
+    ('owner/repo@v0.11.0-dev.7@...|...'), without the build tools; '' if none."""
+    for part in str(sig or "").split(";"):
+        if "role:tool" in part:
+            continue
+        head = part.split("|", 1)[0].split("@")
+        if len(head) < 2 or "/" not in head[0] or _TOOL_REPO.search(head[0].strip()):
+            continue
+        version = head[1].strip().lstrip("vV")
+        if version and version[0].isdigit():
+            return version
+    return ""
+
+
+def _pair_remembered_failed(app: str, source: str, app_version: str, patch_version: str,
+                            tool: str) -> bool:
+    """failed-pairs.json already says this pair does not patch (with this tool)."""
+    try:
+        from src import failed_pairs
+        memory = failed_pairs.load()
+        for item in memory.get(failed_pairs._key(app, source, CHANNEL), []):
+            if (str(item.get("app_version")) == app_version
+                    and str(item.get("patch_version")).lstrip("vV") == patch_version
+                    and failed_pairs._same_tool(item, tool)):
+                return True
+    except Exception as e:
+        logging.warning(f"Could not read failed-pairs.json: {e}")
+    return False
+
+
 _TOOL_REPO = re.compile(r"(^|[-/])(cli|desktop|manager)$", re.I)
 
 
@@ -1109,6 +1141,18 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                 reasons.append("patch-source-updated")
             if not old.get("built_version", ""):
                 reasons.append("legacy-manifest-missing-built-version")
+            # The published APK has older patches than the release the source
+            # points at (e.g. a release that also carried an older bundle and
+            # the build took the wrong file). Retry unless that pair is known
+            # not to patch.
+            sig_patch = _sig_patch_version(cur_src_sig)
+            published_patch = _published_patch_version(old)
+            if (sig_patch and published_patch
+                    and release_floor.compare_patch_versions(published_patch, sig_patch) == -1
+                    and not _pair_remembered_failed(
+                        app, src, old.get("built_version", ""), sig_patch,
+                        _published_tool_version({"source_sig": cur_src_sig}))):
+                reasons.append(f"patches-behind-release: {published_patch} < {sig_patch}")
             # The last build fell back to an older compatible version because
             # the newest was not downloadable yet: retry until it ships.
             pending_ver = (old.get("pending_app_version") or "").strip()
