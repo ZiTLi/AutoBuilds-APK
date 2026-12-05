@@ -58,7 +58,7 @@ class BuildSiteTest(unittest.TestCase):
             last = [u for u in found if re.search(settings["apkFilterRegEx"], u)][-1]
             m = re.search(settings["versionExtractionRegEx"], last)
             self.assertEqual(f"{m.group(1)} v{m.group(2)}", feed["version_name"], slug)
-            self.assertIn("Предыдущие версии", page)   # history is listed ...
+            self.assertIn("История версий", page)   # history is listed ...
             self.assertNotIn("old-" + feed["apks"][0]["name"], page)  # ... but never as an APK link
             self.assertNotIn("<script>x</script>", page)  # release notes are escaped
             self.assertNotIn("old.apk", page)
@@ -138,13 +138,28 @@ class BuildSiteTest(unittest.TestCase):
         tr._request = fake
         md = "## Bug Fixes\n\n* **youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```"
         out = tr.markdown(md, "ru")
-        self.assertEqual(out, "## RU Bug Fixes\n\n* RU **RU youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```")
+        self.assertEqual(out, "## Bug Fixes\n\n* RU **youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```")
         self.assertEqual(len(sent), 1)  # one batched request
         self.assertEqual(tr.markdown(md, "ru"), out)  # cached: no new request
         self.assertEqual(len(sent), 1)
         self.assertEqual(tr.text("Уже по-русски", "ru"), "Уже по-русски")
         tr.save()
         self.assertTrue((self.tmp / "cache.json").is_file())
+
+    def test_repeated_changelog_shows_no_changes(self):
+        notes = "**o/r · v2**\n\n## [2.0](https://x) (2026-12-01)\n\n- Fix crash"
+        copy = "**o/r · v3**\n\n## [3.0](https://x) (2026-12-02)\n\n- Fix  crash"
+        app = {"patch_version": "3", "changes": copy, "history": [
+            {"name": "B", "patch_version": "2", "changes": notes},
+            {"name": "A", "patch_version": "2", "changes": notes},
+            {"name": "Z", "patch_version": "1", "changes": "- Other"}]}
+        build_site.mark_repeats(app)
+        self.assertTrue(app["changes_repeat"])            # v3 copied v2's notes
+        self.assertFalse(app["changes_same_patches"])
+        self.assertTrue(app["history"][0]["repeat"])        # B = A, same patches
+        self.assertTrue(app["history"][0]["same_patches"])
+        self.assertFalse(app["history"][1]["repeat"])       # A: oldest copy keeps its text
+        self.assertFalse(app["history"][2].get("repeat"))
 
 
 if __name__ == "__main__":

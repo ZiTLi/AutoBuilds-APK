@@ -115,7 +115,7 @@ button.btn{font:inherit;cursor:pointer}
 details summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px}
 details summary::-webkit-details-marker{display:none}
 details summary::after{content:"▾";color:var(--muted);margin-left:auto}
-details[open] summary::after{content:"▴"}
+details[open]>summary::after{content:"▴"}
 .patches{columns:2 240px;margin:12px 0 0;padding-left:18px;font-size:14px}
 .patches.off{color:var(--muted)}
 .patches.detailed{columns:auto;list-style:none;padding:0}
@@ -124,7 +124,12 @@ details[open] summary::after{content:"▴"}
 .patches.detailed .muted{display:block;font-size:13px;margin-top:2px}
 .card h3{font-size:15px;margin:14px 0 0}
 .history{list-style:none;margin:0;padding:0}
-.history li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border)}
+.history li{padding:8px 0;border-top:1px solid var(--border)}
+.history summary{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.history summary .muted{font-weight:400;white-space:nowrap}
+.history summary::after{margin-left:0}
+.history .md,.history p{font-size:14px;margin:8px 0 0}
+.history .h-link{font-size:13px}
 .history li:first-child{border-top:0}
 .md{font-size:15px}.md h4{margin:14px 0 6px;font-size:15px}.md ul{margin:6px 0;padding-left:20px}.md li{margin:4px 0}.md p{margin:8px 0}
 
@@ -142,5 +147,5 @@ details[open] summary::after{content:"▴"}
   .btn-note{display:none}
   .hero{padding:18px 0 10px}.hero .avatar{width:60px;height:60px;font-size:28px}
   .facts{gap:6px 12px;font-size:14px}
-  .history li{flex-direction:column;gap:0}
+  .history summary{flex-wrap:wrap;gap:0 12px}
 }

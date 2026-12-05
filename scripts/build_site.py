@@ -61,7 +61,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "6"
+ASSET_VERSION = "7"
 
 esc = html.escape
 
@@ -574,6 +574,14 @@ HELP_HTML = f"""<details class="help" id="help">
 """
 
 
+def repeat_note(same_patches, older):
+    """Text in place of a changelog that repeats the one of the older version."""
+    ver = esc(older["name"])
+    if same_patches:
+        return (f'<p class="muted">{T("Без изменений в патчах: обновилось только приложение.", "No patch changes: only the app was updated.")}</p>')
+    return (f'<p class="muted">{L("Без изменений: описание совпадает с версией " + ver + ".", "No changes: the notes are the same as in " + ver + ".")}</p>')
+
+
 def app_page(app):
     title = app["title"]
     desc_ru, desc_en = app["desc_ru"], app["desc_en"]
@@ -593,13 +601,18 @@ def app_page(app):
              (("Размер", "Size"), " / ".join(T(a["size"], a.get("size_en")) for a in app["apks"] if a.get("size"))),
              (("Опубликовано", "Published"), esc(app["date"])),
              (("Канал", "Channel"), T("DEV (тестовая)", "DEV (testing)") if app["channel"] == "dev" else T("Release")),
-             (("Релиз", "Release"), f'<a href="{esc(app["release_url"])}" rel="noopener">{esc(app["release_tag"])}</a>')]
+             (("Релиз", "Release"), f'<a href="{esc(app["release_url"])}" rel="noopener">{esc(app["release_tag"])}</a>'),
+             (("Предыдущая версия", "Previous version"),
+              (f'<a href="{esc(app["history"][0]["url"])}" rel="noopener">{esc(app["history"][0]["name"])}</a>'
+               f'{" · " + esc(app["history"][0]["date"]) if app["history"][0]["date"] else ""}') if app["history"] else "")]
     facts_html = "\n".join(f"  <dt>{T(*k)}</dt><dd>{v}</dd>" for k, v in facts if v)
     changes = ""
     if app["changes"]:
-        changes = (f'<section class="card"><h2>{T("Что нового", "What’s new")}</h2>'
-                   + LB(render_markdown(app["changes_ru"]), render_markdown(app["changes_en"]), cls="md")
-                   + '</section>')
+        body = (repeat_note(app["changes_same_patches"], app["history"][0]) if app.get("changes_repeat")
+                else LB(render_markdown(app["changes_ru"]), render_markdown(app["changes_en"]), cls="md"))
+        changes = (f'<section class="card"><details><summary><h2>{T("Что нового", "What’s new")}</h2>'
+                   f'<span class="muted">{T("патчи", "patches")} {esc(app["patch_version"])}</span></summary>'
+                   f'{body}</details></section>')
     patches = ""
     details = app.get("patch_details")
     if details:
@@ -628,11 +641,23 @@ def app_page(app):
                    + '</details></section>')
     history = ""
     if app["history"]:
-        rows = "".join(
-            f'<li><a href="{esc(h["url"])}" rel="noopener">{esc(h["name"])}</a>'
-            f'<span class="muted">{esc(h["date"])}{" · DEV" if h["dev"] else ""}</span></li>'
-            for h in app["history"])
-        history = f'<section class="card"><h2>{T("Предыдущие версии", "Earlier versions")}</h2><ul class="history">{rows}</ul></section>'
+        rows = []
+        for i, h in enumerate(app["history"]):
+            older = app["history"][i + 1] if i + 1 < len(app["history"]) else None
+            if h.get("repeat") and older:
+                note = repeat_note(h.get("same_patches"), older)
+            elif h["changes"]:
+                note = LB(render_markdown(h["changes_ru"]), render_markdown(h["changes_en"]), cls="md")
+            else:
+                note = f'<p class="muted">{T("Описания изменений нет.", "No changelog.")}</p>'
+            rows.append(
+                f'<li><details><summary><span class="h-name">{esc(h["name"])}</span>'
+                f'<span class="muted">{esc(h["date"])}{" · DEV" if h["dev"] else ""}</span></summary>'
+                f'{note}<p class="h-link"><a href="{esc(h["url"])}" rel="noopener">{T("Страница релиза", "Release page")}</a></p>'
+                f'</details></li>')
+        history = (f'<section class="card"><details><summary><h2>{T("История версий", "Version history")}</h2>'
+                   f'<span class="muted">{len(app["history"])}</span></summary>'
+                   f'<ul class="history">{"".join(rows)}</ul></details></section>')
     return (head(f"{title} — AutoBuilds", desc_ru, 1, description_en=desc_en) + "<body>\n" + topbar(1, back=True) + f"""<main class="wrap app-page">
 <section class="hero">
  {avatar(app['label'], icon_src(app, 1))}
@@ -732,6 +757,39 @@ def index_page(apps, categories, categories_en=None):
 
 # ----------------------------------------------------------------------- main
 
+def _changes_key(md):
+    """Changelog text without what differs between copies of the same notes:
+    the "**owner/repo · tag**" line, version/date headings, links, spacing."""
+    lines = []
+    for line in (md or "").splitlines():
+        t = line.strip()
+        if not t or re.match(r"^\*\*[^*]+ · [^*]+\*\*$", t):
+            continue
+        if re.match(r"^#{1,6}\s", t) and re.search(r"\d+\.\d+|\d{4}-\d{2}-\d{2}", t):
+            continue
+        t = re.sub(r"\]\([^)]*\)", "]", t)
+        lines.append(" ".join(t.split()).lower())
+    return "\n".join(lines)
+
+
+def mark_repeats(app):
+    """Guard against copied release notes. Versions newest first: the current
+    one, then app["history"]. An entry whose changelog is the same as the one
+    of the next older version shows "no changes" instead of the copy; the
+    oldest occurrence keeps the text. same_patches: the patch version did not
+    change (only the app was updated), so the notes are naturally the same."""
+    chain = [{"patch_version": app["patch_version"], "changes": app["changes"]}] + app["history"]
+    for newer, older in zip(chain, chain[1:]):
+        newer["repeat"] = False
+        if not newer["changes"] or not older["changes"]:
+            continue
+        if _changes_key(newer["changes"]) == _changes_key(older["changes"]):
+            newer["repeat"] = True
+            newer["same_patches"] = bool(newer["patch_version"]) and newer["patch_version"] == older["patch_version"]
+    app["changes_repeat"] = chain[0].get("repeat", False)
+    app["changes_same_patches"] = chain[0].get("same_patches", False)
+
+
 def collect(releases):
     entries = load_json(ROOT / "obtainium-apps.json")
     status = {s["id"]: s for s in load_json(ROOT / "obtainium-status.json", [])}
@@ -759,8 +817,11 @@ def collect(releases):
             if r.get("draft") or r.get("tag_name") == feed.get("release_tag"):
                 continue
             if any(str(a.get("name", "")).lower() in manifests for a in r.get("assets", [])):
+                h_facts, h_changes = parse_release_body(r.get("body"))
                 history.append({"name": r.get("name") or r.get("tag_name"), "url": r.get("html_url") or f"{REPO_URL}/releases/tag/{r.get('tag_name')}",
-                                "date": fmt_date(r.get("published_at")), "dev": str(r.get("tag_name", "")).startswith("dev-")})
+                                "date": fmt_date(r.get("published_at")), "dev": str(r.get("tag_name", "")).startswith("dev-"),
+                                "patch_version": h_facts.get("Версия патчей", ""), "changes": h_changes,
+                                "changes_ru": h_changes, "changes_en": h_changes})
         on, off = read_patches(app, source)
         m = meta_for(meta, app, source)
         label = get_app_label(app)
@@ -789,6 +850,7 @@ def collect(releases):
             "changes_ru": changes, "changes_en": changes,
             "patches_on": on, "patches_off": off, "patch_repo": patch_repo(source), "history": history[:10],
         })
+        mark_repeats(apps[-1])
     apps.sort(key=lambda a: a["published_at"], reverse=True)
     return apps
 
@@ -811,10 +873,11 @@ def translate_apps(apps, translator):
             if p["description"]:
                 p["description_ru"] = ru.get(p["description"]) or p["description"]
                 p["description_en"] = en.get(p["description"]) or p["description"]
-        if a["changes"]:
-            names = [a["label"], a["app"], "YouTube", "YouTube Music", "Shorts"]
-            a["changes_ru"] = translator.markdown(a["changes"], "ru", names) or a["changes"]
-            a["changes_en"] = translator.markdown(a["changes"], "en", names) or a["changes"]
+        names = [a["label"], a["app"]]
+        for item in [a] + a["history"]:
+            if item["changes"] and not item.get("repeat"):
+                item["changes_ru"] = translator.markdown(item["changes"], "ru", names) or item["changes"]
+                item["changes_en"] = translator.markdown(item["changes"], "en", names) or item["changes"]
     translator.save()
     print(f"Translations: {translator.sent} requests, {translator.failed} failed"
           f"{' (stopped: rate limited)' if translator.blocked else ''}")

@@ -147,9 +147,9 @@ class Translator:
 
     def markdown(self, md, target, keep_names=()):
         """Translate Markdown line by line. List/heading markers, inline code,
-        links and URLs are kept; **bold** text is translated on its own so the
-        markers and the spaces around them survive. Lines that are only a name
-        from keep_names (app names used as headings) stay as they are.
+        links, URLs, **bold** text (commit scopes, repo and patch names) and
+        headings are kept as written, with the spaces around them. Lines that
+        are only a name from keep_names stay as they are.
         Returns None if nothing could be translated."""
         if not md or lang_of(md) == target:
             return md
@@ -165,14 +165,15 @@ class Translator:
             m = re.match(r"^(\s*(?:[-*+]|\d+[.)])\s+|\s*#{1,6}\s+|\s*>\s*)?(.*)$", line)
             prefix, body = m.group(1) or "", m.group(2)
             plain = re.sub(r"[*_`:]", "", body).strip().lower()
-            if in_code or plain in names or not LAT.search(body) and not CYR.search(body):
+            # Headings ("Bug Fixes", "New Features", app or section names) stay as written.
+            if in_code or "#" in prefix or plain in names or not LAT.search(body) and not CYR.search(body):
                 prepared.append(None)
                 continue
             tokens = []  # (text, bold inner text or None, space before, space after)
 
             def keep(mm):
                 whole = mm.group(0)
-                inner = whole[2:-2] if whole.startswith("**") else None
+                inner = None  # bold = scope, repo or patch name ("**gms:**"): kept as written
                 st, en = mm.start(), mm.end()
                 tokens.append((whole, inner, st > 0 and body[st - 1].isspace(),
                                en < len(body) and body[en].isspace()))
