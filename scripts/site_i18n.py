@@ -72,17 +72,19 @@ class Translator:
         req = urllib.request.Request(f"{GT_URL}?{query}", data=urllib.parse.urlencode({"q": text}).encode(),
                                      headers={"User-Agent": "Mozilla/5.0", "Content-Type":
                                               "application/x-www-form-urlencoded;charset=UTF-8"})
-        for attempt in range(3):
+        # Google answers 429 (or a 302 to /sorry) when the runner's address
+        # sent too much: wait longer each time (5, 20, 45 s) before giving up.
+        for attempt in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=30) as res:
                     data = json.loads(res.read().decode("utf-8"))
                 self.sent += 1
                 return "".join(seg[0] for seg in data[0] if seg and seg[0])
-            except Exception as e:  # rate limit (302 to /sorry), network, parse
-                if attempt == 2:
+            except Exception as e:  # rate limit, network, parse
+                if attempt == 3:
                     print(f"translate {sl}->{tl}: {e}", file=sys.stderr)
                     return None
-                time.sleep(2 + attempt * 4)
+                time.sleep((5, 20, 45)[attempt])
         return None
 
     def _translate_lines(self, lines, sl, tl):
@@ -107,7 +109,7 @@ class Translator:
             elif len(items) > 1:  # lines merged by the translator: go one by one
                 for i, item in enumerate(items):
                     flush(first + i, [item])
-            time.sleep(0.3)
+            time.sleep(1)
 
         for idx, line in enumerate(lines):
             if batch and size + len(line) > BATCH_CHARS:
