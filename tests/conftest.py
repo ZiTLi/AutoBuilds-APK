@@ -15,3 +15,13 @@ def _no_build_failure_journal(monkeypatch, tmp_path):
     # Builds in tests must not write build_failures/ into the repository.
     from src import build_failures
     monkeypatch.setattr(build_failures, "NEW_DIR", tmp_path / "build_failures")
+
+
+@pytest.fixture(autouse=True)
+def _no_build_report(monkeypatch, tmp_path):
+    # Builds in tests must not write build_report/ into the repository.
+    from src import build_report
+    monkeypatch.setattr(build_report, "NEW_DIR", tmp_path / "build_report")
+    build_report.reset()
+    yield
+    build_report.reset()

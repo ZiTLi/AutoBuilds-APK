@@ -1,0 +1,69 @@
+"""Per-app build report for the site (src/build_report.py)."""
+import json
+import os
+import sys
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src import build_report as br  # noqa: E402
+
+ENV = {"RELEASE_POLICY": "auto", "GITHUB_RUN_NUMBER": "91", "GITHUB_RUN_ID": "9",
+       "GITHUB_REPOSITORY": "ZiTLi/AutoBuilds-APK", "GITHUB_EVENT_NAME": "schedule",
+       "CHANNEL": "auto", "PREVIOUS_BUILT_VERSION": "2026.48.0",
+       "PREVIOUS_PATCH_VERSION": "2.4.0", "PREVIOUS_TOOL_VERSION": "morphe-desktop@2.6.3"}
+
+
+def test_published_behind_newest_explains_each_part(tmp_path):
+    with mock.patch.dict(os.environ, ENV):
+        br.note_newest(patch_version="v2.5.0")
+        br.note_newest(app_version="2026.49.0", patch_version="2.5.0",
+                       tool="morphe-desktop@2.6.4")
+        br.note("2026.49.0", "2.5.0", "download-failed", error="no mirror had this app version")
+        br.note("2026.48.0", "2.5.0", "patch-failed",
+                failed_patches=["Hide navigation buttons"], error="Failed to match the fingerprint")
+        br.note_used("2026.48.0", "2.5.0-dev.2", "morphe-desktop@2.6.4")
+        entry = br.finish("reddit", "morphe", "published", out_dir=tmp_path)
+    assert entry["status"] == "published"
+    assert entry["used"] == {"app_version": "2026.48.0", "patch_version": "2.5.0-dev.2",
+                             "cli": "morphe-desktop 2.6.4"}
+    assert entry["newest"] == {"patch_version": "2.5.0", "app_version": "2026.49.0",
+                               "cli": "morphe-desktop 2.6.4"}
+    parts = {row["part"]: row for row in entry["behind"]}
+    assert set(parts) == {"app", "patch"}
+    assert parts["app"]["code"] == "download-failed"
+    assert parts["patch"]["code"] == "patch-failed"
+    assert parts["patch"]["failed_patches"] == ["Hide navigation buttons"]
+    assert entry["run_number"] == 91
+    assert json.loads((tmp_path / "reddit__morphe.json").read_text())["app"] == "reddit"
+
+
+def test_skipped_uses_the_published_pair_and_flags_an_older_tool(tmp_path):
+    with mock.patch.dict(os.environ, ENV):
+        br.note_newest(app_version="2026.48.0", patch_version="2.4.0",
+                       tool="morphe-desktop@2.6.4")
+        br.note("2026.48.0", "2.4.0", "pair-remembered", detail="already failed")
+        entry = br.finish("reddit", "morphe", "skipped", out_dir=tmp_path)
+    assert entry["used"]["cli"] == "morphe-desktop 2.6.3"
+    [row] = entry["behind"]
+    assert row["part"] == "cli" and row["code"] == "pair-remembered"
+
+
+def test_manual_builds_write_nothing(tmp_path):
+    with mock.patch.dict(os.environ, {"RELEASE_POLICY": ""}):
+        assert br.finish("reddit", "morphe", "published", out_dir=tmp_path) is None
+
+
+def test_merge_replaces_built_apps_keeps_others_and_marks_publish_failures():
+    report = {"updated_at": "x", "apps": {
+        "a|s|auto": {"app": "a", "source": "s", "channel": "auto", "status": "skipped"},
+        "b|s|auto": {"app": "b", "source": "s", "channel": "auto", "status": "published"}}}
+    new = [{"app": "a", "source": "s", "channel": "auto", "status": "published",
+            "used": {"app_version": "2"}, "behind": []}]
+    merged = br.merge(report, new, {"a|s|auto": ["patch-source-updated"]},
+                      publish_failed={"a|s|auto"}, now="t")
+    assert merged["apps"]["b|s|auto"]["status"] == "published"
+    a = merged["apps"]["a|s|auto"]
+    assert a["status"] == "failed" and a["reasons"] == ["patch-source-updated"]
+    assert br.merge(merged, []) == merged
