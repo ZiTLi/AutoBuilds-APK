@@ -174,6 +174,10 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn("«Hide navigation buttons»", ru)
         self.assertIn("could not be applied", en)
         self.assertIn("скачать", build_site.failure_reason({"kind": "download"})[0])
+        fp = build_site.failure_reason({"failed_patches": ["X"], "error": "Failed to match the fingerprint: XFingerprint"})
+        self.assertIn("fingerprint", fp[0])
+        self.assertEqual(build_site.queue_reason("app-version: '' -> '1.2'"), ("новая версия приложения 1.2", "new app version 1.2"))
+        self.assertEqual(build_site.queue_reason("patch-source-updated")[1], "new patches were released")
 
 
 if __name__ == "__main__":

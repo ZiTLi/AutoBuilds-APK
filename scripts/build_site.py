@@ -780,6 +780,25 @@ TRIGGERS = {"schedule": ("Плановая ежедневная сборка", "
             "workflow_run": ("Запуск после другой сборки", "Started after another workflow")}
 
 
+def queue_reason(code):
+    """(ru, en) for a planner reason code from build-failures.json "reasons"."""
+    code = str(code)
+    m = re.match(r"app-version:\s*'?(.*?)'?\s*->\s*'?(.*?)'?$", code)
+    if m:
+        return (f"новая версия приложения {m.group(2)}", f"new app version {m.group(2)}")
+    m = re.match(r"newer-compatible-version-pending:\s*(.+)$", code)
+    if m:
+        return (f"есть более новая совместимая версия {m.group(1)}", f"a newer compatible version {m.group(1)} is pending")
+    fixed = {"patch-source-updated": ("вышли новые патчи", "new patches were released"),
+             "new-entry": ("новое приложение в сборке", "new app in the build"),
+             "force-rebuild": ("принудительная пересборка", "forced rebuild")}
+    if code in fixed:
+        return fixed[code]
+    if code.startswith("full-rebuild"):
+        return ("полная пересборка", "full rebuild")
+    return (code, code)
+
+
 def load_failures(apps):
     """Failed builds, newest first: build-failures.json (journal written by the
     autobuild) or, until it exists, the remembered pairs in failed-pairs.json."""
@@ -826,13 +845,19 @@ def failure_reason(e):
         return ("Сборка получилась, но не опубликовалась в релиз (ошибка GitHub). Следующий запуск попробует снова.",
                 "The build worked but could not be published to its release (GitHub error). The next run tries again.")
     if patches:
+        if re.search(r"fingerprint", err, re.I):
+            extra = (" Патч не нашёл нужное место в коде этой версии (fingerprint).",
+                     " The patch could not find its place in this version's code (fingerprint).")
+        elif re.search(r"exception|dependency", err, re.I):
+            extra = (" Упал патч, от которого он зависит.", " A patch it depends on failed.")
+        else:
+            extra = (" Обычно это значит, что автор ещё не обновил патч под эту версию приложения.",
+                     " Usually the patch author has not updated it for this app version yet.")
         names = ", ".join(f"«{p}»" for p in patches)
         names_en = ", ".join(f"“{p}”" for p in patches)
         one = len(patches) == 1
-        return ((f"Не применился патч {names}." if one else f"Не применились патчи: {names}.")
-                + " Обычно это значит, что автор ещё не обновил патч под эту версию приложения.",
-                (f"Patch {names_en} could not be applied." if one else f"Patches {names_en} could not be applied.")
-                + " Usually the patch author has not updated it for this app version yet.")
+        return ((f"Не применился патч {names}." if one else f"Не применились патчи: {names}.") + extra[0],
+                (f"Patch {names_en} could not be applied." if one else f"Patches {names_en} could not be applied.") + extra[1])
     if re.search(r"fingerprint", err, re.I):
         return ("Патч не нашёл нужное место в коде этой версии приложения (fingerprint).",
                 "A patch could not find its place in this app version's code (fingerprint).")
@@ -868,7 +893,9 @@ def errors_page(failures):
     for group in group_failures(failures):
         e = group[0]
         trig = TRIGGERS.get(e.get("trigger") or "")
-        trigger = (T(*trig) if trig else "") + (f' · {T("принудительно", "forced")}' if e.get("force") else "")
+        why = [queue_reason(c) for c in dict.fromkeys(e.get("reasons") or [])]
+        trigger = " · ".join(x for x in [T(*trig) if trig else "", T("принудительно", "forced") if e.get("force") else "",
+                                         L(esc(", ".join(r for r, _ in why)), esc(", ".join(en for _, en in why))) if why else ""] if x)
         run = (f'<a href="{esc(e["run_url"])}" rel="noopener">#{esc(str(e.get("run_number") or ""))}</a>'
                if e.get("run_url") else (f'#{esc(str(e["run_number"]))}' if e.get("run_number") else ""))
         # Reasons: the same reason for several patch releases is told once.
