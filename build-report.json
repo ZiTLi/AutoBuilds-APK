@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T12:53:50Z",
+  "updated_at": "2026-12-05T13:34:16Z",
   "apps": {
     "google-photos|akash-sriram|auto": {
       "app": "google-photos",
@@ -119,6 +119,28 @@
       "reasons": [
         "force-rebuild"
       ]
+    },
+    "viber|hxreborn|dev": {
+      "app": "viber",
+      "source": "hxreborn",
+      "channel": "dev",
+      "status": "published",
+      "at": "2026-12-05T13:33:40Z",
+      "run_number": 35,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47525359309",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "29.6.0.0",
+        "patch_version": "1.98.0-dev.3",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "1.98.0-dev.3",
+        "app_version": "29.6.0.0",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": []
     },
     "wps-office|haigh|auto": {
       "app": "wps-office",
