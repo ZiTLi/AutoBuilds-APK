@@ -14,6 +14,11 @@ and it publishes the very same pair again only when forced.
 - ``force``: the same floor, but the published pair itself may be published
   again.
 
+A newer build tool (morphe-cli / morphe-desktop / revanced-cli, which carry the
+patcher) also allows the published pair again under ``auto``: the tool's bug
+fixes reach the app without a new app or patch release. The published tool is
+``PREVIOUS_TOOL_VERSION`` (``name@version``, from the release's manifest).
+
 The published pair comes from ``PREVIOUS_BUILT_VERSION`` (app) and
 ``PREVIOUS_PATCH_VERSION`` (patch bundle), which the planner puts in the build
 matrix. An unknown published app version means there is no floor.
@@ -22,7 +27,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from src import utils
 
@@ -77,6 +82,8 @@ class ReleaseFloor:
     app_version: str
     patch_version: str
     force: bool
+    # The build tool is newer than the one the published pair was built with.
+    tool_upgraded: bool = False
 
     def patch_allowed(self, patch_version: str) -> bool:
         """False only for a patch release provably older than the published one."""
@@ -101,10 +108,41 @@ class ReleaseFloor:
         patch_cmp = compare_patch_versions(patch_version, self.patch_version)
         if patch_cmp is None:
             return True
-        return patch_cmp > 0 or self.force
+        return patch_cmp > 0 or self.force or self.tool_upgraded
+
+    def with_tool(self, tool_file: str) -> "ReleaseFloor":
+        """This floor, knowing the build tool file used now."""
+        published = (os.environ.get("PREVIOUS_TOOL_VERSION") or "").strip()
+        return replace(self, tool_upgraded=tool_is_newer(tool_file, published))
 
     def describe(self) -> str:
         return f"v{self.app_version or '?'} + patches v{self.patch_version or '?'}"
+
+
+_TOOL_FILE_RE = re.compile(
+    r"^(?P<name>[A-Za-z][\w.-]*?)-v?(?P<ver>\d+(?:\.\d+)+(?:-(?!all\.jar$)[A-Za-z]+(?:\.\d+)*)?)"
+    r"(?:-all)?\.jar$"
+)
+
+
+def tool_file_version(tool_file: str) -> str:
+    """'morphe-desktop-2.6.3-all.jar' -> 'morphe-desktop@2.6.3'; '' if unknown."""
+    match = _TOOL_FILE_RE.match(os.path.basename(tool_file or "").strip())
+    if not match:
+        return ""
+    return f"{match.group('name').lower()}@{match.group('ver')}"
+
+
+def tool_is_newer(tool_file: str, published: str) -> bool:
+    """True only when the same tool is provably newer than the published one."""
+    current = tool_file_version(tool_file)
+    if not current or "@" not in (published or ""):
+        return False
+    cur_name, cur_ver = current.split("@", 1)
+    pub_name, pub_ver = published.strip().split("@", 1)
+    if cur_name != pub_name.lower():
+        return False
+    return compare_patch_versions(cur_ver, pub_ver.lstrip("v")) == 1
 
 
 def current_floor() -> ReleaseFloor | None:

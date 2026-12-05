@@ -307,7 +307,25 @@ def _run_build_once(
     # patch release, never below the published app version, and never the
     # same pair again unless forced.
     floor = release_floor.current_floor()
+    if floor:
+        floor = floor.with_tool(cli.name)
+        if floor.tool_upgraded:
+            logging.info(
+                f"Build tool {cli.name} is newer than the published build's "
+                f"({getenv('PREVIOUS_TOOL_VERSION', '')}): the published pair may be "
+                f"published again"
+            )
     bundle_version = utils.extract_patch_bundle_version(Path(patches).name)
+
+    def _remember_failed_pair(version: str, reason: str) -> None:
+        # The published pair already patched once (with an older tool); a
+        # failure with a newer tool must not block it for later tool updates.
+        if (floor and floor.app_version == version
+                and release_floor.compare_patch_versions(bundle_version, floor.patch_version) == 0):
+            logging.info(f"Not remembering the published pair {version} + patches "
+                         f"v{bundle_version} as failed")
+            return
+        failed_pairs.record(app_name, source, channel_name, version, bundle_version, reason)
     if floor and not floor.patch_allowed(bundle_version):
         raise _NothingNewToPublish(
             f"patches v{bundle_version} are older than the published "
@@ -358,7 +376,8 @@ def _run_build_once(
             logging.info(
                 f"Not trying {', '.join(dropped)} with patches v{bundle_version}: "
                 f"not newer than the published {floor.describe()}"
-                + ("" if floor.force else " (same pair is published only when forced)")
+                + ("" if floor.force or floor.tool_upgraded
+                   else " (same pair is published only when forced or with a newer build tool)")
             )
         if not allowed:
             raise _NothingNewToPublish(
@@ -695,9 +714,8 @@ def _run_build_once(
             output_apk.unlink(missing_ok=True)
 
             if _should_retry_with_older_version(getattr(e, "output", None)):
-                failed_pairs.record(
-                    app_name, source, channel_name, version, bundle_version,
-                    "patch failed: " + _failure_summary(getattr(e, "output", None)),
+                _remember_failed_pair(
+                    version, "patch failed: " + _failure_summary(getattr(e, "output", None)),
                 )
                 if attempt_idx < len(versions_to_try) - 1:
                     continue
@@ -719,7 +737,7 @@ def _run_build_once(
         rejection = _unpatched_build_reason(cli_output, version)
         if rejection:
             logging.error(f"❌ {rejection}")
-            failed_pairs.record(app_name, source, channel_name, version, bundle_version, rejection)
+            _remember_failed_pair(version, rejection)
             input_apk.unlink(missing_ok=True)
             output_apk.unlink(missing_ok=True)
             if attempt_idx < len(versions_to_try) - 1:

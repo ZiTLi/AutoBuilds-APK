@@ -927,6 +927,25 @@ def _published_patch_version(entry: dict) -> str:
         return ""
 
 
+def _published_tool_version(entry: dict) -> str:
+    """'name@version' of the build tool the published APK was built with.
+
+    Read from the manifest's source signature, whose tool part looks like
+    'MorpheApp/morphe-desktop@v2.6.3@<dates>|<asset>|sha:...|role:tool'.
+    """
+    for part in str(entry.get("source_sig") or "").split(";"):
+        if not part.endswith("role:tool"):
+            continue
+        head = part.split("|", 1)[0].split("@")
+        if len(head) < 2 or "/" not in head[0]:
+            continue
+        name = head[0].rsplit("/", 1)[1].lower()
+        version = head[1].lstrip("vV")
+        if name and version and version[0].isdigit():
+            return f"{name}@{version}"
+    return ""
+
+
 def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                      existing_apks: List[str]) -> Tuple[List[dict], List[str], dict]:
     """Decide which entries need rebuilding.
@@ -1129,11 +1148,13 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         # fall back to an older compatible version only if it is still newer.
         published = ""
         published_patch = ""
+        published_tool = ""
         extras: List[str] = []
         for ent in new_entries.values():
             if (ent.get("app_name"), ent.get("source")) == pair and ent.get("built_version"):
                 published = ent["built_version"]
                 published_patch = _published_patch_version(ent)
+                published_tool = _published_tool_version(ent)
                 extras = ent.get("extra_patches") or []
                 break
         deduped.append({"app_name": e["app_name"], "source": e["source"],
@@ -1142,6 +1163,8 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                         # The builder never goes below this pair, and builds
                         # the very same pair again only when forced.
                         "built_patch_version": published_patch,
+                        # A newer build tool also allows the same pair again.
+                        "built_tool_version": published_tool,
                         "extra_patches": ",".join(extras)})
 
     # Drop carry-overs whose (app, source) is being rebuilt -- the rebuild will
@@ -1190,7 +1213,8 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
 def emit_full_rebuild(reason: str) -> None:
     """Seed the manifest with a deliberate first full rebuild when no prior manifest exists."""
     logging.warning(f"Falling back to FULL rebuild: {reason}")
-    full = [dict(e, built_version="", built_patch_version="", extra_patches="")
+    full = [dict(e, built_version="", built_patch_version="",
+                 built_tool_version="", extra_patches="")
             for e in build_full_matrix()]
     Path("build_matrix.json").write_text(json.dumps(full), encoding="utf-8")
     Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
