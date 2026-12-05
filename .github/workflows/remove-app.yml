@@ -1,0 +1,104 @@
+name: Remove App
+
+# Removes an app from the whole repository: its releases and tags, patch-config
+# and arch-config entries, patch/source/app download configs, feed pages,
+# Obtainium lists, site entries, build journals and download caches.
+# "app" alone removes every pair of the app; "app:source" only that pair.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'App to remove, e.g. viber (all its sources) or youtube:morphe (one pair)'
+        required: true
+        type: string
+      confirm:
+        description: 'Type DELETE to confirm'
+        required: true
+        type: string
+
+# Same group as the builds: patch-config.json is not edited while one publishes.
+concurrency:
+  group: app-channel-publication
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  remove:
+    if: inputs.confirm == 'DELETE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TARGET: ${{ inputs.app }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: Remove from repository files
+        run: |
+          set -euo pipefail
+          python scripts/remove_app.py --app "$TARGET" --slugs-out slugs.txt --pairs-out pairs.txt
+          git status --short
+
+      - name: Delete releases and tags
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | [.tag_name, ([.assets[].name] | join(" "))] | @tsv' > releases.tsv
+          git ls-remote --tags origin | awk '{print $2}' | sed 's#^refs/tags/##' | grep -v '\^{}$' > tags.txt || true
+          while read -r slug; do
+            [ -n "$slug" ] || continue
+            while IFS=$'\t' read -r tag assets; do
+              case " $assets " in
+                *" manifest-$slug.json "*|*" manifest-dev-$slug.json "*)
+                  gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+                  echo "deleted release $tag";;
+              esac
+            done < releases.tsv
+            # Tags left without a release: <slug>-v<version>... and dev-<slug>-v...
+            grep -E "^(dev-)?${slug}-v[0-9]" tags.txt | while read -r tag; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" >/dev/null 2>&1 && echo "deleted tag $tag" || true
+            done
+          done < slugs.txt
+
+      - name: Delete download caches
+        run: |
+          set -euo pipefail
+          # Cache keys are downloads-<app>-<source>-<hash>; the trailing "-"
+          # keeps youtube-rvx from matching youtube-rvx2.
+          while read -r pair; do
+            [ -n "$pair" ] || continue
+            prefix="downloads-${pair/:/-}-"
+            gh api "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100&key=${prefix}" \
+              --jq '.actions_caches[] | [.id, .key] | @tsv' | while IFS=$'\t' read -r id key; do
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "deleted cache $key"
+              done
+          done < pairs.txt
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          rm -f slugs.txt pairs.txt releases.tsv tags.txt
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Remove ${TARGET}"
+          bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
+
+      - name: Redeploy site
+        # A push made with GITHUB_TOKEN does not start other workflows.
+        run: gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}"
