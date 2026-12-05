@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T13:53:37Z",
+  "updated_at": "2026-12-05T14:05:22Z",
   "apps": {
     "google-photos|akash-sriram|auto": {
       "app": "google-photos",
@@ -56,9 +56,9 @@
       "source": "morphe",
       "channel": "auto",
       "status": "failed",
-      "at": "2026-12-05T13:53:10Z",
-      "run_number": 99,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47527156362",
+      "at": "2026-12-05T14:02:00Z",
+      "run_number": 100,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47527966571",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
@@ -90,14 +90,14 @@
       "source": "icysymmetra",
       "channel": "auto",
       "status": "published",
-      "at": "2026-12-05T12:42:24Z",
-      "run_number": 96,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47520678464",
+      "at": "2026-12-05T14:04:03Z",
+      "run_number": 100,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47527966571",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "47.4.3",
-        "patch_version": "0.11.0-dev.6",
+        "patch_version": "0.11.0-dev.7",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
@@ -105,19 +105,9 @@
         "app_version": "47.4.3",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [
-        {
-          "part": "patch",
-          "used": "0.11.0-dev.6",
-          "newest": "0.11.0-dev.7",
-          "code": "other",
-          "detail": "",
-          "failed_patches": [],
-          "error": ""
-        }
-      ],
+      "behind": [],
       "reasons": [
-        "force-rebuild"
+        "patches-behind-release: 0.11.0-dev.6 < 0.11.0-dev.7"
       ]
     },
     "viber|hxreborn|dev": {

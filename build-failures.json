@@ -8,6 +8,26 @@
     "kind": "download",
     "failed_patches": [],
     "error": "no mirror had this app version",
+    "at": "2026-12-05T14:02:00Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 100,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47527966571",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "newer-compatible-version-pending: 2026.49.0"
+    ]
+  },
+  {
+    "app": "reddit",
+    "source": "morphe",
+    "channel": "auto",
+    "app_version": "2026.49.0",
+    "patch_version": "2.6.0-dev.1",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
     "at": "2026-12-05T13:53:10Z",
     "cli": "morphe-desktop 2.6.3",
     "remembered": false,
