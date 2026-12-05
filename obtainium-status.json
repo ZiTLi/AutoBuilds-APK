@@ -48,6 +48,14 @@
     "display_name": "TikTok"
   },
   {
+    "id": "com.rarlab.rar",
+    "slug": "rar",
+    "app_name": "rar",
+    "source": "rushiranpise",
+    "channel": "dev",
+    "display_name": "Rar"
+  },
+  {
     "id": "com.twitter.android",
     "slug": "x-new",
     "app_name": "x-new",

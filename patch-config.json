@@ -39,7 +39,8 @@
     {
       "app_name": "rar",
       "source": "rushiranpise",
-      "auto": false
+      "auto": false,
+      "last_channel": "dev"
     },
     {
       "app_name": "youtube",

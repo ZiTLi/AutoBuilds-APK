@@ -42,6 +42,13 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)tiktok-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)tiktok-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
+    "id": "com.rarlab.rar",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/rar.html",
+    "author": "ZiTLi",
+    "name": "Rar",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)rar-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)rar-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
     "id": "com.twitter.android",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/x-new.html",
     "author": "ZiTLi",
