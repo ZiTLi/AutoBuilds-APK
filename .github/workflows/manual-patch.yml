@@ -260,6 +260,8 @@ jobs:
           # Optional second patch pass (src/extra_patches.py); manual builds only.
           EXTRA_PATCH_SOURCES: ${{ inputs.updater && 'updater' || '' }}
           EXTRA_PATCHES_STRICT: ${{ inputs.updater && '1' || '' }}
+          # Write this build's entry for build-report.json (site build report).
+          BUILD_REPORT: "1"
           CHANNEL: ${{ steps.resolve-channel.outputs.channel }}
           ONLY_APP: ${{ steps.resolve-target.outputs.app_name }}
           ONLY_SOURCE: ${{ steps.resolve-target.outputs.source }}
@@ -378,6 +380,10 @@ jobs:
           cp build_records/*.json manual-output/build_records/
           test -s new_manifest.json
           cp new_manifest.json manual-output/new_manifest.json
+          if compgen -G "build_report/*.json" > /dev/null; then
+            mkdir -p manual-output/build_report
+            cp build_report/*.json manual-output/build_report/
+          fi
           echo "Prepared ${#apks[@]} APK(s) and build records."
 
       - name: Compute Download Cache Key
@@ -459,8 +465,11 @@ jobs:
 
           python scripts/download_app_manifests.py
           python scripts/update_obtainium.py
+          # The site's build report shows manual builds too.
+          python scripts/merge_build_report.py ./manual-output/build_report
 
           git add patch-config.json docs/feed obtainium-apps.json obtainium-status.json
+          [ -f build-report.json ] && git add build-report.json
           if git diff --cached --quiet; then
             echo "Obtainium list is already up to date."
           else

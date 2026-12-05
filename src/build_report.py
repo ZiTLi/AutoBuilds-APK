@@ -43,7 +43,9 @@ def reset() -> None:
 
 
 def _active() -> bool:
-    return bool((os.environ.get("RELEASE_POLICY") or "").strip())
+    # The autobuild (RELEASE_POLICY) and the manual build (BUILD_REPORT=1).
+    return bool((os.environ.get("RELEASE_POLICY") or "").strip()
+                or (os.environ.get("BUILD_REPORT") or "").strip() in {"1", "true"})
 
 
 def _cli_text(tool: str) -> str:
