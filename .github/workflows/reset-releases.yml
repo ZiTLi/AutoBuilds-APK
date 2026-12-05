@@ -1,0 +1,48 @@
+name: Reset Releases
+
+# One-off clean start: deletes every GitHub release and every tag except the
+# ones listed in "keep". Run by hand only; type DELETE to confirm.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type DELETE to remove all releases and tags (except keep)"
+        required: true
+        type: string
+      keep:
+        description: "Space-separated tags to keep"
+        required: false
+        default: "updater-patch"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: inputs.confirm == 'DELETE'
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      KEEP: ${{ inputs.keep }}
+    steps:
+      - name: Delete releases and tags
+        run: |
+          set -euo pipefail
+          keep() { for k in $KEEP; do [ "$1" = "$k" ] && return 0; done; return 1; }
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' > releases.txt
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            if keep "$tag"; then echo "keep release $tag"; continue; fi
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            echo "deleted release $tag"
+          done < releases.txt
+          gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/" --jq '.[].ref' > tags.txt
+          while read -r ref; do
+            tag="${ref#refs/tags/}"
+            [ -n "$tag" ] || continue
+            if keep "$tag"; then continue; fi
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" && echo "deleted tag $tag"
+          done < tags.txt
+          echo "Left:"; gh release list --repo "$GITHUB_REPOSITORY" --limit 100
