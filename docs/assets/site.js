@@ -27,7 +27,9 @@
 
   function activate(selector, attr, value) {
     document.querySelectorAll(selector).forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute(attr) === value);
+      var on = b.getAttribute(attr) === value;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
     });
   }
 
@@ -42,7 +44,7 @@
       : (visible.length === cards.length ? tr('Импортировать все', 'Import all')
         : tr('Импортировать показанные', 'Import shown') + ' (' + visible.length + ')');
     bulk.href = list.length ? 'obtainium://apps/' + encodeURIComponent(JSON.stringify(list)) : '#';
-    bulk.toggleAttribute('aria-disabled', !list.length);
+    if (list.length) bulk.removeAttribute('aria-disabled'); else bulk.setAttribute('aria-disabled', 'true');
     cards.forEach(function (c) { c.classList.toggle('picked', c.querySelector('input').checked); });
   }
 

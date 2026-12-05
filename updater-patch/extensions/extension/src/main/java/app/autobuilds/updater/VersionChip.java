@@ -25,7 +25,7 @@ import java.lang.ref.WeakReference;
  * up and down the right edge; the position is remembered. Updater hides it after a while.
  */
 final class VersionChip {
-    enum State { UNKNOWN, CHECKING, LATEST, OUTDATED, ERROR, DOWNLOADING, INSTALLING, UPDATED }
+    enum State { UNKNOWN, CHECKING, LATEST, OUTDATED, ERROR, DOWNLOADING, READY, INSTALLING, UPDATED }
 
     private static final String KEY_POSITION = "chip_position"; // 0..1 of the screen height
 
@@ -138,53 +138,79 @@ final class VersionChip {
     private void render() {
         String[] parts = Versions.split(updater.installedVersionName());
         String label = !parts[1].isEmpty() ? "v" + parts[1] : parts[0];
-        int fg, bg;
+        // Follows the phone's dark or light theme (Updater re-renders on a change).
+        boolean night = Updater.systemNight();
+        String fg, bg;
+        boolean arrow = false;
         switch (state) {
             case CHECKING:
-                fg = Color.parseColor("#F2CC60");
-                bg = Color.parseColor("#E64D3B0A");
+                fg = night ? "#F2CC60" : "#7D4E00";
+                bg = night ? "#E64D3B0A" : "#F2FFF8C5";
                 label = updater.text("Проверка", "Checking") + "...".substring(0, dots) + "   ".substring(dots);
                 break;
             case ERROR:
-                fg = Color.parseColor("#FFB86B");
-                bg = Color.parseColor("#E65A3210");
+                fg = night ? "#FFB86B" : "#953800";
+                bg = night ? "#E65A3210" : "#F2FFF1E5";
                 label = "⟳ " + (error.isEmpty() ? updater.text("Ошибка", "Error") : error);
                 break;
             case DOWNLOADING:
-                fg = Color.parseColor("#9CC3FF");
-                bg = Color.parseColor("#E61F3550");
+                fg = night ? "#9CC3FF" : "#0550AE";
+                bg = night ? "#E61F3550" : "#F2DDF4FF";
                 label = "⬇ " + error;
                 break;
+            case READY:
+                fg = night ? "#7EE2A8" : "#116329";
+                bg = night ? "#E6123D27" : "#F2DAFBE1";
+                label = "⬇ " + updater.text("Установить", "Install") + (error.isEmpty() ? "" : " " + error);
+                break;
             case INSTALLING:
-                fg = Color.parseColor("#9CC3FF");
-                bg = Color.parseColor("#E61F3550");
+                fg = night ? "#9CC3FF" : "#0550AE";
+                bg = night ? "#E61F3550" : "#F2DDF4FF";
                 label = updater.text("Установка…", "Installing…");
                 break;
             case UPDATED:
-                fg = Color.parseColor("#7EE2A8");
-                bg = Color.parseColor("#E6123D27");
+                fg = night ? "#7EE2A8" : "#116329";
+                bg = night ? "#E6123D27" : "#F2DAFBE1";
                 label = updater.text("✓ Обновлено до ", "✓ Updated to ") + error;
                 break;
             case LATEST:
-                fg = Color.parseColor("#7EE2A8");
-                bg = Color.parseColor("#E6123D27");
+                fg = night ? "#7EE2A8" : "#116329";
+                bg = night ? "#E6123D27" : "#F2DAFBE1";
                 break;
             case OUTDATED:
-                fg = Color.parseColor("#FFB4AB");
-                bg = Color.parseColor("#E65C1A16");
+                fg = night ? "#FFB4AB" : "#82071E";
+                bg = night ? "#E65C1A16" : "#F2FFEBE9";
                 // The published version (the installed one is on the screen).
                 label = "↑ " + (error.isEmpty() ? label : error);
+                arrow = true;
                 break;
             default:
-                fg = Color.parseColor("#C9D1D9");
-                bg = Color.parseColor("#E630363D");
+                fg = night ? "#C9D1D9" : "#1F2328";
+                bg = night ? "#E630363D" : "#F2EAEEF2";
         }
-        view.setText(label.isEmpty() ? "AutoBuilds" : label);
+        if (label.isEmpty()) label = "AutoBuilds";
+        if (arrow) {
+            // A green arrow on the red chip: an update is out.
+            android.text.SpannableString text = new android.text.SpannableString(label);
+            text.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor(night ? "#3FB950" : "#1A7F37")),
+                    0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                    0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            view.setText(text);
+        } else {
+            view.setText(label);
+        }
         // TalkBack reads what the chip says now, not a fixed name.
-        view.setContentDescription("AutoBuilds: " + (label.isEmpty() ? updater.installedVersionName() : label.trim()));
-        view.setTextColor(fg);
-        background.setColor(bg);
-        background.setStroke(dp(1), fg & 0x66FFFFFF);
+        view.setContentDescription("AutoBuilds: " + label.trim());
+        int fgColor = Color.parseColor(fg);
+        view.setTextColor(fgColor);
+        background.setColor(Color.parseColor(bg));
+        background.setStroke(dp(1), fgColor & 0x66FFFFFF);
+    }
+
+    /** The phone switched between dark and light: draw the chip again. */
+    void refreshTheme() {
+        render();
     }
 
     /** Puts the chip at the remembered height, inside the parent. */
