@@ -159,3 +159,10 @@ details[open]>summary::after{content:"▴"}
 .error-card .reason{font-size:15px;margin:10px 0}
 .error-card .tech pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--surface-2);padding:10px;border-radius:8px;margin:8px 0 0}
 .error-card .tech summary{font-size:13px;color:var(--muted)}
+.report-section{margin:0 0 18px}.report-section>details>summary{margin:0 0 10px}
+.report-nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:8px}
+.report-card h3,.error-card h3{margin:0;font-size:17px}.report-card h3 a{color:var(--text)}
+.state{font-size:13px;font-weight:600}.state.ok{color:var(--release)}.state.warn{color:var(--dev)}
+.behind{color:var(--dev);white-space:nowrap}
+.behind-list{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
+.report-card{padding:12px 16px}.report-line{margin:6px 0 0;font-size:14px;color:var(--muted)}.report-section .card{margin-bottom:10px}
