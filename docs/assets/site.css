@@ -23,6 +23,10 @@ code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgrou
 .brand{font-weight:750;font-size:18px;color:var(--text)}
 .back{color:var(--text);font-weight:600}
 .topbar nav{display:flex;align-items:center;gap:18px;font-size:14px}.topbar nav a{color:var(--muted)}
+/* Language: both texts are in the page, data-lang on <html> picks one (ru without scripts). */
+:root:not([data-lang=en]) .l-en,:root[data-lang=en] .l-ru{display:none!important}
+.lang-toggle{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:.03em}
+.lang-toggle:hover{background:var(--surface-2)}
 .theme-toggle{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer}
 .theme-toggle:hover{background:var(--surface-2)}
 .theme-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

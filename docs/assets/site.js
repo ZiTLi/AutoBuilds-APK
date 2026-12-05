@@ -15,6 +15,8 @@
   var empty = document.getElementById('empty');
   var bulk = document.getElementById('bulk-import');
   var state = { channel: '', category: '' };
+  function en() { return document.documentElement.dataset.lang === 'en'; }
+  function tr(ru, eng) { return en() ? eng : ru; }
 
   var params = new URLSearchParams(location.search);
   if (params.get('q')) q.value = params.get('q');
@@ -36,8 +38,9 @@
   function updateBulk(visible) {
     var sel = picked();
     var list = (sel.length ? sel : visible).map(function (c) { return byId[c.dataset.id]; }).filter(Boolean);
-    bulk.textContent = sel.length ? 'Импортировать выбранные (' + sel.length + ')'
-      : (visible.length === cards.length ? 'Импортировать все' : 'Импортировать показанные (' + visible.length + ')');
+    bulk.textContent = sel.length ? tr('Импортировать выбранные', 'Import selected') + ' (' + sel.length + ')'
+      : (visible.length === cards.length ? tr('Импортировать все', 'Import all')
+        : tr('Импортировать показанные', 'Import shown') + ' (' + visible.length + ')');
     bulk.href = list.length ? 'obtainium://apps/' + encodeURIComponent(JSON.stringify(list)) : '#';
     bulk.toggleAttribute('aria-disabled', !list.length);
     cards.forEach(function (c) { c.classList.toggle('picked', c.querySelector('input').checked); });
@@ -55,11 +58,12 @@
     });
     var sorted = cards.slice().sort(function (a, b) {
       return sort.value === 'name'
-        ? a.querySelector('.name').textContent.localeCompare(b.querySelector('.name').textContent, 'ru')
+        ? a.querySelector('.name').textContent.localeCompare(b.querySelector('.name').textContent)
         : String(b.dataset.date).localeCompare(String(a.dataset.date));
     });
     sorted.forEach(function (c) { grid.appendChild(c); });
-    count.textContent = 'Приложений: ' + visible.length + (visible.length !== cards.length ? ' из ' + cards.length : '');
+    count.textContent = tr('Приложений: ', 'Apps: ') + visible.length
+      + (visible.length !== cards.length ? tr(' из ', ' of ') + cards.length : '');
     empty.hidden = visible.length > 0;
     activate('.seg-btn', 'data-channel', state.channel);
     activate('.chip', 'data-category', state.category);
@@ -87,13 +91,18 @@
     var on = !grid.classList.contains('selecting');
     grid.classList.toggle('selecting', on);
     toggle.setAttribute('aria-pressed', String(on));
-    toggle.textContent = on ? 'Отменить' : 'Выбрать';
+    toggle.textContent = on ? tr('Отменить', 'Cancel') : tr('Выбрать', 'Select');
     if (!on) cards.forEach(function (c) { c.querySelector('input').checked = false; });
     updateBulk(cards.filter(function (c) { return !c.hidden; }));
   });
   if (location.hash === '#help') document.getElementById('help').open = true;
   grid.addEventListener('change', function () {
     updateBulk(cards.filter(function (c) { return !c.hidden; }));
+  });
+  document.addEventListener('langchange', function () {
+    var on = grid.classList.contains('selecting');
+    toggle.textContent = on ? tr('Отменить', 'Cancel') : tr('Выбрать', 'Select');
+    apply();
   });
   apply();
 })();

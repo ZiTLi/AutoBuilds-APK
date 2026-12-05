@@ -37,6 +37,9 @@ from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from site_i18n import Translator, lang_of  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -58,9 +61,37 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "4"
+ASSET_VERSION = "5"
 
 esc = html.escape
+
+
+# The site is bilingual in one set of pages: both languages are in the HTML and
+# CSS shows the one in <html data-lang> (ru without scripts). Keeping one page
+# per app keeps the Obtainium URLs and their single APK link as they are.
+
+def L(ru, en=None):
+    """Inline text in both languages; arguments are HTML already."""
+    if en is None or en == ru:
+        return ru
+    return f'<span class="l-ru">{ru}</span><span class="l-en">{en}</span>'
+
+
+def T(ru, en=None):
+    """Plain text in both languages (escaped)."""
+    return L(esc(ru), None if en is None else esc(en))
+
+
+def LB(ru, en, tag="div", cls=""):
+    """Block of HTML in both languages."""
+    if en is None or en == ru:
+        return f'<{tag} class="{cls}">{ru}</{tag}>'
+    return f'<{tag} class="{cls} l-ru">{ru}</{tag}><{tag} class="{cls} l-en">{en}</{tag}>'
+
+
+def I18N(**attrs):
+    """data-i18n attribute: {"placeholder": ["ru", "en"], "text": [...]} applied by the head script."""
+    return f"data-i18n='{esc(json.dumps(attrs, ensure_ascii=False), quote=False).replace(chr(39), '&#x27;')}'"
 
 
 # ---------------------------------------------------------------- data loading
@@ -242,12 +273,14 @@ def meta_for(meta, app, source):
 
 # ------------------------------------------------------------------- helpers
 
-def human_size(n):
+def human_size(n, en=False):
     if not n:
         return ""
-    for unit in ("Б", "КБ", "МБ", "ГБ"):
-        if n < 1024 or unit == "ГБ":
-            return (f"{n:.0f} {unit}" if unit in ("Б", "КБ") else f"{n:.1f} {unit}").replace(".", ",")
+    units = ("B", "KB", "MB", "GB") if en else ("Б", "КБ", "МБ", "ГБ")
+    for i, unit in enumerate(units):
+        if n < 1024 or i == 3:
+            out = f"{n:.0f} {unit}" if i < 2 else f"{n:.1f} {unit}"
+            return out if en else out.replace(".", ",")
         n /= 1024
 
 
@@ -468,10 +501,10 @@ def check_obtainium_links(page_html, page_url, feed_apks, settings):
 
 # ------------------------------------------------------------------ templates
 
-def head(title, description, depth):
+def head(title, description, depth, title_en=None, description_en=None):
     prefix = "../" * depth
     return f"""<!doctype html>
-<html lang="ru">
+<html lang="ru" data-title-ru="{esc(title)}" data-title-en="{esc(title_en or title)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -481,11 +514,18 @@ def head(title, description, depth):
 <title>{esc(title)}</title>
 <link rel="stylesheet" href="{prefix}assets/site.css?v={ASSET_VERSION}">
 <script>
-(function(d){{var h=d.documentElement,t;h.classList.add(/Android/i.test(navigator.userAgent)?'is-android':'is-desktop');
-try{{t=localStorage.getItem('theme')}}catch(e){{}}if(t==='light'||t==='dark')h.dataset.theme=t;
-d.addEventListener('click',function(e){{if(!e.target.closest('#theme-toggle'))return;
+(function(d){{var h=d.documentElement,t,l;h.classList.add(/Android/i.test(navigator.userAgent)?'is-android':'is-desktop');
+try{{t=localStorage.getItem('theme');l=localStorage.getItem('lang')}}catch(e){{}}if(t==='light'||t==='dark')h.dataset.theme=t;
+if(l!=='ru'&&l!=='en')l=/^(ru|uk|be|kk)/i.test(navigator.language||'')?'ru':'en';
+function lang(v){{h.dataset.lang=v;h.lang=v;d.title=h.getAttribute('data-title-'+v)||d.title;
+d.querySelectorAll('[data-i18n]').forEach(function(e){{var m=JSON.parse(e.getAttribute('data-i18n')),k;
+for(k in m){{var s=m[k][v==='en'?1:0];if(k==='text')e.textContent=s;else e.setAttribute(k,s)}}}});
+d.dispatchEvent(new CustomEvent('langchange'))}}
+lang(l);d.addEventListener('DOMContentLoaded',function(){{lang(h.dataset.lang)}});
+d.addEventListener('click',function(e){{if(e.target.closest('#lang-toggle')){{var n=h.dataset.lang==='en'?'ru':'en';
+lang(n);try{{localStorage.setItem('lang',n)}}catch(x){{}}return}}if(!e.target.closest('#theme-toggle'))return;
 var cur=h.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'),next=cur==='light'?'dark':'light';
-h.dataset.theme=next;try{{localStorage.setItem('theme',next)}}catch(e){{}}}});}})(document);
+h.dataset.theme=next;try{{localStorage.setItem('theme',next)}}catch(x){{}}}});}})(document);
 </script>
 </head>
 """
@@ -493,12 +533,13 @@ h.dataset.theme=next;try{{localStorage.setItem('theme',next)}}catch(e){{}}}});}}
 
 def topbar(depth, back=False):
     prefix = "../" * depth
-    left = (f'<a class="back" href="{prefix}">← Все приложения</a>' if back
+    left = (f'<a class="back" href="{prefix}">← {T("Все приложения", "All apps")}</a>' if back
             else f'<a class="brand" href="{prefix}">AutoBuilds</a>')
     return f"""<header class="topbar"><div class="wrap">
  {left}
- <nav><a href="{prefix}#help">Как установить</a><a href="{REPO_URL}" rel="noopener">GitHub</a>
-  <button type="button" class="theme-toggle" id="theme-toggle" title="Светлая или тёмная тема" aria-label="Переключить тему">
+ <nav><a href="{prefix}#help">{T("Как установить", "How to install")}</a><a href="{REPO_URL}" rel="noopener">GitHub</a>
+  <button type="button" class="lang-toggle" id="lang-toggle" {I18N(title=["English", "Русский"], **{"aria-label": ["Switch to English", "Переключить на русский"]})}>{T("EN", "РУ")}</button>
+  <button type="button" class="theme-toggle" id="theme-toggle" {I18N(title=["Светлая или тёмная тема", "Light or dark theme"], **{"aria-label": ["Переключить тему", "Toggle theme"]})}>
    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
   </button></nav>
@@ -507,93 +548,107 @@ def topbar(depth, back=False):
 
 
 def footer(depth):
-    prefix = "../" * depth
+    repo = f'<a href="{REPO_URL}" rel="noopener">ZiTLi/AutoBuilds-APK</a>'
     return f"""<footer class="footer"><div class="wrap">
- Сборки собираются автоматически из <a href="{REPO_URL}" rel="noopener">ZiTLi/AutoBuilds-APK</a>.
- <a href="https://raw.githubusercontent.com/{REPO}/main/obtainium-apps.json" rel="noopener">JSON для Obtainium</a>
+ {L("Сборки собираются автоматически из " + repo + ".", "Builds are made automatically by " + repo + ".")}
+ <a href="https://raw.githubusercontent.com/{REPO}/main/obtainium-apps.json" rel="noopener">{T("JSON для Obtainium", "JSON for Obtainium")}</a>
 </div></footer>
 """
 
 
-HELP_HTML = f"""<details class="help" id="help">
- <summary><h2>Как установить и получать обновления</h2></summary>
- <ol>
-  <li><strong>Через Obtainium (рекомендуется).</strong> Установите <a href="{OBTAINIUM_URL}/releases/latest" rel="noopener">Obtainium</a>, откройте этот сайт на телефоне и нажмите «Импорт» у нужного приложения или «Импортировать все». Obtainium сам будет проверять и ставить новые сборки.</li>
+_OBT = f'<a href="{OBTAINIUM_URL}/releases/latest" rel="noopener">Obtainium</a>'
+_MICROG = '<a href="https://github.com/MorpheApp/MicroG-RE/releases/latest" rel="noopener">MicroG RE</a>'
+_HELP_RU = f"""<li><strong>Через Obtainium (рекомендуется).</strong> Установите {_OBT}, откройте этот сайт на телефоне и нажмите «Импорт» у нужного приложения или «Импортировать все». Obtainium сам будет проверять и ставить новые сборки.</li>
   <li><strong>Вручную.</strong> Нажмите «Скачать», откройте APK и разрешите установку из этого источника. Новые версии придётся скачивать так же.</li>
-  <li><strong>Вход через Google.</strong> Приложениям Google (YouTube, YouTube Music, Google Фото) для входа в аккаунт нужен <a href="https://github.com/MorpheApp/MicroG-RE/releases/latest" rel="noopener">MicroG RE</a>.</li>
-  <li><strong>Если установка не идёт.</strong> Удалите оригинальное приложение с тем же именем пакета или прошлую сборку с другой подписью, затем установите снова.</li>
- </ol>
+  <li><strong>Вход через Google.</strong> Приложениям Google (YouTube, YouTube Music, Google Фото) для входа в аккаунт нужен {_MICROG}.</li>
+  <li><strong>Если установка не идёт.</strong> Удалите оригинальное приложение с тем же именем пакета или прошлую сборку с другой подписью, затем установите снова.</li>"""
+_HELP_EN = f"""<li><strong>With Obtainium (recommended).</strong> Install {_OBT}, open this site on your phone and tap “Import” next to an app or “Import all”. Obtainium will check for and install new builds by itself.</li>
+  <li><strong>Manually.</strong> Tap “Download”, open the APK and allow installs from this source. New versions have to be downloaded the same way.</li>
+  <li><strong>Google sign-in.</strong> Google apps (YouTube, YouTube Music, Google Photos) need {_MICROG} to sign in to your account.</li>
+  <li><strong>If the install fails.</strong> Uninstall the original app with the same package name, or an earlier build with a different signature, then install again.</li>"""
+_HELP_TITLE = T("Как установить и получать обновления", "How to install and get updates")
+HELP_HTML = f"""<details class="help" id="help">
+ <summary><h2>{_HELP_TITLE}</h2></summary>
+ {LB(_HELP_RU, _HELP_EN, tag="ol")}
 </details>
 """
 
 
 def app_page(app):
     title = app["title"]
-    m = app["meta"]
-    desc = m.get("description") or f"Пропатченная сборка {app['label']} с патчами {app['source']}."
+    desc_ru, desc_en = app["desc_ru"], app["desc_en"]
     channel_badge = ('<span class="badge dev">DEV</span>' if app["channel"] == "dev"
-                     else '<span class="badge">Основная</span>')
+                     else f'<span class="badge">{T("Основная", "Stable")}</span>')
     dl_links = "\n".join(
-        f'  <a class="btn btn-download dl" href="{esc(a["url"])}">Скачать APK'
+        f'  <a class="btn btn-download dl" href="{esc(a["url"])}">{T("Скачать APK", "Download APK")}'
         f'{" (" + esc(a["arch"]) + ")" if len(app["apks"]) > 1 and a["arch"] != "universal" else ""}'
-        f'{"<span class=" + chr(34) + "btn-note" + chr(34) + "> · " + esc(a["size"]) + "</span>" if a.get("size") else ""}</a>'
+        f'{"<span class=" + chr(34) + "btn-note" + chr(34) + "> · " + T(a["size"], a.get("size_en")) + "</span>" if a.get("size") else ""}</a>'
         for a in app["apks"])
-    facts = [("Версия приложения", app["app_version"]), ("Версия патчей", app["patch_version"]),
-             ("Пакет", f'<code>{esc(app["package_id"])}</code>'),
-             ("Патчи", (f'<a href="https://github.com/{esc(app["patch_repo"])}" rel="noopener">{esc(app["patch_repo"])}</a>'
-                        if app["patch_repo"] else esc(app["source"]))),
-             ("Архитектура", ", ".join(esc(a["arch"]) for a in app["apks"])),
-             ("Размер", " / ".join(esc(a["size"]) for a in app["apks"] if a.get("size"))),
-             ("Опубликовано", esc(app["date"])),
-             ("Канал", "DEV (тестовая)" if app["channel"] == "dev" else "Основная"),
-             ("Релиз", f'<a href="{esc(app["release_url"])}" rel="noopener">{esc(app["release_tag"])}</a>')]
-    facts_html = "\n".join(f"  <dt>{k}</dt><dd>{v if k in ('Пакет', 'Патчи', 'Релиз') else esc(str(v))}</dd>"
-                           for k, v in facts if v)
-    changes = (f'<section class="card"><h2>Что нового</h2><div class="md">{render_markdown(app["changes"])}</div></section>'
-               if app["changes"] else "")
+    facts = [(("Версия приложения", "App version"), esc(app["app_version"])),
+             (("Версия патчей", "Patch version"), esc(app["patch_version"])),
+             (("Пакет", "Package"), f'<code>{esc(app["package_id"])}</code>'),
+             (("Патчи", "Patches"), (f'<a href="https://github.com/{esc(app["patch_repo"])}" rel="noopener">{esc(app["patch_repo"])}</a>'
+                                     if app["patch_repo"] else esc(app["source"]))),
+             (("Архитектура", "Architecture"), ", ".join(esc(a["arch"]) for a in app["apks"])),
+             (("Размер", "Size"), " / ".join(T(a["size"], a.get("size_en")) for a in app["apks"] if a.get("size"))),
+             (("Опубликовано", "Published"), esc(app["date"])),
+             (("Канал", "Channel"), T("DEV (тестовая)", "DEV (testing)") if app["channel"] == "dev" else T("Основная", "Stable")),
+             (("Релиз", "Release"), f'<a href="{esc(app["release_url"])}" rel="noopener">{esc(app["release_tag"])}</a>')]
+    facts_html = "\n".join(f"  <dt>{T(*k)}</dt><dd>{v}</dd>" for k, v in facts if v)
+    changes = ""
+    if app["changes"]:
+        changes = (f'<section class="card"><h2>{T("Что нового", "What’s new")}</h2>'
+                   + LB(render_markdown(app["changes_ru"]), render_markdown(app["changes_en"]), cls="md")
+                   + '</section>')
     patches = ""
     details = app.get("patch_details")
     if details:
         def item(p):
-            desc = f'<span class="muted">{esc(p["description"])}</span>' if p["description"] else ""
+            d_ru, d_en = p.get("description_ru") or p["description"], p.get("description_en") or p["description"]
+            desc = f'<span class="muted">{T(d_ru, d_en)}</span>' if p["description"] else ""
             return f'<li><b>{esc(p["name"])}</b>{desc}</li>'
         on = [p for p in details if p["on"]]
         off = [p for p in details if not p["on"]]
-        patches = (f'<section class="card"><details{" open" if len(details) <= 40 else ""}><summary><h2>Патчи</h2><span class="muted">включено {len(on)}'
-                   f'{", выключено " + str(len(off)) if off else ""}</span></summary>'
+        count = L(f"включено {len(on)}" + (f", выключено {len(off)}" if off else ""),
+                  f"{len(on)} on" + (f", {len(off)} off" if off else ""))
+        patches = (f'<section class="card"><details{" open" if len(details) <= 40 else ""}><summary><h2>{T("Патчи", "Patches")}</h2>'
+                   f'<span class="muted">{count}</span></summary>'
                    f'<ul class="patches on detailed">{"".join(item(p) for p in on)}</ul>'
-                   + (f'<h3>Выключены</h3><ul class="patches off detailed">{"".join(item(p) for p in off)}</ul>' if off else "")
+                   + (f'<h3>{T("Выключены", "Off")}</h3><ul class="patches off detailed">{"".join(item(p) for p in off)}</ul>' if off else "")
                    + '</details></section>')
     elif app["patches_on"] or app["patches_off"]:
         on = "".join(f"<li>{esc(p)}</li>" for p in app["patches_on"])
         off = "".join(f"<li>{esc(p)}</li>" for p in app["patches_off"])
-        patches = (f'<section class="card"><details><summary><h2>Патчи</h2><span class="muted">включено {len(app["patches_on"])}'
-                   f'{", выключено " + str(len(app["patches_off"])) if app["patches_off"] else ""}</span></summary>'
+        n_on, n_off = len(app["patches_on"]), len(app["patches_off"])
+        count = L(f"включено {n_on}" + (f", выключено {n_off}" if n_off else ""),
+                  f"{n_on} on" + (f", {n_off} off" if n_off else ""))
+        patches = (f'<section class="card"><details><summary><h2>{T("Патчи", "Patches")}</h2><span class="muted">{count}</span></summary>'
                    f'<ul class="patches on">{on}</ul>'
-                   f'{"<h3>Выключены</h3><ul class=" + chr(34) + "patches off" + chr(34) + ">" + off + "</ul>" if off else ""}'
-                   f'</details></section>')
+                   + (f'<h3>{T("Выключены", "Off")}</h3><ul class="patches off">{off}</ul>' if off else "")
+                   + '</details></section>')
     history = ""
     if app["history"]:
         rows = "".join(
             f'<li><a href="{esc(h["url"])}" rel="noopener">{esc(h["name"])}</a>'
             f'<span class="muted">{esc(h["date"])}{" · DEV" if h["dev"] else ""}</span></li>'
             for h in app["history"])
-        history = f'<section class="card"><h2>Предыдущие версии</h2><ul class="history">{rows}</ul></section>'
-    return (head(f"{title} — AutoBuilds", desc, 1) + "<body>\n" + topbar(1, back=True) + f"""<main class="wrap app-page">
+        history = f'<section class="card"><h2>{T("Предыдущие версии", "Earlier versions")}</h2><ul class="history">{rows}</ul></section>'
+    return (head(f"{title} — AutoBuilds", desc_ru, 1, description_en=desc_en) + "<body>\n" + topbar(1, back=True) + f"""<main class="wrap app-page">
 <section class="hero">
  {avatar(app['label'], icon_src(app, 1))}
  <div class="hero-text">
   <h1>{esc(app['label'])} <span class="source">{esc(app['source'])}</span></h1>
-  <p class="meta">{channel_badge} APK {esc(app['app_version'])} · Патч {esc(app['patch_version'])}{' · ' + esc(app['date']) if app['date'] else ''}</p>
+  <p class="meta">{channel_badge} APK {esc(app['app_version'])} · {T("Патч", "Patch")} {esc(app['patch_version'])}{' · ' + esc(app['date']) if app['date'] else ''}</p>
  </div>
 </section>
 <div class="actions">
 {dl_links}
-  <a class="btn btn-import" href="{esc(app['import_url'])}">Импорт в Obtainium</a>
+  <a class="btn btn-import" href="{esc(app['import_url'])}">{T("Импорт в Obtainium", "Import to Obtainium")}</a>
 </div>
-<p class="hint only-desktop">Импорт открывает Obtainium, поэтому нажмите его на телефоне. На компьютере удобнее скачать APK.</p>
-<section class="card"><h2>Описание</h2><p>{esc(desc)}</p></section>
-<section class="card"><h2>Подробности</h2><dl class="facts">
+<p class="hint only-desktop">{T("Импорт открывает Obtainium, поэтому нажмите его на телефоне. На компьютере удобнее скачать APK.",
+                              "Import opens Obtainium, so tap it on your phone. On a computer, download the APK instead.")}</p>
+<section class="card"><h2>{T("Описание", "Description")}</h2>{LB(esc(desc_ru), esc(desc_en), tag="p")}</section>
+<section class="card"><h2>{T("Подробности", "Details")}</h2><dl class="facts">
 {facts_html}
 </dl></section>
 {changes}
@@ -603,7 +658,8 @@ def app_page(app):
 """ + footer(1) + "</body>\n</html>\n")
 
 
-def index_page(apps, categories):
+def index_page(apps, categories, categories_en=None):
+    categories_en = categories_en or {}
     sources = sorted({a["source"] for a in apps})
     cats = [c for c in categories if any(a["category"] == c for a in apps)]
     cats += sorted({a["category"] for a in apps} - set(cats))
@@ -611,58 +667,62 @@ def index_page(apps, categories):
     for a in apps:
         apk = a["apks"][0] if len(a["apks"]) == 1 else None
         dl_href = apk["url"] if apk else f"feed/{a['slug']}.html"
-        size = apk.get("size") if apk else ""
+        size = T(apk["size"], apk.get("size_en")) if apk and apk.get("size") else ""
         cards.append(f"""<article class="app-card" data-name="{esc((a['label'] + ' ' + a['source'] + ' ' + a['package_id']).lower())}"
   data-channel="{a['channel']}" data-source="{esc(a['source'])}" data-category="{esc(a['category'])}" data-date="{esc(a['published_at'])}" data-id="{esc(a['package_id'])}">
- <label class="pick" title="Выбрать для импорта"><input type="checkbox" value="{esc(a['package_id'])}" aria-label="Выбрать {esc(a['label'])}"></label>
+ <label class="pick" {I18N(title=["Выбрать для импорта", "Select for import"])}><input type="checkbox" value="{esc(a['package_id'])}" {I18N(**{"aria-label": ["Выбрать " + a['label'], "Select " + a['label']]})}></label>
  <a class="card-main" href="feed/{esc(a['slug'])}.html">
   {avatar(a['label'], icon_src(a, 0))}
   <span class="card-text">
    <span class="card-title"><span class="name">{esc(a['label'])}</span> <span class="src">{esc(a['source'])}</span>{' <span class="badge dev">DEV</span>' if a['channel'] == 'dev' else ''}</span>
-   <span class="card-meta">APK {esc(a['app_version'])} · патч {esc(a['patch_version'])}</span>
-   <span class="card-meta">{esc(a['date'])}{(' · ' + esc(size)) if size else ''}</span>
-   <span class="card-desc">{esc(a['meta'].get('description') or a['category'])}</span>
+   <span class="card-meta">APK {esc(a['app_version'])} · {T("патч", "patch")} {esc(a['patch_version'])}</span>
+   <span class="card-meta">{esc(a['date'])}{(' · ' + size) if size else ''}</span>
+   <span class="card-desc">{T(a['desc_ru'] if a['meta'].get('description') else a['category'], a['desc_en'] if a['meta'].get('description') else a['category_en'])}</span>
   </span>
  </a>
  <div class="card-actions">
-  <a class="btn btn-sm btn-download" href="{esc(dl_href)}">Скачать</a>
-  <a class="btn btn-sm btn-import" href="{esc(a['import_url'])}">Импорт</a>
+  <a class="btn btn-sm btn-download" href="{esc(dl_href)}">{T("Скачать", "Download")}</a>
+  <a class="btn btn-sm btn-import" href="{esc(a['import_url'])}">{T("Импорт", "Import")}</a>
  </div>
 </article>""")
     entries = json.dumps([a["entry"] for a in apps], ensure_ascii=False).replace("</", "<\\/")
     src_opts = "".join(f'<option value="{esc(s)}">{esc(s)}</option>' for s in sources)
-    cat_chips = "".join(f'<button type="button" class="chip" data-category="{esc(c)}">{esc(c)}</button>' for c in cats)
+    cat_chips = "".join(f'<button type="button" class="chip" data-category="{esc(c)}">{T(c, categories_en.get(c, c))}</button>' for c in cats)
+    obt = f'<a href="{OBTAINIUM_URL}" rel="noopener">Obtainium</a>'
     return (head("AutoBuilds — пропатченные приложения для Android",
-                 "Каталог пропатченных APK: скачивание и импорт в Obtainium.", 0)
+                 "Каталог пропатченных APK: скачивание и импорт в Obtainium.", 0,
+                 title_en="AutoBuilds — patched Android apps",
+                 description_en="Catalog of patched APKs: download or import into Obtainium.")
             + "<body>\n" + topbar(0) + f"""<main class="wrap">
 <section class="intro">
- <h1>Пропатченные приложения</h1>
- <p>Свежие сборки на патчах Morphe и ReVanced, новые сверху. Скачайте APK или импортируйте в <a href="{OBTAINIUM_URL}" rel="noopener">Obtainium</a>, чтобы обновления приходили сами.</p>
+ <h1>{T("Пропатченные приложения", "Patched apps")}</h1>
+ <p>{L(f"Свежие сборки на патчах Morphe и ReVanced, новые сверху. Скачайте APK или импортируйте в {obt}, чтобы обновления приходили сами.",
+       f"Fresh builds with Morphe and ReVanced patches, newest first. Download the APK or import it into {obt} to get updates automatically.")}</p>
 </section>
-<section class="toolbar" aria-label="Поиск и фильтры">
- <input type="search" id="q" placeholder="Поиск по названию, источнику или пакету" aria-label="Поиск">
+<section class="toolbar" {I18N(**{"aria-label": ["Поиск и фильтры", "Search and filters"]})}>
+ <input type="search" id="q" placeholder="Поиск по названию, источнику или пакету" {I18N(placeholder=["Поиск по названию, источнику или пакету", "Search by name, source or package"], **{"aria-label": ["Поиск", "Search"]})}>
  <div class="filters">
-  <div class="seg" role="group" aria-label="Канал">
-   <button type="button" class="seg-btn active" data-channel="">Все</button>
-   <button type="button" class="seg-btn" data-channel="auto">Основные</button>
+  <div class="seg" role="group" {I18N(**{"aria-label": ["Канал", "Channel"]})}>
+   <button type="button" class="seg-btn active" data-channel="">{T("Все", "All")}</button>
+   <button type="button" class="seg-btn" data-channel="auto">{T("Основные", "Stable")}</button>
    <button type="button" class="seg-btn" data-channel="dev">DEV</button>
   </div>
-  <select id="source" aria-label="Источник патчей"><option value="">Все источники</option>{src_opts}</select>
-  <select id="sort" aria-label="Сортировка"><option value="date">Сначала новые</option><option value="name">По названию</option></select>
+  <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Все источники", "All sources"])}>Все источники</option>{src_opts}</select>
+  <select id="sort" {I18N(**{"aria-label": ["Сортировка", "Sort"]})}><option value="date" {I18N(text=["Сначала новые", "Newest first"])}>Сначала новые</option><option value="name" {I18N(text=["По названию", "By name"])}>По названию</option></select>
  </div>
- <div class="chips" role="group" aria-label="Категория"><button type="button" class="chip active" data-category="">Все категории</button>{cat_chips}</div>
+ <div class="chips" role="group" {I18N(**{"aria-label": ["Категория", "Category"]})}><button type="button" class="chip active" data-category="">{T("Все категории", "All categories")}</button>{cat_chips}</div>
 </section>
 <section class="bulk">
- <span id="count" class="muted">Приложений: {len(apps)}</span>
+ <span id="count" class="muted">{T(f"Приложений: {len(apps)}", f"Apps: {len(apps)}")}</span>
  <span class="bulk-actions">
-  <button type="button" class="btn btn-sm" id="select-toggle" aria-pressed="false">Выбрать</button>
-  <a class="btn btn-sm btn-import" id="bulk-import" href="#">Импортировать все</a>
+  <button type="button" class="btn btn-sm" id="select-toggle" aria-pressed="false">{T("Выбрать", "Select")}</button>
+  <a class="btn btn-sm btn-import" id="bulk-import" href="#">{T("Импортировать все", "Import all")}</a>
  </span>
 </section>
 <section class="grid" id="grid">
 {chr(10).join(cards)}
 </section>
-<p class="empty" id="empty" hidden>Ничего не найдено. Измените поиск или фильтры.</p>
+<p class="empty" id="empty" hidden>{T("Ничего не найдено. Измените поиск или фильтры.", "Nothing found. Change the search or filters.")}</p>
 {HELP_HTML}
 </main>
 <script type="application/json" id="apps-data">{entries}</script>
@@ -675,7 +735,9 @@ def index_page(apps, categories):
 def collect(releases):
     entries = load_json(ROOT / "obtainium-apps.json")
     status = {s["id"]: s for s in load_json(ROOT / "obtainium-status.json", [])}
-    meta = {k: v for k, v in load_json(ROOT / "site" / "meta.json", {}).items() if not k.startswith("_")}
+    meta_all = load_json(ROOT / "site" / "meta.json", {})
+    meta = {k: v for k, v in meta_all.items() if not k.startswith("_")}
+    categories_en = meta_all.get("_categories_en") or {}
     by_tag = {r.get("tag_name"): r for r in releases}
     apps = []
     for entry in entries:
@@ -702,23 +764,59 @@ def collect(releases):
         on, off = read_patches(app, source)
         m = meta_for(meta, app, source)
         label = get_app_label(app)
+        category = m.get("category") or "Другое"
+        desc = m.get("description") or ""
         apps.append({
             "slug": slug, "page_url": page_url, "entry": entry, "app": app, "source": source,
             "label": label, "title": f"{label} ({source})", "meta": m,
-            "category": m.get("category") or "Другое",
+            "category": category, "category_en": categories_en.get(category, category),
+            # Description in both languages: description / description_en from
+            # site/meta.json, the missing one machine translated in translate_apps().
+            "desc_src": desc,
+            "desc_ru": (desc if lang_of(desc) == "ru" else "") if desc else f"Пропатченная сборка {label} с патчами {source}.",
+            "desc_en": m.get("description_en") or ((desc if lang_of(desc) == "en" else "") if desc
+                                                   else f"Patched {label} build with {source} patches."),
             "channel": feed.get("channel") or st.get("channel") or "auto",
             "package_id": feed.get("package_id") or entry["id"],
             "app_version": feed.get("app_version", ""), "patch_version": feed.get("patch_version", ""),
             "release_tag": feed.get("release_tag", ""), "release_url": feed.get("release_url", ""),
             "published_at": rel.get("published_at") or "", "date": fmt_date(rel.get("published_at")),
-            "apks": [{**a, "size": human_size(sizes.get(a["name"]))} for a in feed.get("apks", [])],
+            "apks": [{**a, "size": human_size(sizes.get(a["name"])), "size_en": human_size(sizes.get(a["name"]), en=True)}
+                     for a in feed.get("apks", [])],
             "feed_apks": feed.get("apks", []),
             "settings": json.loads(entry.get("additionalSettings") or "{}"),
             "import_url": import_link(entry), "facts": facts, "changes": changes,
+            "changes_ru": changes, "changes_en": changes,
             "patches_on": on, "patches_off": off, "patch_repo": patch_repo(source), "history": history[:10],
         })
     apps.sort(key=lambda a: a["published_at"], reverse=True)
     return apps
+
+
+def translate_apps(apps, translator):
+    """Machine translation of the texts that come from elsewhere: descriptions
+    without description_en, patch changelogs and patch descriptions."""
+    to_en = [a["desc_src"] for a in apps if not a["desc_en"]]
+    to_ru = [a["desc_src"] for a in apps if not a["desc_ru"]]
+    for a in apps:
+        for p in a.get("patch_details") or []:
+            if p["description"]:
+                to_en.append(p["description"])
+                to_ru.append(p["description"])
+    en, ru = translator.many(to_en, "en"), translator.many(to_ru, "ru")
+    for a in apps:
+        a["desc_en"] = a["desc_en"] or en.get(a["desc_src"]) or a["desc_src"]
+        a["desc_ru"] = a["desc_ru"] or ru.get(a["desc_src"]) or a["desc_src"]
+        for p in a.get("patch_details") or []:
+            if p["description"]:
+                p["description_ru"] = ru.get(p["description"]) or p["description"]
+                p["description_en"] = en.get(p["description"]) or p["description"]
+        if a["changes"]:
+            a["changes_ru"] = translator.markdown(a["changes"], "ru") or a["changes"]
+            a["changes_en"] = translator.markdown(a["changes"], "en") or a["changes"]
+    translator.save()
+    print(f"Translations: {translator.sent} requests, {translator.failed} failed"
+          f"{' (stopped: rate limited)' if translator.blocked else ''}")
 
 
 def fetch_patch_details(apps):
@@ -740,11 +838,13 @@ def fetch_patch_details(apps):
 
 def build(out_dir, releases, icons=False):
     out_dir = Path(out_dir)
-    categories = load_json(ROOT / "site" / "meta.json", {}).get("_categories", [])
+    meta_all = load_json(ROOT / "site" / "meta.json", {})
+    categories = meta_all.get("_categories", [])
     apps = collect(releases)
     if icons:
         fetch_icons(apps, out_dir)
         fetch_patch_details(apps)
+    translate_apps(apps, Translator(online=icons))
     written, kept = 0, 0
     (out_dir / "feed").mkdir(parents=True, exist_ok=True)
     for app in apps:
@@ -757,7 +857,7 @@ def build(out_dir, releases, icons=False):
             continue
         (out_dir / "feed" / f"{app['slug']}.html").write_text(page, encoding="utf-8")
         written += 1
-    (out_dir / "index.html").write_text(index_page(apps, categories), encoding="utf-8")
+    (out_dir / "index.html").write_text(index_page(apps, categories, meta_all.get("_categories_en")), encoding="utf-8")
     print(f"Site: {len(apps)} apps in catalog, {written} app pages written, {kept} kept minimal")
     return apps
 

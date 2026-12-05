@@ -116,6 +116,36 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn("включено 1, выключено 1", page)
         build_site.check_obtainium_links(page, app["page_url"], app["feed_apks"], app["settings"])
 
+    def test_pages_carry_both_languages(self):
+        build_site.build(self.tmp / "docs", fake_releases())
+        index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="lang-toggle"', index)
+        self.assertIn('<span class="l-ru">Скачать</span><span class="l-en">Download</span>', index)
+        self.assertIn("Search by name, source or package", index)
+        page = next((self.tmp / "docs" / "feed").glob("*.html")).read_text(encoding="utf-8")
+        self.assertIn('<span class="l-en">Download APK</span>', page)
+        self.assertIn('data-title-en=', page)
+
+    def test_translator_keeps_markdown_markup(self):
+        from site_i18n import Translator
+        tr = Translator(online=True, cache_path=self.tmp / "cache.json")
+        tr.cache = {"ru": {}, "en": {}}
+        sent = []
+
+        def fake(text, sl, tl):
+            sent.append(text)
+            return "\n".join("RU " + line for line in text.split("\n"))
+        tr._request = fake
+        md = "## Bug Fixes\n\n* **youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```"
+        out = tr.markdown(md, "ru")
+        self.assertEqual(out, "## RU Bug Fixes\n\n* RU **youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```")
+        self.assertEqual(len(sent), 1)  # one batched request
+        self.assertEqual(tr.markdown(md, "ru"), out)  # cached: no new request
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(tr.text("Уже по-русски", "ru"), "Уже по-русски")
+        tr.save()
+        self.assertTrue((self.tmp / "cache.json").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
