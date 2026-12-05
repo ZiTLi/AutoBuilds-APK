@@ -87,6 +87,35 @@ class BuildSiteTest(unittest.TestCase):
             "https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F"
             "%257B%2522id%2522%253A%2522a.b%2522%252C%2522name%2522%253A%2522A%2520(b)%2522%257D")
 
+    def test_patch_details_from_morphe_and_revanced_lists(self):
+        morphe = {"patches": [
+            {"name": "Hide ads", "description": "No ads.", "default": True,
+             "compatiblePackages": [{"packageName": "com.x"}]},
+            {"name": "Off by default", "description": "Opt-in.", "default": False,
+             "compatiblePackages": [{"packageName": "com.x"}]},
+            {"name": "Other app", "compatiblePackages": [{"packageName": "com.y"}]},
+            {"name": "Universal", "description": "Any app.", "compatiblePackages": None},
+        ]}
+        got = build_site.patch_details(morphe, "com.x", [], ["Hide ads"])
+        self.assertEqual([(p["name"], p["on"]) for p in got], [("Hide ads", False), ("Off by default", False)])
+        got = build_site.patch_details(morphe, "com.x", ["Universal", "Off by default", "Missing"], [])
+        self.assertEqual({p["name"]: p["on"] for p in got},
+                         {"Hide ads": True, "Off by default": True, "Universal": True, "Missing": True})
+        revanced = [{"name": "Theme", "description": "Colors.", "use": True,
+                     "compatiblePackages": {"com.x": ["1.0"]}}]
+        self.assertEqual(build_site.patch_details(revanced, "com.x", [], []),
+                         [{"name": "Theme", "description": "Colors.", "on": True}])
+
+    def test_app_page_shows_patch_descriptions(self):
+        apps = build_site.collect(fake_releases())
+        app = dict(apps[0], patch_details=[{"name": "Hide <ads>", "description": "No ads & more.", "on": True},
+                                           {"name": "Spoof", "description": "", "on": False}])
+        page = build_site.app_page(app)
+        self.assertIn("<b>Hide &lt;ads&gt;</b>", page)
+        self.assertIn("No ads &amp; more.", page)
+        self.assertIn("включено 1, выключено 1", page)
+        build_site.check_obtainium_links(page, app["page_url"], app["feed_apks"], app["settings"])
+
 
 if __name__ == "__main__":
     unittest.main()

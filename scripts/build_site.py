@@ -58,7 +58,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "3"
+ASSET_VERSION = "4"
 
 esc = html.escape
 
@@ -105,10 +105,113 @@ def read_patches(app, source):
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line.startswith("+"):
-            on.append(line[1:].strip())
+            # "+ Name {key=value}" carries patch options: show the name only.
+            on.append(line[1:].split("{", 1)[0].strip())
         elif line.startswith("-"):
             off.append(line[1:].strip())
     return on, off
+
+
+PATCH_LIST_FILES = ("patches-list.json", "patches.json")
+TOOL_REPO = re.compile(r"(^|-)(cli|desktop|manager)$", re.I)
+
+
+def patch_source_repo(source):
+    """(provider, repo id) of the patch repository of a source, any provider."""
+    path = ROOT / "sources" / f"{source}.json"
+    try:
+        entries = load_json(path) if path.is_file() else []
+    except ValueError:
+        return None
+    repos = []
+    for e in entries if isinstance(entries, list) else []:
+        if not isinstance(e, dict):
+            continue
+        provider = str(e.get("provider") or "github").lower()
+        rid = str(e.get("project") or "") if provider == "gitlab" else (
+            f"{e['user']}/{e['repo']}" if e.get("user") and e.get("repo") else "")
+        if rid and provider in ("github", "codeberg", "gitlab"):
+            repos.append((e, provider, rid))
+    for e, provider, rid in repos:
+        if e.get("role") == "patch_changelog":
+            return provider, rid
+    repos = [(e, p, r) for e, p, r in repos
+             if e.get("role") != "tool" and not TOOL_REPO.search(r.rsplit("/", 1)[-1])]
+    return (repos[-1][1], repos[-1][2]) if repos else None
+
+
+def _raw_urls(provider, rid, version, name):
+    """Raw file URLs to try: the tag of the published patch version, then the default branch."""
+    tags = [f"v{version}", version] if version else []
+    if provider == "github":
+        return [f"https://raw.githubusercontent.com/{rid}/{t}/{name}" for t in tags + ["HEAD"]]
+    if provider == "codeberg":
+        return ([f"https://codeberg.org/{rid}/raw/tag/{t}/{name}" for t in tags]
+                + [f"https://codeberg.org/{rid}/raw/branch/{b}/{name}" for b in ("main", "master")])
+    if provider == "gitlab":
+        return [f"https://gitlab.com/{rid}/-/raw/{t}/{name}" for t in tags + ["main", "master"]]
+    return []
+
+
+_patch_list_cache = {}
+
+
+def fetch_patch_list(source, version):
+    """Parsed patches-list.json / patches.json of the source's patch repo at the
+    published patch version (or its default branch), or None. Cached per run."""
+    repo = patch_source_repo(source)
+    if not repo:
+        return None
+    key = (repo, version)
+    if key not in _patch_list_cache:
+        _patch_list_cache[key] = None
+        for name in PATCH_LIST_FILES:
+            for url in _raw_urls(*repo, version, name):
+                try:
+                    data = json.loads(_get(url, timeout=30))
+                except Exception:
+                    continue
+                if isinstance(data, (list, dict)):
+                    _patch_list_cache[key] = data
+                    break
+            if _patch_list_cache[key] is not None:
+                break
+    return _patch_list_cache[key]
+
+
+def _compatible(patch, pkg):
+    """True / False for a package, None for a universal patch (no package list)."""
+    cp = patch.get("compatiblePackages")
+    if not cp:
+        return None
+    if isinstance(cp, dict):
+        return pkg in cp
+    return any((c.get("packageName") or c.get("name")) == pkg if isinstance(c, dict) else c == pkg for c in cp)
+
+
+def patch_details(data, pkg, on_names, off_names):
+    """[{name, description, on}] for an app from a patch list: patches made for
+    its package (on by default unless "use"/"default" is false) plus universal
+    patches switched on in patches/<app>-<source>.txt; "+" and "-" lines win."""
+    patches = data.get("patches") if isinstance(data, dict) else data
+    on_set, off_set = {n.lower() for n in on_names}, {n.lower() for n in off_names}
+    out, seen = [], set()
+    for p in patches if isinstance(patches, list) else []:
+        if not isinstance(p, dict) or not p.get("name"):
+            continue
+        name = str(p["name"])
+        low = name.lower()
+        compat = _compatible(p, pkg)
+        if compat is False or (compat is None and low not in on_set) or low in seen:
+            continue
+        default = p.get("use", p.get("default", True)) is not False
+        out.append({"name": name, "description": str(p.get("description") or "").strip(),
+                    "on": low in on_set or (default and low not in off_set)})
+        seen.add(low)
+    for n in on_names:
+        if n.lower() not in seen:
+            out.append({"name": n, "description": "", "on": True})
+    return sorted(out, key=lambda x: x["name"].lower())
 
 
 def patch_repo(source):
@@ -449,7 +552,19 @@ def app_page(app):
     changes = (f'<section class="card"><h2>Что нового</h2><div class="md">{render_markdown(app["changes"])}</div></section>'
                if app["changes"] else "")
     patches = ""
-    if app["patches_on"] or app["patches_off"]:
+    details = app.get("patch_details")
+    if details:
+        def item(p):
+            desc = f'<span class="muted">{esc(p["description"])}</span>' if p["description"] else ""
+            return f'<li><b>{esc(p["name"])}</b>{desc}</li>'
+        on = [p for p in details if p["on"]]
+        off = [p for p in details if not p["on"]]
+        patches = (f'<section class="card"><details{" open" if len(details) <= 40 else ""}><summary><h2>Патчи</h2><span class="muted">включено {len(on)}'
+                   f'{", выключено " + str(len(off)) if off else ""}</span></summary>'
+                   f'<ul class="patches on detailed">{"".join(item(p) for p in on)}</ul>'
+                   + (f'<h3>Выключены</h3><ul class="patches off detailed">{"".join(item(p) for p in off)}</ul>' if off else "")
+                   + '</details></section>')
+    elif app["patches_on"] or app["patches_off"]:
         on = "".join(f"<li>{esc(p)}</li>" for p in app["patches_on"])
         off = "".join(f"<li>{esc(p)}</li>" for p in app["patches_off"])
         patches = (f'<section class="card"><details><summary><h2>Патчи</h2><span class="muted">включено {len(app["patches_on"])}'
@@ -606,12 +721,30 @@ def collect(releases):
     return apps
 
 
+def fetch_patch_details(apps):
+    """Names and descriptions of the patches in each build, from the patch
+    repo's patches-list.json / patches.json (GitHub, Codeberg or GitLab).
+    Best effort: without a list the page keeps patches/<app>-<source>.txt."""
+    found = 0
+    for app in apps:
+        try:
+            data = fetch_patch_list(app["source"], app["patch_version"])
+            pkg = original_package(app["app"]) or app["package_id"]
+            app["patch_details"] = patch_details(data, pkg, app["patches_on"], app["patches_off"]) if data else []
+        except Exception as e:
+            print(f"patch list {app['slug']}: {e}", file=sys.stderr)
+            app["patch_details"] = []
+        found += bool(app["patch_details"])
+    print(f"Patch descriptions: {found} of {len(apps)} apps")
+
+
 def build(out_dir, releases, icons=False):
     out_dir = Path(out_dir)
     categories = load_json(ROOT / "site" / "meta.json", {}).get("_categories", [])
     apps = collect(releases)
     if icons:
         fetch_icons(apps, out_dir)
+        fetch_patch_details(apps)
     written, kept = 0, 0
     (out_dir / "feed").mkdir(parents=True, exist_ok=True)
     for app in apps:
