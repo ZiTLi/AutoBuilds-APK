@@ -124,7 +124,17 @@ def build_tool(name: str) -> str:
 def our_build(repo: str, app: str, source: str, target: Path) -> str:
     """Download the newest APK this repository built for app:source: a release
     asset, else the output of a Manual Patch and Update run. Returns its origin."""
-    pattern = re.compile(rf"^{re.escape(app)}-v.+-{re.escape(source)}-v.+\.apk$", re.I)
+    # <slug>-v<app>-v<patch>.apk (slug from patch-config.json, see src/channel.py),
+    # or the older <app>-v<app>-<source>-v<patch>.apk.
+    slug = app.lower().replace("_", "-")
+    try:
+        config = json.loads((Path(__file__).resolve().parents[2] / "patch-config.json").read_text(encoding="utf-8"))
+        for item in config.get("patch_list", []):
+            if (str(item.get("app_name", "")).lower(), str(item.get("source", "")).lower()) == (app.lower(), source.lower()):
+                slug = str(item.get("slug") or slug).lower()
+    except (OSError, ValueError):
+        pass
+    pattern = re.compile(rf"^(?:{re.escape(slug)}-v\d.*-v\d.*|{re.escape(app)}-v.+-{re.escape(source)}-v.+)\.apk$", re.I)
     best = None
     for page in range(1, 4):
         r = session.get(f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}", timeout=60)

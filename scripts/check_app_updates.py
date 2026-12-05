@@ -46,7 +46,7 @@ ARCH_CONFIG = REPO_ROOT / "arch-config.json"
 SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 sys.path.insert(0, str(REPO_ROOT))
-from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel, extract_patch_version
+from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel, extract_patch_version, slug_for
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
@@ -795,15 +795,24 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
                 entries = data.get("entries", {})
                 if not isinstance(entries, dict) or not entries:
                     raise ValueError("manifest entries are empty or invalid")
-                if str(data.get("app_name", "")).lower() != app.lower() or str(data.get("source", "")).lower() != source.lower():
-                    raise ValueError("manifest app/source does not match patch-config")
+                if str(data.get("app_name", "")).lower() != app.lower():
+                    raise ValueError("manifest app does not match patch-config")
+                published_source = str(data.get("source", "")).lower()
                 manifest_channel = str(data.get("channel") or "auto").lower()
                 if manifest_channel != CHANNEL:
                     raise ValueError(
                         f"manifest channel {manifest_channel!r} does not match active channel {CHANNEL!r}"
                     )
                 for key, value in entries.items():
+                    if published_source and published_source != source.lower():
+                        # The pair's patch source was changed in patch-config: same
+                        # public name, new source. Its state carries over (the app
+                        # version stays the floor), the patch version does not.
+                        value = dict(value, source=source, source_switched_from=published_source)
+                        key = make_manifest_key(app, source, str(value.get("arch") or key.rsplit("|", 1)[-1]))
                     merged["entries"][key] = value
+                if published_source and published_source != source.lower():
+                    logging.info(f"  {app}: patch source changed {published_source} -> {source}")
             except Exception as exc:
                 raise ManifestStateError(f"Invalid {asset_name} in {tag}: {exc}") from exc
 
@@ -874,7 +883,7 @@ def _is_unreliable_source_sig(sig: str) -> bool:
     )
 
 
-def _apk_belongs_to_app(apk_name: str, app: str) -> bool:
+def _apk_belongs_to_app(apk_name: str, app: str, source: str = "") -> bool:
     """True when a manifest APK name is really this app's build output.
 
     Manifests written before the build-record fix can point at files that came
@@ -884,8 +893,9 @@ def _apk_belongs_to_app(apk_name: str, app: str) -> bool:
     """
     if not apk_name or not app:
         return False
+    prefixes = {f"{app.lower()}-", f"{slug_for(app, source)}-"}
     return (
-        apk_name.lower().startswith(f"{app.lower()}-")
+        any(apk_name.lower().startswith(p) for p in prefixes)
         and extract_version_from_filename(apk_name) != ""
     )
 
@@ -947,6 +957,34 @@ def _published_patch_version(entry: dict) -> str:
         return extract_patch_version(apk, entry["app_name"], entry["source"], CHANNEL)
     except Exception:
         return ""
+
+
+_TOOL_REPO = re.compile(r"(^|[-/])(cli|desktop|manager)$", re.I)
+
+
+def _patch_repos(sig: str) -> set:
+    """Patch repositories named in a source signature ('user/repo', 'gitlab:x/y'...),
+    without the build tools."""
+    repos = set()
+    for part in str(sig or "").split(";"):
+        if "role:tool" in part:
+            continue
+        head = part.split("@", 1)[0].strip().lower()
+        if "/" in head and not _TOOL_REPO.search(head):
+            repos.add(head)
+    return repos
+
+
+def patch_source_switched(entry: dict) -> bool:
+    """True when the pair now takes its patches from another source or other
+    repositories than the published build did. Patch version numbers of
+    different authors cannot be compared, so the release floor then keeps only
+    the app version."""
+    if entry.get("source_switched_from"):
+        return True
+    old = _patch_repos(entry.get("source_sig", ""))
+    new = _patch_repos(entry.get("pending_source_sig", ""))
+    return bool(old and new and not (old & new))
 
 
 def _published_tool_version(entry: dict) -> str:
@@ -1011,7 +1049,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         if old and old_src_sig and _is_unreliable_source_sig(cur_src_sig):
             cur_src_sig = old_src_sig
         carried_apk = (old or {}).get("apk", "")
-        if carried_apk and not _apk_belongs_to_app(carried_apk, app):
+        if carried_apk and not _apk_belongs_to_app(carried_apk, app, src):
             logging.warning(
                 f"  {app}/{src}: ignoring manifest APK {carried_apk!r}; it is not "
                 f"a build output of {app}"
@@ -1197,6 +1235,11 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                 published = ent["built_version"]
                 published_patch = _published_patch_version(ent)
                 published_tool = _published_tool_version(ent)
+                if published_patch and patch_source_switched(ent):
+                    logging.info(f"  {pair[0]}/{pair[1]}: patch source changed; the floor keeps "
+                                 f"app {published}, not patches {published_patch}")
+                    plan_reasons.setdefault(f"{pair[0]}|{pair[1]}|{CHANNEL}", []).append("patch-source-switched")
+                    published_patch = ""
                 extras = ent.get("extra_patches") or []
                 break
         deduped.append({"app_name": e["app_name"], "source": e["source"],

@@ -12,7 +12,7 @@ import json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
-from src.channel import channel_for_entry
+from src.channel import channel_for_entry, entry_slug, validate_slugs
 from src.app_naming import get_app_label
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"; STATUS_OUTPUT=ROOT/"obtainium-status.json"
 FEED_DIR=ROOT/"docs"/"feed"
@@ -63,6 +63,7 @@ def find_manifest(name):
 def main():
  cfg=json.loads(CONFIG.read_text(encoding="utf-8")); items=cfg.get("patch_list")
  if not isinstance(items,list) or not items: raise ValueError("patch_list must be a non-empty array")
+ validate_slugs(items)
  result=[]; status_result=[]; seen=set()
  FEED_DIR.mkdir(parents=True,exist_ok=True)
  for item in items:
@@ -79,8 +80,11 @@ def main():
    raise FileNotFoundError(f"Missing dedicated release manifest: {path}")
   data=json.loads(path.read_text(encoding="utf-8")); entries=data.get("entries",{})
   channel=channel_for_entry(item)
-  if str(data.get("app_name",app)).lower()!=app or str(data.get("source",source)).lower()!=source:
-   raise ValueError(f"Manifest app/source mismatch for {app}/{source}: {path}")
+  if str(data.get("app_name",app)).lower()!=app:
+   raise ValueError(f"Manifest app mismatch for {app}/{source}: {path}")
+  # After a change of patch source the release still carries the old one until
+  # the first build with the new source is published.
+  published_source=str(data.get("source") or source).lower()
   manifest_channel=str(data.get("channel") or "auto").lower()
   if manifest_channel not in {"auto","dev"}: raise ValueError(f"Invalid manifest channel in {path}: {manifest_channel}")
   if manifest_channel != channel: print(f"Using previous {manifest_channel} manifest while {channel} channel is awaiting its first release: {app}/{source}",file=sys.stderr)
@@ -92,7 +96,7 @@ def main():
   if counterpart.is_file():
    other_data=json.loads(counterpart.read_text(encoding="utf-8"))
    if (str(other_data.get("app_name","")).lower()!=app
-       or str(other_data.get("source","")).lower()!=source
+       or not str(other_data.get("source","")).strip()
        or str(other_data.get("channel") or "auto").lower()!=other_channel):
     raise ValueError(f"Counterpart manifest metadata mismatch: {counterpart}")
    other_entries=other_data.get("entries",{})
@@ -108,6 +112,10 @@ def main():
   release_tag=str(data.get("release_tag") or "")
   if not release_tag: raise ValueError(f"Manifest missing release_tag for {app}/{source}: {path}")
   title=get_app_label(app)
+  # Public name: page, feed, file names. No source in it, so changing the patch
+  # source never breaks an app already imported into Obtainium.
+  slug=entry_slug(item)
+  label=title if slug==app else f"{title} ({slug[len(app)+1:] if slug.startswith(app+'-') else slug})"
 
   # One link per published APK entry (today always exactly one: "universal").
   apk_names=sorted({str(v.get("apk") or "") for v in entries.values() if v.get("apk")})
@@ -118,9 +126,9 @@ def main():
   )
   # Machine-readable twin of the page for the in-app updater patch
   # (updater-patch/, sources/updater.json). Same data, same release.
-  FEED_DIR.joinpath(f"{app}-{source}.json").write_text(
+  FEED_DIR.joinpath(f"{slug}.json").write_text(
    json.dumps({
-    "schema":1,"app_name":app,"source":source,"channel":manifest_channel,
+    "schema":1,"slug":slug,"app_name":app,"source":published_source,"channel":manifest_channel,
     "package_id":next(iter(ids)),"app_version":appver,"patch_version":patchver,
     "version_name":f"{appver} v{patchver}" if patchver else appver,
     "release_tag":release_tag,"release_url":f"{REPO_URL}/releases/tag/{release_tag}",
@@ -129,8 +137,8 @@ def main():
    },ensure_ascii=False,indent=2)+"\n",
    encoding="utf-8",
   )
-  FEED_DIR.joinpath(f"{app}-{source}.html").write_text(
-   FEED_PAGE_TEMPLATE.format(title=f"{title} ({source})",appver=appver,patchver=patchver,links=links_html),
+  FEED_DIR.joinpath(f"{slug}.html").write_text(
+   FEED_PAGE_TEMPLATE.format(title=label,appver=appver,patchver=patchver,links=links_html),
    encoding="utf-8",
   )
 
@@ -143,18 +151,19 @@ def main():
   # app's own additionalSettings to disable version detection the first time
   # the formats fail to match).
   settings={
-   # App version may contain "-" (X: "12.46.1-prod.01"), so match it lazily
-   # up to "-<source>-v" instead of stopping at the first "-".
-   "versionExtractionRegEx":re.escape(app)+r"-v(\d[\w.\-]*?)-"+re.escape(source)+r"-v(.+?)(?:-dev)?\.apk$",
+   # <slug>-v<app version>-v<patch version>[-dev].apk. The app version may
+   # contain "-" (X: "12.46.1-prod.01"), so match it lazily up to "-v<digit>".
+   # [^/]: the release tag in the download URL has the same shape as the file name.
+   "versionExtractionRegEx":"(?:^|/)"+re.escape(slug)+r"-v(\d[\w.\-]*?)-v(\d[^/]*?)(?:-dev)?\.apk$",
    "matchGroupToUse":"$1 v$2",
-   "apkFilterRegEx":re.escape(app)+r"-v.*-"+re.escape(source)+r"-v.*(?:-dev)?\.apk$",
+   "apkFilterRegEx":"(?:^|/)"+re.escape(slug)+r"-v\d[^/]*\.apk$",
    "installerMode":"system",
   }
   package_id=next(iter(ids))
-  result.append({"id":package_id,"url":f"{PAGES_BASE}/{app}-{source}.html","author":"ZiTLi",
-   "name":f"{title} ({source})","additionalSettings":json.dumps(settings,separators=(",",":"))})
-  status_result.append({"id":package_id,"app_name":app,"source":source,"channel":channel,
-                        "display_name":f"{title} ({source})"})
+  result.append({"id":package_id,"url":f"{PAGES_BASE}/{slug}.html","author":"ZiTLi",
+   "name":label,"additionalSettings":json.dumps(settings,separators=(",",":"))})
+  status_result.append({"id":package_id,"slug":slug,"app_name":app,"source":source,"channel":channel,
+                        "display_name":label})
  if len({x["id"] for x in result})!=len(result): raise ValueError("Duplicate Android package IDs across configured entries")
  OUTPUT.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  STATUS_OUTPUT.write_text(json.dumps(status_result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")

@@ -60,7 +60,7 @@ class NeverPublishedEntriesTest(unittest.TestCase):
 
     def _release(self, app, source):
         return {"tag_name": f"{app}-v1-v1", "published_at": "2026-01-01T00:00:00Z",
-                "assets": [{"name": f"manifest-{app}-{source}.json"}]}
+                "assets": [{"name": f"manifest-{app}.json"}]}
 
     def test_download_skips_never_published_pair(self):
         releases = [self._release("youtube", "rvx")]
@@ -78,7 +78,7 @@ class NeverPublishedEntriesTest(unittest.TestCase):
                     download_app_manifests.main()
             finally:
                 os.chdir(cwd)
-        self.assertEqual(downloaded, ["manifest-youtube-rvx.json"])
+        self.assertEqual(downloaded, ["manifest-youtube.json"])
 
     def test_download_still_fails_for_published_pair_without_release(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -128,7 +128,7 @@ class MixedCaseSourceTest(unittest.TestCase):
         config = {"patch_list": [
             {"app_name": "cake", "source": "Hoo", "auto": False, "last_channel": "dev"}]}
         releases = [{"tag_name": "dev-cake-v1-v1", "published_at": "2026-01-01T00:00:00Z",
-                     "assets": [{"name": "manifest-dev-cake-hoo.json"}]}]
+                     "assets": [{"name": "manifest-dev-cake.json"}]}]
         saved = []
         with tempfile.TemporaryDirectory() as tmp:
             cwd = os.getcwd()
@@ -143,7 +143,7 @@ class MixedCaseSourceTest(unittest.TestCase):
                     download_app_manifests.main()
             finally:
                 os.chdir(cwd)
-        self.assertEqual(saved, [("manifest-dev-cake-hoo.json", "cake__hoo.json")])
+        self.assertEqual(saved, [("manifest-dev-cake.json", "cake__hoo.json")])
 
     def test_obtainium_reads_manifest_regardless_of_file_case(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -171,7 +171,7 @@ class PublishStepSelectionTest(unittest.TestCase):
         self.assertIn("<<< \"$PLANNED_MATRIX\")", self.text)
 
     def test_apk_glob_is_scoped_to_app_and_source(self):
-        self.assertIn('"./release-apks/${app}-v*-${source}-v*.apk"', self.text)
+        self.assertIn('"./release-apks/${slug}-v[0-9]*.apk"', self.text)
         self.assertNotIn('"./release-apks/${app}-*.apk"', self.text)
 
 

@@ -61,7 +61,7 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     if (str(manifest.get("app_name", "")).lower() != app.lower()
-            or str(manifest.get("source", "")).lower() != source.lower()
+            or not str(manifest.get("source", "")).strip()
             or str(manifest.get("channel") or "auto").lower() != other_channel):
         raise RuntimeError(f"Counterpart manifest metadata mismatch: {asset} from {tag}")
     entries = manifest.get("entries", {})
@@ -143,7 +143,7 @@ def main():
     if len(patchvers)!=1: raise RuntimeError(f"Conflicting patch versions across architectures: {patchvers}")
     appver=next(iter(appvers)); patchver=next(iter(patchvers))
     title=release_title(build_release_title(a.app, appver, patchver), channel)
-    tag=release_tag(a.app, safe(appver), safe(patchver), channel)
+    tag=release_tag(a.app, safe(appver), safe(patchver), channel, a.source)
     # Preserve planner state (source signatures, configured versions and
     # version-detection metadata) in each dedicated release manifest.
     entries={}

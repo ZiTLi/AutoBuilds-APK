@@ -1160,7 +1160,8 @@ def collect(releases):
         rel = by_tag.get(feed.get("release_tag")) or {}
         sizes = {a.get("name"): a.get("size") for a in rel.get("assets", [])}
         facts, changes = parse_release_body(rel.get("body"))
-        manifests = {f"manifest-{app}-{source}.json", f"manifest-dev-{app}-{source}.json"}
+        # Releases of this app are found by its manifest, named by the public slug.
+        manifests = {f"manifest-{slug}.json", f"manifest-dev-{slug}.json"}
         history = []
         for r in sorted(releases, key=lambda r: r.get("published_at") or "", reverse=True):
             if r.get("draft") or r.get("tag_name") == feed.get("release_tag"):

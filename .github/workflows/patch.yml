@@ -440,11 +440,11 @@ jobs:
             app=$(jq -r '.app_name' <<< "$item")
             source=$(jq -r '.source' <<< "$item")
             channel=$(jq -r '.channel // "auto"' <<< "$item")
-            # Match this pair's own filename layout (<app>-v<ver>-<source>-v<patch>.apk,
+            # Match this pair's own filename layout (<slug>-v<ver>-v<patch>.apk,
             # see src/channel.py apk_filename) rather than "<app>-*", which also
-            # matches another app sharing the prefix (youtube vs youtube-music)
-            # or another source of the same app (youtube/morphe vs youtube/rvx).
-            if compgen -G "./release-apks/${app}-v*-${source}-v*.apk" > /dev/null; then
+            # matches another app sharing the prefix (youtube vs youtube-music).
+            slug=$(python -c 'import sys; from src.channel import slug_for; print(slug_for(sys.argv[1], sys.argv[2]))' "$app" "$source")
+            if compgen -G "./release-apks/${slug}-v[0-9]*.apk" > /dev/null; then
               if ! compgen -G "./build_records/${app}__${source}__*.json" > /dev/null; then
                 echo "ERROR: APKs exist but build records are missing for $app/$source"
                 exit 1

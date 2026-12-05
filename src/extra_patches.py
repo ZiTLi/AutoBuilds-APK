@@ -12,11 +12,11 @@ from its "updater" switch; the daily automatic build does not use it.
 
 An extra source is an ordinary ``sources/<name>.json``. Its first element may
 also say which patches to enable and with which options; ``{app}``,
-``{source}``, ``{arch}`` and ``{channel}`` are replaced in option values::
+``{source}``, ``{slug}``, ``{arch}`` and ``{channel}`` are replaced in option values::
 
     {"name": "updater",
      "enable": ["AutoBuilds updater"],
-     "options": {"AutoBuilds updater": {"updateUrl": "https://.../{app}-{source}.json"}}}
+     "options": {"AutoBuilds updater": {"updateUrl": "https://.../{slug}.json"}}}
 
 ``patches/<app>-<extra>.txt`` (same +/- format as the main pass) is honoured
 too. A failed extra pass is logged and the build keeps the main-patched APK,
@@ -49,7 +49,9 @@ def option_values(app_name: str, source: str, arch: str, channel: str) -> dict:
     """Values for {app}, {source}, {arch}, {channel} in patch options. Feed files
     and pages are always lowercase (docs/feed/<app>-<source>.json), while
     patch-config may spell a source with capitals ("Hoo")."""
-    return {"app": app_name.lower(), "source": source.lower(), "arch": arch, "channel": channel}
+    from src.channel import slug_for
+    return {"app": app_name.lower(), "source": source.lower(), "slug": slug_for(app_name, source),
+            "arch": arch, "channel": channel}
 
 
 def _fill(value: str, values: dict) -> str:

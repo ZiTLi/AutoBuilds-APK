@@ -32,7 +32,7 @@
 |---|---|---|---|
 | YouTube | `rvx` | Reddit | `morphe` |
 | YouTube Music | `rvx` | TikTok | `icysymmetra` |
-| Google Photos | `akash-sriram` | WPS Office | `ginarena` |
+| Google Photos | `akash-sriram` | WPS Office | `haigh` |
 
 Ещё около сотни пар «приложение:источник» — в канале **DEV**, собираются вручную. Полный список — [`patch-config.json`](patch-config.json), архитектуры (`arm64-v8a`, `armeabi-v7a`, `universal`) — [`arch-config.json`](arch-config.json).
 
@@ -63,7 +63,7 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 
 ### Импорт в Obtainium
 
-Каждое приложение отслеживается по странице `feed/<app>-<source>.html` (источник HTML). Obtainium читает её без JavaScript, берёт все `.apk`-ссылки, фильтрует по `apkFilterRegEx` и выбирает последнюю. Поэтому:
+Каждое приложение отслеживается по странице `feed/<slug>.html` (источник HTML). `slug` — постоянное публичное имя пары: по умолчанию имя приложения, для второй сборки того же приложения задаётся полем `"slug"` в `patch-config.json` (например `youtube-morphe`). Источник патчей в публичные имена не входит: страница, тег `<slug>-v<версия>-v<патчи>`, APK `<slug>-v<версия>-v<патчи>[-dev].apk` и манифест `manifest[-dev]-<slug>.json` не меняются при смене источника, достаточно поменять `source` у пары. После смены источника нижней границей остаётся только версия приложения (номера патчей разных авторов не сравниваются). Obtainium читает страницу без JavaScript, берёт все `.apk`-ссылки, фильтрует по `apkFilterRegEx` и выбирает последнюю. Поэтому:
 
 - адреса `feed/*.html` **не меняются** (они сохранены у пользователей);
 - ссылка на текущий APK стоит прямо в HTML, других `.apk`-ссылок на странице нет (старые версии ведут на страницы релизов).
