@@ -73,7 +73,10 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--border);backgr
 .card-desc{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .card-actions{flex:none;display:flex;flex-direction:column;gap:6px}
 .btn.btn-sm{padding:5px 12px;font-size:13px;border-radius:8px;min-width:84px}
-.bulk-actions{display:flex;gap:8px}
+.bulk-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bulk:not(.selecting) .only-selecting{display:none}
+.bulk .btn-download-all{background:var(--accent);border-color:var(--accent);color:#fff}
+.bulk .btn-download-all:disabled{opacity:.5;cursor:default}
 button.btn{font:inherit;cursor:pointer}
 .avatar{flex:none;display:inline-grid;place-items:center;width:48px;height:48px;border-radius:12px;color:#fff;font-weight:750;font-size:22px;object-fit:cover}
 .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:650;border:1px solid var(--border);color:var(--muted);vertical-align:1px}

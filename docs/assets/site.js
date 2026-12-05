@@ -15,6 +15,14 @@
   var empty = document.getElementById('empty');
   var bulk = document.getElementById('bulk-import');
   var state = { channel: '', category: '' };
+  var bulkDl = document.getElementById('bulk-download');
+  var selAll = document.getElementById('select-all');
+  var bulkBar = document.getElementById('bulk');
+  // Direct APK link of a card (apps with one APK); others open their page.
+  function apkUrl(c) {
+    var a = c.querySelector('.btn-download');
+    return a && /\.apk$/i.test(a.getAttribute('href')) ? a.href : '';
+  }
   function en() { return document.documentElement.dataset.lang === 'en'; }
   function tr(ru, eng) { return en() ? eng : ru; }
 
@@ -45,6 +53,12 @@
         : tr('Импортировать показанные', 'Import shown') + ' (' + visible.length + ')');
     bulk.href = list.length ? 'obtainium://apps/' + encodeURIComponent(JSON.stringify(list)) : '#';
     if (list.length) bulk.removeAttribute('aria-disabled'); else bulk.setAttribute('aria-disabled', 'true');
+    var dl = sel.filter(function (c) { return apkUrl(c); });
+    bulkDl.disabled = !dl.length;
+    bulkDl.textContent = tr('Скачать выбранное', 'Download selected') + (dl.length ? ' (' + dl.length + ')' : '');
+    var shown = cards.filter(function (c) { return !c.hidden; });
+    var allOn = shown.length && shown.every(function (c) { return c.querySelector('input').checked; });
+    selAll.textContent = allOn ? tr('Снять все', 'Clear all') : tr('Выбрать все', 'Select all');
     cards.forEach(function (c) { c.classList.toggle('picked', c.querySelector('input').checked); });
   }
 
@@ -92,10 +106,28 @@
   toggle.addEventListener('click', function () {
     var on = !grid.classList.contains('selecting');
     grid.classList.toggle('selecting', on);
+    bulkBar.classList.toggle('selecting', on);
     toggle.setAttribute('aria-pressed', String(on));
     toggle.textContent = on ? tr('Отменить', 'Cancel') : tr('Выбрать', 'Select');
     if (!on) cards.forEach(function (c) { c.querySelector('input').checked = false; });
     updateBulk(cards.filter(function (c) { return !c.hidden; }));
+  });
+  selAll.addEventListener('click', function () {
+    var shown = cards.filter(function (c) { return !c.hidden; });
+    var allOn = shown.every(function (c) { return c.querySelector('input').checked; });
+    shown.forEach(function (c) { c.querySelector('input').checked = !allOn; });
+    updateBulk(shown);
+  });
+  // Browsers allow one download per click, so the APKs start one by one;
+  // the browser may ask once to allow several downloads from this site.
+  bulkDl.addEventListener('click', function () {
+    picked().map(apkUrl).filter(Boolean).forEach(function (u, i) {
+      setTimeout(function () {
+        var a = document.createElement('a');
+        a.href = u; a.rel = 'noopener'; a.style.display = 'none';
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 1200);
+    });
   });
   if (location.hash === '#help') document.getElementById('help').open = true;
   grid.addEventListener('change', function () {
