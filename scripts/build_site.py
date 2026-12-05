@@ -61,7 +61,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "5"
+ASSET_VERSION = "6"
 
 esc = html.escape
 
@@ -578,7 +578,7 @@ def app_page(app):
     title = app["title"]
     desc_ru, desc_en = app["desc_ru"], app["desc_en"]
     channel_badge = ('<span class="badge dev">DEV</span>' if app["channel"] == "dev"
-                     else f'<span class="badge">{T("Release")}</span>')
+                     else f'<span class="badge release">{T("Release")}</span>')
     dl_links = "\n".join(
         f'  <a class="btn btn-download dl" href="{esc(a["url"])}">{T("Скачать APK", "Download APK")}'
         f'{" (" + esc(a["arch"]) + ")" if len(app["apks"]) > 1 and a["arch"] != "universal" else ""}'
