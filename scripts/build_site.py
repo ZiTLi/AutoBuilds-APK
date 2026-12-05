@@ -578,7 +578,7 @@ def app_page(app):
     title = app["title"]
     desc_ru, desc_en = app["desc_ru"], app["desc_en"]
     channel_badge = ('<span class="badge dev">DEV</span>' if app["channel"] == "dev"
-                     else f'<span class="badge">{T("Основная", "Stable")}</span>')
+                     else f'<span class="badge">{T("Релиз", "Release")}</span>')
     dl_links = "\n".join(
         f'  <a class="btn btn-download dl" href="{esc(a["url"])}">{T("Скачать APK", "Download APK")}'
         f'{" (" + esc(a["arch"]) + ")" if len(app["apks"]) > 1 and a["arch"] != "universal" else ""}'
@@ -592,7 +592,7 @@ def app_page(app):
              (("Архитектура", "Architecture"), ", ".join(esc(a["arch"]) for a in app["apks"])),
              (("Размер", "Size"), " / ".join(T(a["size"], a.get("size_en")) for a in app["apks"] if a.get("size"))),
              (("Опубликовано", "Published"), esc(app["date"])),
-             (("Канал", "Channel"), T("DEV (тестовая)", "DEV (testing)") if app["channel"] == "dev" else T("Основная", "Stable")),
+             (("Канал", "Channel"), T("DEV (тестовая)", "DEV (testing)") if app["channel"] == "dev" else T("Релиз", "Release")),
              (("Релиз", "Release"), f'<a href="{esc(app["release_url"])}" rel="noopener">{esc(app["release_tag"])}</a>')]
     facts_html = "\n".join(f"  <dt>{T(*k)}</dt><dd>{v}</dd>" for k, v in facts if v)
     changes = ""
@@ -704,7 +704,7 @@ def index_page(apps, categories, categories_en=None):
  <div class="filters">
   <div class="seg" role="group" {I18N(**{"aria-label": ["Канал", "Channel"]})}>
    <button type="button" class="seg-btn active" data-channel="">{T("Все", "All")}</button>
-   <button type="button" class="seg-btn" data-channel="auto">{T("Основные", "Stable")}</button>
+   <button type="button" class="seg-btn" data-channel="auto">{T("Релиз", "Release")}</button>
    <button type="button" class="seg-btn" data-channel="dev">DEV</button>
   </div>
   <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Все источники", "All sources"])}>Все источники</option>{src_opts}</select>
