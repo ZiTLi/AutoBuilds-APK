@@ -62,6 +62,7 @@ class BuildSiteTest(unittest.TestCase):
             self.assertNotIn("old-" + feed["apks"][0]["name"], page)  # ... but never as an APK link
             self.assertNotIn("<script>x</script>", page)  # release notes are escaped
             self.assertNotIn("old.apk", page)
+            self.assertIn('data-apk="https://github.com/ZiTLi/AutoBuilds-APK/releases/download/old-', page)
 
     def test_index_lists_every_app_with_download_and_import(self):
         build_site.build(self.tmp / "docs", fake_releases())

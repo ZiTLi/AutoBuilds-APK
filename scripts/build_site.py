@@ -61,7 +61,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "7"
+ASSET_VERSION = "8"
 
 esc = html.escape
 
@@ -522,7 +522,8 @@ d.querySelectorAll('[data-i18n]').forEach(function(e){{var m=JSON.parse(e.getAtt
 for(k in m){{var s=m[k][v==='en'?1:0];if(k==='text')e.textContent=s;else e.setAttribute(k,s)}}}});
 d.dispatchEvent(new CustomEvent('langchange'))}}
 lang(l);d.addEventListener('DOMContentLoaded',function(){{lang(h.dataset.lang)}});
-d.addEventListener('click',function(e){{if(e.target.closest('#lang-toggle')){{var n=h.dataset.lang==='en'?'ru':'en';
+d.addEventListener('click',function(e){{var a=e.target.closest('a[data-apk]');if(a){{a.href=a.getAttribute('data-apk')+'.apk';return}}
+if(e.target.closest('#lang-toggle')){{var n=h.dataset.lang==='en'?'ru':'en';
 lang(n);try{{localStorage.setItem('lang',n)}}catch(x){{}}return}}if(!e.target.closest('#theme-toggle'))return;
 var cur=h.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'),next=cur==='light'?'dark':'light';
 h.dataset.theme=next;try{{localStorage.setItem('theme',next)}}catch(x){{}}}});}})(document);
@@ -572,6 +573,20 @@ HELP_HTML = f"""<details class="help" id="help">
  {LB(_HELP_RU, _HELP_EN, tag="ol")}
 </details>
 """
+
+
+ARCHES = ("arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal")
+
+
+def history_apk_link(url, several, release_url):
+    """Download button for an older APK. Obtainium takes every <a href> ending
+    in .apk from the raw page, so the href points to the release page and the
+    APK address sits in data-apk without its ".apk"; the head script completes
+    it on click. Without scripts the button opens the release page."""
+    base = url[:-4] if url.lower().endswith(".apk") else url
+    arch = next((a for a in ARCHES if a in url.rsplit("/", 1)[-1]), "") if several else ""
+    return (f'<a class="btn btn-sm btn-download" data-apk="{esc(base)}" href="{esc(release_url)}" rel="noopener">'
+            f'{T("Скачать APK", "Download APK")}{" (" + esc(arch) + ")" if arch else ""}</a>')
 
 
 def repeat_note(same_patches, older):
@@ -653,7 +668,8 @@ def app_page(app):
             rows.append(
                 f'<li><details><summary><span class="h-name">{esc(h["name"])}</span>'
                 f'<span class="muted">{esc(h["date"])}{" · DEV" if h["dev"] else ""}</span></summary>'
-                f'{note}<p class="h-link"><a href="{esc(h["url"])}" rel="noopener">{T("Страница релиза", "Release page")}</a></p>'
+                f'{note}<p class="h-link">{"".join(history_apk_link(u, len(h.get("apks") or []) > 1, h["url"]) for u in h.get("apks") or [])}'
+                f'<a class="btn btn-sm" href="{esc(h["url"])}" rel="noopener">{T("Страница релиза", "Release page")}</a></p>'
                 f'</details></li>')
         history = (f'<section class="card"><details><summary><h2>{T("История версий", "Version history")}</h2>'
                    f'<span class="muted">{len(app["history"])}</span></summary>'
@@ -821,6 +837,9 @@ def collect(releases):
                 history.append({"name": r.get("name") or r.get("tag_name"), "url": r.get("html_url") or f"{REPO_URL}/releases/tag/{r.get('tag_name')}",
                                 "date": fmt_date(r.get("published_at")), "dev": str(r.get("tag_name", "")).startswith("dev-"),
                                 "patch_version": h_facts.get("Версия патчей", ""), "changes": h_changes,
+                                # Old APKs are offered without a static .apk link (see history_apk_link).
+                                "apks": [x.get("browser_download_url") or f"{REPO_URL}/releases/download/{r.get('tag_name')}/{x.get('name')}"
+                                         for x in r.get("assets", []) if str(x.get("name", "")).lower().endswith(".apk")],
                                 "changes_ru": h_changes, "changes_en": h_changes})
         on, off = read_patches(app, source)
         m = meta_for(meta, app, source)

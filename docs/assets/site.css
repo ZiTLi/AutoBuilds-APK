@@ -129,7 +129,8 @@ details[open]>summary::after{content:"▴"}
 .history summary .muted{font-weight:400;white-space:nowrap}
 .history summary::after{margin-left:0}
 .history .md,.history p{font-size:14px;margin:8px 0 0}
-.history .h-link{font-size:13px}
+.history .h-link{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.history .h-link .btn-download{background:var(--accent);border-color:var(--accent);color:#fff}
 .history li:first-child{border-top:0}
 .md{font-size:15px}.md h4{margin:14px 0 6px;font-size:15px}.md ul{margin:6px 0;padding-left:20px}.md li{margin:4px 0}.md p{margin:8px 0}
 
