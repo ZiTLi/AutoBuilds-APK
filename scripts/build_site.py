@@ -64,7 +64,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "11"
+ASSET_VERSION = "12"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -786,10 +786,12 @@ def index_page(apps, categories, categories_en=None, failures=None):
  </div>
  <div class="chips" role="group" {I18N(**{"aria-label": ["Категория", "Category"]})}><button type="button" class="chip active" data-category="" aria-pressed="true">{T("Все категории", "All categories")}</button>{cat_chips}</div>
 </section>
-<section class="bulk">
+<section class="bulk" id="bulk">
  <span id="count" class="muted">{T(f"Приложений: {len(apps)}", f"Apps: {len(apps)}")}</span>
  <span class="bulk-actions">
   <button type="button" class="btn btn-sm" id="select-toggle" aria-pressed="false">{T("Выбрать", "Select")}</button>
+  <button type="button" class="btn btn-sm only-selecting" id="select-all">{T("Выбрать все", "Select all")}</button>
+  <button type="button" class="btn btn-sm btn-download-all only-selecting" id="bulk-download" disabled>{T("Скачать выбранное", "Download selected")}</button>
   <a class="btn btn-sm btn-import" id="bulk-import" href="#">{T("Импортировать все", "Import all")}</a>
  </span>
 </section>
