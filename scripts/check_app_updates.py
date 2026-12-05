@@ -946,6 +946,25 @@ def _published_tool_version(entry: dict) -> str:
     return ""
 
 
+# Why each rebuilt app was queued, by "<app>|<source>|<channel>" (for the
+# build failure journal, src/build_failures.py). Both planner runs of one
+# workflow (auto, then dev) add to the same file.
+PLAN_REASONS_FILE = Path("plan_reasons.json")
+plan_reasons: Dict[str, List[str]] = {}
+
+
+def write_plan_reasons() -> None:
+    try:
+        existing = json.loads(PLAN_REASONS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(existing, dict):
+            existing = {}
+    except Exception:
+        existing = {}
+    existing.update(plan_reasons)
+    PLAN_REASONS_FILE.write_text(json.dumps(existing, ensure_ascii=False, indent=2),
+                                 encoding="utf-8")
+
+
 def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                      existing_apks: List[str]) -> Tuple[List[dict], List[str], dict]:
     """Decide which entries need rebuilding.
@@ -1104,6 +1123,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
 
         if reasons:
             logging.info(f"  REBUILD {app}/{src}/{arch}: {'; '.join(reasons)}")
+            plan_reasons[f"{app}|{src}|{CHANNEL}"] = reasons
             build_matrix.append(entry)
             # IMPORTANT: for rebuild entries, keep the OLD source_sig in the
             # manifest. Store the current (new) sig in 'pending_source_sig'.
@@ -1218,6 +1238,9 @@ def emit_full_rebuild(reason: str) -> None:
             for e in build_full_matrix()]
     Path("build_matrix.json").write_text(json.dumps(full), encoding="utf-8")
     Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
+    for e in full:
+        plan_reasons[f"{e['app_name']}|{e['source']}|{CHANNEL}"] = [f"full-rebuild: {reason}"]
+    write_plan_reasons()
     # Seed the manifest with planner metadata even on the first migration
     # run. The dedicated publisher promotes pending_source_sig only after the
     # corresponding APK build record is present and published successfully.
@@ -1278,6 +1301,7 @@ def main() -> int:
         Path("carry_over.json").write_text(json.dumps(carry_over), encoding="utf-8")
         Path("new_manifest.json").write_text(
             json.dumps({"entries": new_entries}, indent=2), encoding="utf-8")
+        write_plan_reasons()
 
         write_gh_output("build_matrix", json.dumps(build_mx))
         write_gh_output("has_updates", "true" if build_mx else "false")

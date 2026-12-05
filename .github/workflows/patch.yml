@@ -124,6 +124,7 @@ jobs:
           name: build-plan
           path: |
             new_manifest.json
+            plan_reasons.json
           if-no-files-found: error
           retention-days: 1
 
@@ -289,6 +290,16 @@ jobs:
           path: failed_pairs/
           if-no-files-found: ignore
 
+      - name: Upload Build Failures
+        # Failed attempts of a build that did not publish (src/build_failures.py);
+        # the publish job adds them to build-failures.json for the site.
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-failures-${{ matrix.app_name }}-${{ matrix.source }}
+          path: build_failures/
+          if-no-files-found: ignore
+
       - name: Compute Download Cache Key
         id: dl-key
         if: always()
@@ -362,6 +373,12 @@ jobs:
         with:
           path: ./all-failed-pairs
           pattern: failed-pairs-*
+
+      - name: Download Build Failures
+        uses: actions/download-artifact@v7
+        with:
+          path: ./all-build-failures
+          pattern: build-failures-*
 
       - name: Collect Rebuilt APKs
         run: |
@@ -444,6 +461,9 @@ jobs:
             else
               echo "::error::Failed to publish release for $app/$source ($channel)"
               failed+=("$entry")
+              python -m src.build_failures publish --app "$app" --source "$source" --channel "$channel" \
+                --out-dir ./all-build-failures/publish \
+                --error "$(grep -iE 'error|failed' "./publish-logs/${app}-${source}.log" | tail -n 1)" || true
             fi
             cat "./publish-logs/${app}-${source}.log"
           done
@@ -465,14 +485,16 @@ jobs:
 
           # Remember the pairs that failed to patch in this run.
           python scripts/merge_failed_pairs.py ./all-failed-pairs
+          # Journal of failed builds for the site's build errors page.
+          python scripts/merge_build_failures.py ./all-build-failures ./build-plan/plan_reasons.json
 
           # Commit before reporting publish failures, so the apps that did
           # publish keep their recorded state.
-          if ! git diff --quiet -- patch-config.json failed-pairs.json; then
+          if ! git diff --quiet -- patch-config.json failed-pairs.json build-failures.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add patch-config.json failed-pairs.json
-            git commit -m "Record channel publications and failed pairs"
+            git add patch-config.json failed-pairs.json build-failures.json
+            git commit -m "Record channel publications, failed pairs and build failures"
             bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
           fi
 

@@ -37,6 +37,11 @@ def _active() -> bool:
     return (os.environ.get("RELEASE_POLICY") or "").strip().lower() == "auto"
 
 
+def is_active() -> bool:
+    """Whether this build reads and writes the memory (automatic builds only)."""
+    return _active()
+
+
 def load(path: Path = MEMORY_FILE) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))

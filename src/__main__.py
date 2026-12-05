@@ -16,6 +16,7 @@ from src import (
     release_floor,
     failed_pairs,
     download_cache,
+    build_failures,
 )
 from src.channel import apk_filename, normalize_channel
 
@@ -301,6 +302,7 @@ def _run_build_once(
         return None
 
     logging.info(f"✅ Using CLI: {cli.name}")
+    build_failures.set_cli(cli.name)
     logging.info(f"✅ Using patches: {patches.name}")
 
     # Release floor (automatic builds only): never go below the published
@@ -317,15 +319,25 @@ def _run_build_once(
             )
     bundle_version = utils.extract_patch_bundle_version(Path(patches).name)
 
-    def _remember_failed_pair(version: str, reason: str) -> None:
+    def _remember_failed_pair(version: str, reason: str) -> bool:
         # The published pair already patched once (with an older tool); a
         # failure with a newer tool must not block it for later tool updates.
         if (floor and floor.app_version == version
                 and release_floor.compare_patch_versions(bundle_version, floor.patch_version) == 0):
             logging.info(f"Not remembering the published pair {version} + patches "
                          f"v{bundle_version} as failed")
-            return
+            return False
         failed_pairs.record(app_name, source, channel_name, version, bundle_version, reason)
+        return failed_pairs.is_active()
+
+    def _journal(kind: str, version: str, output: str | None = None, error: str = "",
+                 remembered: bool = False) -> None:
+        names, parsed = build_failures.parse_patch_output(output) if output else ([], "")
+        build_failures.record(
+            app_name, source, kind, channel=normalize_channel(getenv("CHANNEL", "auto")),
+            app_version=version, patch_version=bundle_version, failed_patches=names,
+            error=parsed or error, remembered=remembered,
+        )
     if floor and not floor.patch_allowed(bundle_version):
         raise _NothingNewToPublish(
             f"patches v{bundle_version} are older than the published "
@@ -482,6 +494,7 @@ def _run_build_once(
 
     if input_apk is None:
         logging.error(f"❌ Failed to download {app_name} v{version} from any mirror")
+        _journal("download", version, error="no mirror had this app version")
         if compat_errors and len(compat_errors) == len(download_methods):
             # Every mirror rejected the package as unsupported: surface the
             # clear error instead of a generic "no download" so the patch
@@ -714,9 +727,10 @@ def _run_build_once(
             output_apk.unlink(missing_ok=True)
 
             if _should_retry_with_older_version(getattr(e, "output", None)):
-                _remember_failed_pair(
+                remembered = _remember_failed_pair(
                     version, "patch failed: " + _failure_summary(getattr(e, "output", None)),
                 )
+                _journal("patch", version, getattr(e, "output", None), remembered=remembered)
                 if attempt_idx < len(versions_to_try) - 1:
                     continue
                 # Every candidate version of this release failed to patch
@@ -732,12 +746,15 @@ def _run_build_once(
             # disk/Java problem, etc.) -- retrying with a different app
             # version or an older patch release would not help either, so
             # fail loudly and immediately as before.
+            _journal("other", version, getattr(e, "output", None),
+                     error=f"patch tool exited with code {e.returncode}")
             raise
 
         rejection = _unpatched_build_reason(cli_output, version)
         if rejection:
             logging.error(f"❌ {rejection}")
-            _remember_failed_pair(version, rejection)
+            remembered = _remember_failed_pair(version, rejection)
+            _journal("patch", version, error=rejection, remembered=remembered)
             input_apk.unlink(missing_ok=True)
             output_apk.unlink(missing_ok=True)
             if attempt_idx < len(versions_to_try) - 1:
@@ -992,12 +1009,24 @@ def _build_and_maybe_skip(app_name: str, source: str, arches: list[str]) -> list
     and other errors still fail the job.
     """
     try:
-        return _build_arches_with_fallback(app_name, source, arches)
+        built = _build_arches_with_fallback(app_name, source, arches)
     except _PatchReleaseExhausted as e:
         if release_floor.current_floor() is None:
             raise
         _report_skip(app_name, source, str(e))
         exit(0)
+    except Exception as e:
+        if not build_failures.has_entries(app_name, source):
+            build_failures.record(app_name, source, "other",
+                                  error=f"{type(e).__name__}: {e}")
+        raise
+    if built:
+        # The page lists builds that did not publish; attempts that failed on
+        # the way to a working build are not errors of this run.
+        build_failures.discard(app_name, source)
+    else:
+        build_failures.record(app_name, source, "other", error="no APK was built")
+    return built
 
 
 def _patch_repo(source: str) -> str:
