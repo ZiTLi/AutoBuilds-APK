@@ -217,8 +217,9 @@ jobs:
           PREVIOUS_BUILT_VERSION: ${{ matrix.built_version }}
           PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
           # Extra patches: a forced run uses the "updater" checkbox (with or
-          # without the updater, for every app it rebuilds); a normal run
-          # repeats what the published build had (manifest extra_patches).
+          # without the updater, for every app it rebuilds), once. A normal
+          # run builds AUTO apps without extras (the updater is still being
+          # tested), and repeats a manual (DEV) build's own extras.
           FORCE_RUN: ${{ inputs.force_full_rebuild && 'true' || 'false' }}
           UPDATER_INPUT: ${{ inputs.updater && 'true' || 'false' }}
           PUBLISHED_EXTRAS: ${{ matrix.extra_patches }}
@@ -230,8 +231,10 @@ jobs:
 
           if [ "$FORCE_RUN" = "true" ]; then
             extras=$([ "$UPDATER_INPUT" = "true" ] && echo updater || echo "")
-          else
+          elif [ "$CHANNEL" = "dev" ]; then
             extras="$PUBLISHED_EXTRAS"
+          else
+            extras=""
           fi
           export EXTRA_PATCH_SOURCES="$extras"
           export EXTRA_PATCHES_STRICT=$([ -n "$extras" ] && echo 1 || echo "")
