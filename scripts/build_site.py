@@ -522,7 +522,9 @@ def check_obtainium_links(page_html, page_url, feed_apks, settings):
     if rx:
         reg = re.compile(rx)
         for url in found:
-            if not reg.search(urllib.parse.unquote(url)):
+            # Obtainium filters the page link, then the key "<hash>-<file name>".
+            key = "123456789-" + urllib.parse.unquote(url).rsplit("/", 1)[-1]
+            if not reg.search(urllib.parse.unquote(url)) or not reg.search(key):
                 raise ValueError(f"APK link {url} does not match apkFilterRegEx {rx}")
     vrx = settings.get("versionExtractionRegEx")
     if vrx:

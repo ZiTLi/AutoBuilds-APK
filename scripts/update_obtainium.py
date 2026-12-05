@@ -156,7 +156,10 @@ def main():
    # [^/]: the release tag in the download URL has the same shape as the file name.
    "versionExtractionRegEx":"(?:^|/)"+re.escape(slug)+r"-v(\d[\w.\-]*?)-v(\d[^/]*?)(?:-dev)?\.apk$",
    "matchGroupToUse":"$1 v$2",
-   "apkFilterRegEx":"(?:^|/)"+re.escape(slug)+r"-v\d[^/]*\.apk$",
+   # Obtainium applies this filter twice: to the link URL on the page, then to
+   # the release's file key "<hash>-<file name>" (html.dart APKDetails), so the
+   # name may follow "/" or "-" (a bare "^|/" anchor made it "APK not found").
+   "apkFilterRegEx":"(?:^|[/-])"+re.escape(slug)+r"-v\d[^/]*\.apk$",
    "installerMode":"system",
   }
   package_id=next(iter(ids))
