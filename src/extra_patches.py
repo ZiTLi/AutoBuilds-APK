@@ -45,6 +45,13 @@ def _source_header(extra: str) -> dict:
     return {}
 
 
+def option_values(app_name: str, source: str, arch: str, channel: str) -> dict:
+    """Values for {app}, {source}, {arch}, {channel} in patch options. Feed files
+    and pages are always lowercase (docs/feed/<app>-<source>.json), while
+    patch-config may spell a source with capitals ("Hoo")."""
+    return {"app": app_name.lower(), "source": source.lower(), "arch": arch, "channel": channel}
+
+
 def _fill(value: str, values: dict) -> str:
     for key, replacement in values.items():
         value = value.replace("{" + key + "}", replacement)
@@ -109,7 +116,7 @@ def _apply_one(apk: Path, app_name: str, source: str, extra: str, arch: str, cha
         raise RuntimeError(f"Extra source {extra}: CLI or patches not found in {[f.name for f in files]}")
     logging.info(f"➕ Extra patches '{extra}': {patches.name} with {cli.name}")
 
-    values = {"app": app_name, "source": source, "arch": arch, "channel": channel}
+    values = option_values(app_name, source, arch, channel)
     selection = _selection_args(header, app_name, extra, values)
     out = apk.with_name(apk.stem + f".{extra}.apk")
     out.unlink(missing_ok=True)

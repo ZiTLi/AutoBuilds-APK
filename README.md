@@ -107,7 +107,7 @@ scripts/              Проверка обновлений, релизы, chang
 site/meta.json        Описания и категории для сайта
 docs/                 GitHub Pages: assets/ и feed/ (фиды и страницы приложений)
 updater-patch/        Патч автообновления (Morphe, .mpp)
-tests/                Тесты (unittest)
+tests/                Тесты (pytest)
 keystore/             Ключ подписи
 failed-pairs.json     Пары, на которых упали патчи
 build-failures.json   Журнал неудачных сборок (страница ошибок на сайте)
@@ -127,7 +127,7 @@ obtainium-status.json Текущие каналы приложений
 git clone https://github.com/ZiTLi/AutoBuilds-APK.git && cd AutoBuilds-APK
 pip install -r requirements.txt
 APP_NAME=youtube SOURCE=rvx ARCH=arm64-v8a python -m src
-python -m unittest discover -s tests -v   # тесты
+pip install pytest && python -m pytest tests   # тесты
 ```
 
 | Переменная | Описание |

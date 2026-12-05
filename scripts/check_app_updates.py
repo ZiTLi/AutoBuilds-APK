@@ -27,6 +27,7 @@ import sys
 import re
 import json
 import logging
+import time
 import importlib
 import subprocess
 import traceback
@@ -95,6 +96,26 @@ def run_gh(args: List[str], timeout: int = 120) -> Tuple[int, str, str]:
         return 127, "", "gh CLI not found"
     except Exception as e:
         return 1, "", f"{e}"
+
+
+class ManifestStateError(RuntimeError):
+    """The published state could not be read reliably (network, API or a broken
+    manifest). Planning must fail (red run, retried next time) instead of
+    treating it as "nothing published" and rebuilding everything."""
+
+
+def run_gh_retry(args: List[str], timeout: int = 120, attempts: int = 3) -> Tuple[int, str, str]:
+    """run_gh with a few retries and a growing pause: a single network hiccup
+    must not change what the planner decides."""
+    rc, out, err = run_gh(args, timeout=timeout)
+    for attempt in range(1, attempts):
+        if rc == 0:
+            break
+        wait = 10 * attempt
+        logging.warning(f"gh {' '.join(args[:3])} failed ({err.strip()[:200]}); retry in {wait}s")
+        time.sleep(wait)
+        rc, out, err = run_gh(args, timeout=timeout)
+    return rc, out, err
 
 
 def load_patch_config() -> List[dict]:
@@ -437,6 +458,9 @@ def _fetch_codeberg_signature(user: str, repo: str, tag: str) -> str:
         api = f"{base}/tags/{quote(tag, safe='')}"
 
     data = provider_utils.fetch_json(api)
+    # The release list (tag "", dev, prerelease) is an array, newest first.
+    if isinstance(data, list):
+        data = data[0] if data else {}
     tag_name = data.get("tag_name") or "?"
     published = data.get("published_at") or "?"
     return f"{tag_name}@{published}"
@@ -459,7 +483,7 @@ def _fetch_bundle_signature(bundle_url: str) -> str:
         data = provider_utils.fetch_json(bundle_url)
     except Exception as e:
         logging.warning(f"  bundle fetch failed for {bundle_url}: {e}")
-        return f"bundle:{bundle_url}@err"
+        return f"bundle:{bundle_url}@err:{type(e).__name__}"
 
     if not isinstance(data, dict):
         return f"bundle:{bundle_url}@unparseable"
@@ -716,12 +740,11 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
         return None, []
 
     owner, name = repo
-    rc, out, err = run_gh([
+    rc, out, err = run_gh_retry([
         "api", "--paginate", "--slurp", f"repos/{owner}/{name}/releases?per_page=100"
     ], timeout=300)
     if rc != 0:
-        logging.error(f"Could not list dedicated releases: {err.strip()}")
-        return None, []
+        raise ManifestStateError(f"Could not list dedicated releases: {err.strip()}")
 
     try:
         pages = json.loads(out)
@@ -733,8 +756,7 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
             else pages
         )
     except Exception as exc:
-        logging.error(f"Invalid GitHub releases response: {exc}")
-        return None, []
+        raise ManifestStateError(f"Invalid GitHub releases response: {exc}") from exc
 
     merged = {"entries": {}}
     apk_names: List[str] = []
@@ -761,14 +783,13 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
         release = candidates[0]
         tag = release.get("tag_name")
         with tempfile.TemporaryDirectory(prefix="app-manifest-") as temp_dir:
-            rc, _, err = run_gh([
+            rc, _, err = run_gh_retry([
                 "release", "download", str(tag), "--repo", f"{owner}/{name}",
                 "--pattern", asset_name, "--dir", temp_dir, "--clobber"
             ], timeout=300)
             manifest_path = Path(temp_dir) / asset_name
             if rc != 0 or not manifest_path.is_file():
-                logging.error(f"Could not download {asset_name} from {tag}: {err.strip()}")
-                return None, []
+                raise ManifestStateError(f"Could not download {asset_name} from {tag}: {err.strip()}")
             try:
                 data = json.loads(manifest_path.read_text(encoding="utf-8"))
                 entries = data.get("entries", {})
@@ -784,8 +805,7 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
                 for key, value in entries.items():
                     merged["entries"][key] = value
             except Exception as exc:
-                logging.error(f"Invalid {asset_name} in {tag}: {exc}")
-                return None, []
+                raise ManifestStateError(f"Invalid {asset_name} in {tag}: {exc}") from exc
 
         release_apks = [
             asset.get("name", "") for asset in release.get("assets", [])
@@ -801,9 +821,11 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
             UNPUBLISHED_PAIRS.add((app.lower(), source.lower()))
         return merged, sorted(set(apk_names))
 
-    if missing:
-        logging.error("Dedicated release manifests are missing for: " + ", ".join(missing))
-        return None, []
+    if missing and merged["entries"]:
+        # Pairs not published in this channel yet (new, or switched by hand
+        # from DEV to AUTO) are planned as new entries; the other pairs keep
+        # their incremental state instead of a full rebuild of everything.
+        logging.warning("Not published in this channel yet, planned as new: " + ", ".join(missing))
 
     if not merged["entries"]:
         logging.error("No entries found in dedicated release manifests")
@@ -1230,12 +1252,12 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
-def emit_full_rebuild(reason: str) -> None:
+def emit_full_rebuild(reason: str, matrix: Optional[List[dict]] = None) -> None:
     """Seed the manifest with a deliberate first full rebuild when no prior manifest exists."""
     logging.warning(f"Falling back to FULL rebuild: {reason}")
     full = [dict(e, built_version="", built_patch_version="",
                  built_tool_version="", extra_patches="")
-            for e in build_full_matrix()]
+            for e in (build_full_matrix() if matrix is None else matrix)]
     Path("build_matrix.json").write_text(json.dumps(full), encoding="utf-8")
     Path("carry_over.json").write_text(json.dumps([]), encoding="utf-8")
     for e in full:
@@ -1291,7 +1313,7 @@ def main() -> int:
         if old_manifest is None:
             # No manifest yet -> first incremental run; rebuild everything once
             # to populate it. (Future runs will be incremental.)
-            emit_full_rebuild("no manifest in existing release (first incremental run)")
+            emit_full_rebuild("no manifest in existing release (first incremental run)", full)
             return 0
 
         build_mx, carry_over, new_entries = plan_incremental(
