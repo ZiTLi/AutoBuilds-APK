@@ -4,55 +4,55 @@
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/wps-office.html",
     "author": "ZiTLi",
     "name": "WPS Office",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)wps\\\\-office-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)wps\\\\-office-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)wps\\\\-office-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])wps\\\\-office-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "app.morphe.android.apps.photos",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-photos.html",
     "author": "ZiTLi",
     "name": "Google Photos",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-photos-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)google\\\\-photos-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-photos-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-photos-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "anddea.youtube",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube.html",
     "author": "ZiTLi",
     "name": "YouTube",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)youtube-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)youtube-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)youtube-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])youtube-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.reddit.frontpage",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/reddit.html",
     "author": "ZiTLi",
     "name": "Reddit",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)reddit-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)reddit-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)reddit-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])reddit-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "anddea.youtube.music",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube-music.html",
     "author": "ZiTLi",
     "name": "YouTube Music",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)youtube\\\\-music-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)youtube\\\\-music-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)youtube\\\\-music-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])youtube\\\\-music-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.zhiliaoapp.musically",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/tiktok.html",
     "author": "ZiTLi",
     "name": "TikTok",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)tiktok-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)tiktok-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)tiktok-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])tiktok-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.rarlab.rar",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/rar.html",
     "author": "ZiTLi",
     "name": "Rar",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)rar-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)rar-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)rar-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])rar-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
     "id": "com.twitter.android",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/x-new.html",
     "author": "ZiTLi",
     "name": "X New",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)x\\\\-new-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|/)x\\\\-new-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)x\\\\-new-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])x\\\\-new-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]
