@@ -24,9 +24,6 @@ a file instead (offline tests).
 Usage: python scripts/build_site.py [--releases-json FILE] [--out DIR]
 """
 import argparse
-import base64
-import io
-import zipfile
 import colorsys
 import hashlib
 import html
@@ -202,105 +199,15 @@ def icon_from_play(pkg):
     return _get(m.group(1) + "=s128") if m else None
 
 
-def icon_from_apkpure(pkg):
-    """APKPure app page: the icon URL carries base64("<package>_icon_<id>")."""
-    page = _get(f"https://apkpure.com/app/{urllib.parse.quote(pkg)}").decode("utf-8", "replace")
-    for m in re.finditer(r'(https://image(?:-eo)?\.winudf\.com/v2/image1/([A-Za-z0-9_\-=]+)/icon\.(?:png|webp))', page):
-        try:
-            name = base64.urlsafe_b64decode(m.group(2) + "=" * (-len(m.group(2)) % 4)).decode("utf-8", "replace")
-        except ValueError:
-            continue
-        if name.startswith(pkg + "_icon_"):
-            return _get(m.group(1) + "?w=128&fakeurl=1")  # 404 without fakeurl
-    return None
-
-
-class _HttpRange(io.RawIOBase):
-    """Seekable read-only view of a remote file through HTTP Range requests,
-    so zipfile can read an APK's central directory and one entry without
-    downloading the whole APK."""
-
-    def __init__(self, url):
-        self.url = url
-        req = urllib.request.Request(url, headers={**UA, "Range": "bytes=0-0"})
-        with urllib.request.urlopen(req, timeout=30) as res:
-            self.url = res.geturl()  # follow the redirect to the storage host once
-            total = (res.headers.get("Content-Range") or "").rsplit("/", 1)[-1]
-        if not total.isdigit():
-            raise OSError("server does not support ranges")
-        self.size, self.pos = int(total), 0
-
-    def readable(self):
-        return True
-
-    def seekable(self):
-        return True
-
-    def tell(self):
-        return self.pos
-
-    def seek(self, offset, whence=io.SEEK_SET):
-        self.pos = {io.SEEK_SET: 0, io.SEEK_CUR: self.pos, io.SEEK_END: self.size}[whence] + offset
-        return self.pos
-
-    def readinto(self, buf):
-        if self.pos >= self.size or not len(buf):
-            return 0
-        end = min(self.pos + len(buf), self.size) - 1
-        data = _get(self.url, 30, {"Range": f"bytes={self.pos}-{end}"})
-        buf[:len(data)] = data
-        self.pos += len(data)
-        return len(data)
-
-
-DENSITY = {"xxxhdpi": 5, "xxhdpi": 4, "xhdpi": 3, "hdpi": 2, "mdpi": 1}
-
-
-def pick_apk_icon(names):
-    """Best launcher-icon bitmap in an APK by file name, or None. Adaptive
-    (XML) icons and obfuscated resource names have no usable bitmap."""
-    best = None
-    for n in names:
-        m = re.match(r"res/(mipmap|drawable)-(xxxhdpi|xxhdpi|xhdpi|hdpi|mdpi)[^/]*/"
-                     r"(ic_launcher|app_icon|ic_app|icon|launcher_icon)(_round)?\.(png|webp)$", n)
-        if not m:
-            continue
-        score = (DENSITY[m.group(2)], m.group(1) == "mipmap", not m.group(4))
-        if best is None or score > best[0]:
-            best = (score, n)
-    return best[1] if best else None
-
-
-def icon_from_apk(url):
-    with zipfile.ZipFile(io.BufferedReader(_HttpRange(url), buffer_size=256 * 1024)) as z:
-        name = pick_apk_icon(z.namelist())
-        return z.read(name) if name else None
-
-
-def probe_icons(apps):
-    """Diagnostics: time every icon source for every app (nothing is written)."""
-    import time
-    for app in apps:
-        pkg = original_package(app["app"])
-        for label, fn in (("play", lambda: icon_from_play(pkg)), ("apkpure", lambda: icon_from_apkpure(pkg)),
-                          ("apk", lambda: icon_from_apk(app["apks"][0]["url"]))):
-            t = time.time()
-            try:
-                data = fn()
-                res = f"{len(data)} B" if _is_image(data) else "no icon"
-            except Exception as e:
-                res = f"error {str(e)[:60]}"
-            print(f"PROBE {app['app']:14} {label:8} {time.time() - t:5.1f}s {res}")
-
-
 def fetch_icons(apps, out_dir):
-    """Original icon for each app into assets/icons/<app>.<ext>, trying in
-    order: Google Play (by the unpatched package from apps/*/<app>.json),
-    then the launcher icon inside our own released APK.
-    Best effort: an app without an icon keeps its coloured letter."""
+    """Original icon for each app from its Google Play page (by the unpatched
+    package from apps/*/<app>.json) into assets/icons/<app>.<ext>. Best effort:
+    an app without one keeps its coloured letter; site/meta.json "icon" wins.
+    APKPure blocks GitHub runners (403) and icons inside the APK are mostly
+    obfuscated, so neither is tried (measured 2026-12-04)."""
     icons_dir = Path(out_dir) / "assets" / "icons"
     icons_dir.mkdir(parents=True, exist_ok=True)
-    done, origin = {}, {}
+    done = {}
     for app in apps:
         if app["meta"].get("icon"):
             continue
@@ -308,26 +215,17 @@ def fetch_icons(apps, out_dir):
         if name not in done:
             done[name] = None
             pkg = original_package(name)
-            tries = []
             if pkg:
-                # APKPure (icon_from_apkpure) is not tried: Cloudflare answers 403
-                # to GitHub runners (measured 2026-12-04, 9 of 9 apps).
-                tries.append(("Google Play", lambda: icon_from_play(pkg)))
-            if app["apks"]:
-                tries.append(("APK", lambda: icon_from_apk(app["apks"][0]["url"])))
-            for label, fn in tries:
                 try:
-                    data = fn()
-                except Exception as e:  # network, 404, Cloudflare, bad zip
-                    print(f"icon {name} via {label}: {e}", file=sys.stderr)
-                    continue
-                if _is_image(data):
-                    ext = "webp" if data[:4] == b"RIFF" else "jpg" if data[:3] == b"\xff\xd8\xff" else "png"
-                    (icons_dir / f"{name}.{ext}").write_bytes(data)
-                    done[name], origin[name] = f"assets/icons/{name}.{ext}", label
-                    break
+                    data = icon_from_play(pkg)
+                    if _is_image(data):
+                        ext = "webp" if data[:4] == b"RIFF" else "jpg" if data[:3] == b"\xff\xd8\xff" else "png"
+                        (icons_dir / f"{name}.{ext}").write_bytes(data)
+                        done[name] = f"assets/icons/{name}.{ext}"
+                except Exception as e:  # network, 404 (not on Play), parse
+                    print(f"icon {name} ({pkg}): {e}", file=sys.stderr)
         app["icon_file"] = done[name]
-    print("Icons: " + ", ".join(f"{k}={origin.get(k, 'letter')}" for k in done))
+    print(f"Icons: {sum(1 for v in done.values() if v)} of {len(done)} from Google Play")
 
 
 def avatar(title, icon=None):
@@ -736,12 +634,8 @@ def main():
     ap.add_argument("--releases-json")
     ap.add_argument("--out", default=str(ROOT / "docs"))
     ap.add_argument("--no-icons", action="store_true", help="skip downloading icons")
-    ap.add_argument("--probe-icons", action="store_true", help="only time every icon source, write nothing")
     args = ap.parse_args()
     releases = load_json(args.releases_json) if args.releases_json else fetch_releases()
-    if args.probe_icons:
-        probe_icons(collect(releases))
-        return
     build(args.out, releases, icons=not args.no_icons)
 
 
