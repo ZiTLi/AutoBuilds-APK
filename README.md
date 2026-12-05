@@ -81,7 +81,7 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 | Архитектуры | `arch-config.json` |
 | Описание, категория, иконка на сайте | [`site/meta.json`](site/meta.json) (ключ `app` или `app-source`; `icon` перекрывает Google Play) |
 
-**Новое приложение:** добавьте `sources/<source>.json` (если нужно) и `apps/<платформа>/<app>.json`, затем запустите **Manual Patch and Update** с `custom_target` = `app:source`.
+**Новое приложение:** добавьте `sources/<source>.json` (если нужно) и `apps/<платформа>/<app>.json`, затем запустите **Manual Patch and Update** с `custom_target` = `app:source`. После публикации пара сама попадает в `patch-config.json` (канал DEV), на сайт и в список Obtainium. **Удалить приложение:** workflow **Remove App**.
 
 **Автообновление внутри приложения:** галочка `updater` в ручной сборке вторым проходом встраивает универсальный патч из [`updater-patch/`](updater-patch/README.md) — бейдж версии на экране и экран «О сборке» с установкой обновления из релизов. Подробности — в его README.
 
@@ -94,6 +94,8 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 | **Deploy site and Obtainium feeds** (`deploy-pages.yml`) | push, после сборок | Сборка сайта и публикация на GitHub Pages |
 | **Updater Patch** (`updater-patch.yml`) | изменения в `updater-patch/` | Сборка патча, тест на эмуляторах Android 8/11/15, релиз `updater-patch` |
 | **Validate Build Channels** (`validate-channels.yml`) | push, PR | Проверка скриптов и тесты |
+| **Remove App** (`remove-app.yml`) | вручную, `confirm` = `DELETE` | Полностью убирает приложение (`viber`) или одну пару (`youtube:morphe`): релизы и теги, `patch-config.json`, `arch-config.json`, конфиги скачивания, патчей и источника (если он больше никому не нужен), фиды, списки Obtainium, сайт, журналы, кеш загрузок |
+| **Reset Releases** (`reset-releases.yml`) | вручную, `confirm` = `DELETE` | Удаляет все релизы и теги, кроме `updater-patch` (чистый старт) |
 
 <details>
 <summary>📁 Структура репозитория</summary>
