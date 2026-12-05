@@ -6,15 +6,15 @@
   "channel": "auto",
   "package_id": "com.zhiliaoapp.musically",
   "app_version": "47.4.3",
-  "patch_version": "0.11.0-dev.6",
-  "version_name": "47.4.3 v0.11.0-dev.6",
-  "release_tag": "tiktok-v47.4.3-v0.11.0-dev.6",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/tiktok-v47.4.3-v0.11.0-dev.6",
+  "patch_version": "0.11.0-dev.7",
+  "version_name": "47.4.3 v0.11.0-dev.7",
+  "release_tag": "tiktok-v47.4.3-v0.11.0-dev.7",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/tiktok-v47.4.3-v0.11.0-dev.7",
   "apks": [
     {
       "arch": "universal",
-      "name": "tiktok-v47.4.3-v0.11.0-dev.6.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/tiktok-v47.4.3-v0.11.0-dev.6/tiktok-v47.4.3-v0.11.0-dev.6.apk"
+      "name": "tiktok-v47.4.3-v0.11.0-dev.7.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/tiktok-v47.4.3-v0.11.0-dev.7/tiktok-v47.4.3-v0.11.0-dev.7.apk"
     }
   ]
 }
