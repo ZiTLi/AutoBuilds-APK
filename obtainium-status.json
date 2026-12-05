@@ -62,5 +62,13 @@
     "source": "piko-dev",
     "channel": "dev",
     "display_name": "X New"
+  },
+  {
+    "id": "com.viber.voip",
+    "slug": "viber",
+    "app_name": "viber",
+    "source": "hxreborn",
+    "channel": "dev",
+    "display_name": "Viber"
   }
 ]

@@ -423,7 +423,8 @@
     {
       "app_name": "viber",
       "source": "hxreborn",
-      "auto": false
+      "auto": false,
+      "last_channel": "dev"
     },
     {
       "app_name": "proton-mail",
