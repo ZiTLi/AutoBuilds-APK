@@ -1,2 +1,3 @@
-+ Unlock premium features
-+ Google sign-in via MicroG RE
++ Unlock Premium & VIP
++ MicroG Auth & Play Services Bypass
++ MicroG Support (Manifest)

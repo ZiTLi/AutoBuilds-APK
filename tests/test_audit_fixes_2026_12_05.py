@@ -112,3 +112,27 @@ def test_retry_recovers_from_one_failure(monkeypatch):
     monkeypatch.setattr(planner, "run_gh", lambda args, timeout=120: next(calls))
     monkeypatch.setattr(planner.time, "sleep", lambda s: None)
     assert planner.run_gh_retry(["api", "x"]) == (0, "ok", "")
+
+
+GIN = ("MorpheApp/morphe-cli@v1.5.0@2026-11-01|a|sha:1;"
+       "ginDoki19/GinArena-patch@v2.18.0@2026-12-05|b|sha:2|role:patch_changelog")
+HAI = ("MorpheApp/morphe-cli@v1.5.0@2026-11-01|a|sha:1;"
+       "HaiGH-Space/morphe-patches@v1.3.1@2026-12-05|c|sha:3|role:patch_changelog")
+
+
+def test_patch_repos_leave_out_tools():
+    assert planner._patch_repos(GIN) == {"gindoki19/ginarena-patch"}
+
+
+def test_switched_patch_repository_is_detected():
+    assert planner.patch_source_switched({"source_sig": GIN, "pending_source_sig": HAI})
+    assert not planner.patch_source_switched({"source_sig": GIN, "pending_source_sig": GIN})
+    assert not planner.patch_source_switched({"source_sig": GIN, "pending_source_sig": ""})
+
+
+def test_floor_after_switch_keeps_app_version_only():
+    from src.release_floor import ReleaseFloor
+    floor = ReleaseFloor(app_version="26.11.1", patch_version="", force=False)
+    assert floor.pair_allowed("26.11.2", "1.3.1")
+    assert floor.pair_allowed("26.11.1", "1.3.1")
+    assert not floor.pair_allowed("26.11.0", "1.3.1")

@@ -949,6 +949,32 @@ def _published_patch_version(entry: dict) -> str:
         return ""
 
 
+_TOOL_REPO = re.compile(r"(^|[-/])(cli|desktop|manager)$", re.I)
+
+
+def _patch_repos(sig: str) -> set:
+    """Patch repositories named in a source signature ('user/repo', 'gitlab:x/y'...),
+    without the build tools."""
+    repos = set()
+    for part in str(sig or "").split(";"):
+        if "role:tool" in part:
+            continue
+        head = part.split("@", 1)[0].strip().lower()
+        if "/" in head and not _TOOL_REPO.search(head):
+            repos.add(head)
+    return repos
+
+
+def patch_source_switched(entry: dict) -> bool:
+    """True when the pair now takes its patches from other repositories than the
+    published build did (the old one was deleted or abandoned). Patch version
+    numbers of different authors cannot be compared, so the release floor then
+    keeps only the app version."""
+    old = _patch_repos(entry.get("source_sig", ""))
+    new = _patch_repos(entry.get("pending_source_sig", ""))
+    return bool(old and new and not (old & new))
+
+
 def _published_tool_version(entry: dict) -> str:
     """'name@version' of the build tool the published APK was built with.
 
@@ -1197,6 +1223,14 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                 published = ent["built_version"]
                 published_patch = _published_patch_version(ent)
                 published_tool = _published_tool_version(ent)
+                if published_patch and patch_source_switched(ent):
+                    logging.info(
+                        f"  {pair[0]}/{pair[1]}: patch repository changed "
+                        f"({', '.join(sorted(_patch_repos(ent.get('source_sig', ''))))} -> "
+                        f"{', '.join(sorted(_patch_repos(ent.get('pending_source_sig', ''))))}); "
+                        f"the floor keeps app {published}, not patches {published_patch}")
+                    plan_reasons.setdefault(f"{pair[0]}|{pair[1]}|{CHANNEL}", []).append("patch-source-switched")
+                    published_patch = ""
                 extras = ent.get("extra_patches") or []
                 break
         deduped.append({"app_name": e["app_name"], "source": e["source"],
