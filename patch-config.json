@@ -3,32 +3,38 @@
     {
       "app_name": "wps-office",
       "source": "haigh",
-      "auto": true
+      "auto": true,
+      "last_channel": "auto"
     },
     {
       "app_name": "google-photos",
       "source": "akash-sriram",
-      "auto": true
+      "auto": true,
+      "last_channel": "auto"
     },
     {
       "app_name": "youtube",
       "source": "rvx",
-      "auto": true
+      "auto": true,
+      "last_channel": "auto"
     },
     {
       "app_name": "reddit",
       "source": "morphe",
-      "auto": true
+      "auto": true,
+      "last_channel": "auto"
     },
     {
       "app_name": "youtube-music",
       "source": "rvx",
-      "auto": true
+      "auto": true,
+      "last_channel": "auto"
     },
     {
       "app_name": "tiktok",
       "source": "icysymmetra",
-      "auto": true
+      "auto": true,
+      "last_channel": "auto"
     },
     {
       "app_name": "rar",
