@@ -12,6 +12,11 @@ on:
         type: boolean
         required: false
         default: false
+      updater:
+        description: "With force_full_rebuild only: add the in-app updater to every rebuilt app (unticked: build them without it). Ignored otherwise"
+        type: boolean
+        required: false
+        default: false
       update_manual:
         description: "Also update the manual (DEV) builds that already have a release; they stay manual"
         type: boolean
@@ -211,16 +216,27 @@ jobs:
           RELEASE_POLICY: ${{ inputs.force_full_rebuild && 'force' || 'auto' }}
           PREVIOUS_BUILT_VERSION: ${{ matrix.built_version }}
           PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
-          # Extra patches the published build had (the updater of a manual
-          # build); none for regular automatic builds.
-          EXTRA_PATCH_SOURCES: ${{ matrix.extra_patches }}
-          EXTRA_PATCHES_STRICT: ${{ matrix.extra_patches && '1' || '' }}
+          # Extra patches: a forced run uses the "updater" checkbox (with or
+          # without the updater, for every app it rebuilds); a normal run
+          # repeats what the published build had (manifest extra_patches).
+          FORCE_RUN: ${{ inputs.force_full_rebuild && 'true' || 'false' }}
+          UPDATER_INPUT: ${{ inputs.updater && 'true' || 'false' }}
+          PUBLISHED_EXTRAS: ${{ matrix.extra_patches }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
         run: |
           echo "Building ${{ matrix.app_name }} with ${{ matrix.source }}..."
           sleep $((RANDOM % 30)).$((RANDOM % 100))
-          
+
+          if [ "$FORCE_RUN" = "true" ]; then
+            extras=$([ "$UPDATER_INPUT" = "true" ] && echo updater || echo "")
+          else
+            extras="$PUBLISHED_EXTRAS"
+          fi
+          export EXTRA_PATCH_SOURCES="$extras"
+          export EXTRA_PATCHES_STRICT=$([ -n "$extras" ] && echo 1 || echo "")
+          echo "Extra patches: ${extras:-none}"
+
           python -m src
 
       - name: Record Build Outputs
