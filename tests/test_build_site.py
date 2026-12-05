@@ -121,10 +121,10 @@ class BuildSiteTest(unittest.TestCase):
         build_site.build(self.tmp / "docs", fake_releases())
         index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="lang-toggle"', index)
-        self.assertIn('<span class="l-ru">Скачать</span><span class="l-en">Download</span>', index)
+        self.assertIn('<span class="l-ru" lang="ru">Скачать</span><span class="l-en" lang="en">Download</span>', index)
         self.assertIn("Search by name, source or package", index)
         page = next((self.tmp / "docs" / "feed").glob("*.html")).read_text(encoding="utf-8")
-        self.assertIn('<span class="l-en">Download APK</span>', page)
+        self.assertIn('<span class="l-en" lang="en">Download APK</span>', page)
         self.assertIn('data-title-en=', page)
 
     def test_translator_keeps_markdown_markup(self):

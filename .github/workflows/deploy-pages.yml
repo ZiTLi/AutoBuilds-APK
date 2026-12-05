@@ -60,10 +60,18 @@ jobs:
           path: ~/.cache/site-translations.json
           key: site-translations-${{ github.run_id }}
           restore-keys: site-translations-
+      - name: Restore icon cache
+        # App icons from earlier deploys; Play is asked only for new or week-old ones.
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/site-icons
+          key: site-icons-${{ github.run_id }}
+          restore-keys: site-icons-
       - name: Build site
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SITE_TRANSLATIONS_CACHE: ~/.cache/site-translations.json
+          SITE_ICON_CACHE: ~/.cache/site-icons
         # Catalog (index.html) + full app pages in place of the minimal feed
         # pages. The script checks every app page keeps exactly the feed's APK
         # link(s) for Obtainium. If it fails, the committed minimal feed pages

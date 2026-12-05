@@ -30,7 +30,9 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
+import time
 import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -62,7 +64,8 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "10"
+ASSET_VERSION = "11"
+ICON_CACHE_DAYS = 7
 
 esc = html.escape
 
@@ -75,7 +78,7 @@ def L(ru, en=None):
     """Inline text in both languages; arguments are HTML already."""
     if en is None or en == ru:
         return ru
-    return f'<span class="l-ru">{ru}</span><span class="l-en">{en}</span>'
+    return f'<span class="l-ru" lang="ru">{ru}</span><span class="l-en" lang="en">{en}</span>'
 
 
 def T(ru, en=None):
@@ -87,7 +90,7 @@ def LB(ru, en, tag="div", cls=""):
     """Block of HTML in both languages."""
     if en is None or en == ru:
         return f'<{tag} class="{cls}">{ru}</{tag}>'
-    return f'<{tag} class="{cls} l-ru">{ru}</{tag}><{tag} class="{cls} l-en">{en}</{tag}>'
+    return f'<{tag} class="{cls} l-ru" lang="ru">{ru}</{tag}><{tag} class="{cls} l-en" lang="en">{en}</{tag}>'
 
 
 def I18N(**attrs):
@@ -355,6 +358,12 @@ def fetch_icons(apps, out_dir):
     obfuscated, so neither is tried (measured 2026-12-04)."""
     icons_dir = Path(out_dir) / "assets" / "icons"
     icons_dir.mkdir(parents=True, exist_ok=True)
+    # Icons from earlier deploys (actions/cache): Play is asked again only
+    # for a missing icon or one older than ICON_CACHE_DAYS.
+    cache_dir = Path(os.path.expanduser(os.environ.get("SITE_ICON_CACHE", ""))) if os.environ.get("SITE_ICON_CACHE") else None
+    if cache_dir:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+    fresh_after = time.time() - ICON_CACHE_DAYS * 86400
     done = {}
     for app in apps:
         if app["meta"].get("icon"):
@@ -362,7 +371,14 @@ def fetch_icons(apps, out_dir):
         name = app["app"]
         if name not in done:
             done[name] = None
-            pkg = original_package(name)
+            cached = None
+            if cache_dir:
+                cached = next((f for f in cache_dir.glob(f"{name}.*")
+                               if f.stat().st_mtime > fresh_after and _is_image(f.read_bytes())), None)
+            if cached:
+                shutil.copyfile(cached, icons_dir / cached.name)
+                done[name] = f"assets/icons/{cached.name}"
+            pkg = None if cached else original_package(name)
             if pkg:
                 try:
                     data = icon_from_play(pkg)
@@ -370,10 +386,14 @@ def fetch_icons(apps, out_dir):
                         ext = "webp" if data[:4] == b"RIFF" else "jpg" if data[:3] == b"\xff\xd8\xff" else "png"
                         (icons_dir / f"{name}.{ext}").write_bytes(data)
                         done[name] = f"assets/icons/{name}.{ext}"
+                        if cache_dir:
+                            for old in cache_dir.glob(f"{name}.*"):
+                                old.unlink()
+                            (cache_dir / f"{name}.{ext}").write_bytes(data)
                 except Exception as e:  # network, 404 (not on Play), parse
                     print(f"icon {name} ({pkg}): {e}", file=sys.stderr)
         app["icon_file"] = done[name]
-    print(f"Icons: {sum(1 for v in done.values() if v)} of {len(done)} from Google Play")
+    print(f"Icons: {sum(1 for v in done.values() if v)} of {len(done)} (Google Play or cache)")
 
 
 def avatar(title, icon=None):
@@ -740,7 +760,7 @@ def index_page(apps, categories, categories_en=None, failures=None):
 </article>""")
     entries = json.dumps([a["entry"] for a in apps], ensure_ascii=False).replace("</", "<\\/")
     src_opts = "".join(f'<option value="{esc(s)}">{esc(s)}</option>' for s in sources)
-    cat_chips = "".join(f'<button type="button" class="chip" data-category="{esc(c)}">{T(c, categories_en.get(c, c))}</button>' for c in cats)
+    cat_chips = "".join(f'<button type="button" class="chip" data-category="{esc(c)}" aria-pressed="false">{T(c, categories_en.get(c, c))}</button>' for c in cats)
     obt = f'<a href="{OBTAINIUM_URL}" rel="noopener">Obtainium</a>'
     return (head("AutoBuilds — пропатченные приложения для Android",
                  "Каталог пропатченных APK: скачивание и импорт в Obtainium.", 0,
@@ -764,7 +784,7 @@ def index_page(apps, categories, categories_en=None, failures=None):
   <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Все источники", "All sources"])}>Все источники</option>{src_opts}</select>
   <select id="sort" {I18N(**{"aria-label": ["Сортировка", "Sort"]})}><option value="date" {I18N(text=["Сначала новые", "Newest first"])}>Сначала новые</option><option value="name" {I18N(text=["По названию", "By name"])}>По названию</option></select>
  </div>
- <div class="chips" role="group" {I18N(**{"aria-label": ["Категория", "Category"]})}><button type="button" class="chip active" data-category="">{T("Все категории", "All categories")}</button>{cat_chips}</div>
+ <div class="chips" role="group" {I18N(**{"aria-label": ["Категория", "Category"]})}><button type="button" class="chip active" data-category="" aria-pressed="true">{T("Все категории", "All categories")}</button>{cat_chips}</div>
 </section>
 <section class="bulk">
  <span id="count" class="muted">{T(f"Приложений: {len(apps)}", f"Apps: {len(apps)}")}</span>

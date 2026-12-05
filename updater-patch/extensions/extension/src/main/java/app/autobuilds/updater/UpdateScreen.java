@@ -47,14 +47,23 @@ import java.util.List;
  * the app's manifest needs no extra activity.
  */
 final class UpdateScreen {
-    private static final int BG = Color.parseColor("#0D1117");
-    private static final int CARD = Color.parseColor("#161B22");
-    private static final int DIVIDER = Color.parseColor("#30363D");
-    private static final int TEXT = Color.parseColor("#E6EDF3");
-    private static final int MUTED = Color.parseColor("#9DA7B3");
-    private static final int ACCENT = Color.parseColor("#9CC3FF");
-    private static final int BUTTON = Color.parseColor("#2D4A63");
-    private static final int ERROR = Color.parseColor("#FF9B8F");
+    // Colours of the phone's theme, dark (GitHub dark) or light (GitHub light): see palette().
+    private int BG, CARD, DIVIDER, TEXT, MUTED, ACCENT, BUTTON, ERROR, ON_ACCENT;
+    private boolean night = true;
+
+    /** Picks the colours for the phone's current dark or light theme. */
+    private void palette() {
+        night = Updater.systemNight();
+        BG = Color.parseColor(night ? "#0D1117" : "#FFFFFF");
+        CARD = Color.parseColor(night ? "#161B22" : "#F6F8FA");
+        DIVIDER = Color.parseColor(night ? "#30363D" : "#D0D7DE");
+        TEXT = Color.parseColor(night ? "#E6EDF3" : "#1F2328");
+        MUTED = Color.parseColor(night ? "#9DA7B3" : "#59636E");
+        ACCENT = Color.parseColor(night ? "#9CC3FF" : "#0969DA");
+        BUTTON = Color.parseColor(night ? "#2D4A63" : "#DDF4FF");
+        ERROR = Color.parseColor(night ? "#FF9B8F" : "#CF222E");
+        ON_ACCENT = Color.parseColor(night ? "#0D1117" : "#FFFFFF");
+    }
 
     enum Mode { AVAILABLE, PROGRESS, MESSAGE }
 
@@ -77,6 +86,15 @@ final class UpdateScreen {
 
     UpdateScreen(Updater updater) {
         this.updater = updater;
+        palette();
+    }
+
+    /** The phone switched between dark and light: show the open screen again in the new colours. */
+    void refreshTheme() {
+        Activity activity = host.get();
+        if (dialog != null && activity != null && !activity.isFinishing() && Updater.systemNight() != night) {
+            attach(activity);
+        }
     }
 
     boolean isOn(Activity activity) {
@@ -86,7 +104,9 @@ final class UpdateScreen {
     void attach(Activity activity) {
         try {
             detach();
-            Dialog d = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+            palette();
+            Dialog d = new Dialog(activity, night ? android.R.style.Theme_DeviceDefault_NoActionBar
+                    : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
             d.requestWindowFeature(Window.FEATURE_NO_TITLE);
             d.setContentView(build(d.getContext()));
             d.setCancelable(true);
@@ -102,10 +122,12 @@ final class UpdateScreen {
                     w.setNavigationBarColor(BG);
                 }
                 if (Build.VERSION.SDK_INT >= 23) {
-                    // Light status bar icons on the dark background.
+                    // Light status bar icons on the dark background, dark ones on the light.
                     View decor = w.getDecorView();
-                    decor.setSystemUiVisibility(decor.getSystemUiVisibility()
-                            & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR & ~0x10 /* LIGHT_NAVIGATION_BAR */);
+                    int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                            | (Build.VERSION.SDK_INT >= 26 ? 0x10 /* LIGHT_NAVIGATION_BAR */ : 0);
+                    int flags = decor.getSystemUiVisibility();
+                    decor.setSystemUiVisibility(night ? flags & ~light : flags | light);
                 }
             }
             dialog = d;
@@ -278,7 +300,7 @@ final class UpdateScreen {
         for (int i = 0; i < modes.length; i++) {
             String[] m = modes[i];
             boolean on = m[0].equals(current);
-            TextView pill = text(c, m[1], 14, on ? Color.parseColor("#0D1117") : TEXT, true);
+            TextView pill = text(c, m[1], 14, on ? ON_ACCENT : TEXT, true);
             pill.setGravity(Gravity.CENTER);
             pill.setMinHeight(dp(48));
             pill.setPadding(dp(8), dp(6), dp(8), dp(6));
@@ -361,8 +383,10 @@ final class UpdateScreen {
         boolean pre = isPrerelease(installed);
         // Red when an update is waiting, whatever the channel.
         boolean old = updater.updateAvailable();
-        int badgeFg = old ? Color.parseColor("#FFB4AB") : pre ? Color.parseColor("#F2CC60") : Color.parseColor("#7EE2A8");
-        int badgeBg = old ? Color.parseColor("#5C1A16") : pre ? Color.parseColor("#4D3B0A") : Color.parseColor("#123D27");
+        int badgeFg = Color.parseColor(old ? (night ? "#FFB4AB" : "#82071E")
+                : pre ? (night ? "#F2CC60" : "#7D4E00") : (night ? "#7EE2A8" : "#116329"));
+        int badgeBg = Color.parseColor(old ? (night ? "#5C1A16" : "#FFEBE9")
+                : pre ? (night ? "#4D3B0A" : "#FFF8C5") : (night ? "#123D27" : "#DAFBE1"));
         TextView badge = text(c, pre ? updater.text("Предрелиз", "Pre-release") : updater.text("Стабильная", "Stable"),
                 13, badgeFg, true);
         badge.setPadding(dp(12), dp(4), dp(12), dp(4));
@@ -491,8 +515,9 @@ final class UpdateScreen {
                 } else {
                     statusText.setText(updater.text("Установлена последняя версия", "You have the latest version"));
                 }
-                actionButton.setText(release != null ? updater.text("Обновление", "Update")
-                        : updater.text("Повторить", "Retry"));
+                actionButton.setText(release == null ? updater.text("Повторить", "Retry")
+                        : updater.isReady() ? updater.text("Установить", "Install")
+                        : updater.text("Обновление", "Update"));
                 actionButton.setVisibility(release != null || !error.isEmpty() ? View.VISIBLE : View.GONE);
                 actionButton.setCompoundDrawablesRelative(
                         release != null ? new Icon(Icon.DOWNLOAD, TEXT, dp(18)) : null, null, null, null);
