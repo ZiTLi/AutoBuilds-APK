@@ -147,9 +147,20 @@ PATCH_LIST_FILES = ("patches-list.json", "patches.json")
 TOOL_REPO = re.compile(r"(^|-)(cli|desktop|manager)$", re.I)
 
 
+def source_file(source):
+    """sources/<source>.json, letter case ignored: the feed lowercases the source
+    while a file may keep capitals (sources/Hoo.json)."""
+    path = ROOT / "sources" / f"{source}.json"
+    if not path.is_file():
+        for candidate in (ROOT / "sources").glob("*.json"):
+            if candidate.stem.lower() == str(source).lower():
+                return candidate
+    return path
+
+
 def patch_source_repo(source):
     """(provider, repo id) of the patch repository of a source, any provider."""
-    path = ROOT / "sources" / f"{source}.json"
+    path = source_file(source)
     try:
         entries = load_json(path) if path.is_file() else []
     except ValueError:
@@ -247,7 +258,7 @@ def patch_details(data, pkg, on_names, off_names):
 
 def patch_repo(source):
     """GitHub repo of the patches for a source (sources/<source>.json)."""
-    path = ROOT / "sources" / f"{source}.json"
+    path = source_file(source)
     if not path.is_file():
         return None
     try:

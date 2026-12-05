@@ -19,9 +19,9 @@ def main():
     parser.add_argument("--source", required=True)
     args = parser.parse_args()
     app, source = args.app.strip().lower(), args.source.strip().lower()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", app):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", app):
         raise ValueError(f"Invalid app name: {app!r}")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", source):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", source):
         raise ValueError(f"Invalid source name: {source!r}")
     if utils.find_config_file(Path("sources"), source) is None:
         raise FileNotFoundError(f"Source configuration not found: sources/{source}.json")

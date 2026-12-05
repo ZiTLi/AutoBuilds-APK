@@ -297,9 +297,9 @@ jobs:
           version = os.environ.get("REQUESTED_VERSION", "").strip()
           selected_arch = os.environ.get("ARCH", "universal").strip()
 
-          if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", app):
+          if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", app):
               raise SystemExit(f"Invalid app name: {app!r}")
-          if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", source):
+          if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", source):
               raise SystemExit(f"Invalid source name: {source!r}")
           if selected_arch not in {"universal", "arm64-v8a", "armeabi-v7a"}:
               raise SystemExit(f"Unsupported architecture: {selected_arch!r}")
