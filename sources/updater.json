@@ -4,7 +4,7 @@
     "enable": ["AutoBuilds updater"],
     "options": {
       "AutoBuilds updater": {
-        "updateUrl": "https://zitli.github.io/AutoBuilds-APK/feed/{app}-{source}.json",
+        "updateUrl": "https://zitli.github.io/AutoBuilds-APK/feed/{slug}.json",
         "arch": "{arch}"
       }
     }

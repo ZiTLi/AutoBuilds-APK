@@ -2,54 +2,49 @@
   "patch_list": [
     {
       "app_name": "wps-office",
-      "source": "ginarena",
-      "auto": true,
-      "last_channel": "auto"
+      "source": "haigh",
+      "auto": true
     },
     {
       "app_name": "google-photos",
       "source": "akash-sriram",
-      "auto": true,
-      "last_channel": "auto"
+      "auto": true
     },
     {
       "app_name": "youtube",
       "source": "rvx",
-      "auto": true,
-      "last_channel": "auto"
+      "auto": true
     },
     {
       "app_name": "reddit",
       "source": "morphe",
-      "auto": true,
-      "last_channel": "auto"
+      "auto": true
     },
     {
       "app_name": "youtube-music",
       "source": "rvx",
-      "auto": true,
-      "last_channel": "auto"
+      "auto": true
     },
     {
       "app_name": "tiktok",
       "source": "icysymmetra",
-      "auto": true,
-      "last_channel": "auto"
+      "auto": true
     },
     {
       "app_name": "rar",
       "source": "rushiranpise",
-      "auto": false,
-      "last_channel": "dev"
+      "auto": false
     },
     {
       "app_name": "youtube",
       "source": "morphe",
+      "slug": "youtube-morphe",
       "auto": false
     },
     {
       "app_name": "youtube-music",
       "source": "morphe",
+      "slug": "youtube-music-morphe",
       "auto": false
     },
     {
@@ -380,8 +375,7 @@
     {
       "app_name": "x-new",
       "source": "piko-dev",
-      "auto": false,
-      "last_channel": "dev"
+      "auto": false
     },
     {
       "app_name": "gboard",
@@ -421,8 +415,7 @@
     {
       "app_name": "viber",
       "source": "hxreborn",
-      "auto": false,
-      "last_channel": "dev"
+      "auto": false
     },
     {
       "app_name": "proton-mail",
@@ -512,16 +505,19 @@
     {
       "app_name": "threads",
       "source": "hushthreads",
+      "slug": "threads-hush",
       "auto": false
     },
     {
       "app_name": "splitwise",
       "source": "loki",
+      "slug": "splitwise-loki",
       "auto": false
     },
     {
       "app_name": "truecaller",
       "source": "loki",
+      "slug": "truecaller-loki",
       "auto": false
     }
   ]

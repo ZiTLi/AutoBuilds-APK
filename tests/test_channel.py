@@ -12,7 +12,7 @@ import check_app_updates as planner
 
 from src.channel import (
     apk_filename, channel_for_entry, extract_patch_version, is_auto_entry, manifest_asset_name,
-    release_matches_channel, release_tag, release_title,
+    release_matches_channel, release_tag, release_title, validate_slugs,
 )
 
 
@@ -42,10 +42,38 @@ def test_release_names_are_separate_but_app_version_name_stays_channel_neutral()
 
 
 def test_apk_and_manifest_names_are_channel_specific():
-    assert apk_filename("youtube", "21.45.90", "rvx", "1.57.0", "auto") == "youtube-v21.45.90-rvx-v1.57.0.apk"
-    assert apk_filename("youtube", "21.45.90", "rvx", "1.57.0", "dev") == "youtube-v21.45.90-rvx-v1.57.0-dev.apk"
-    assert manifest_asset_name("youtube", "rvx", "auto") == "manifest-youtube-rvx.json"
-    assert manifest_asset_name("youtube", "rvx", "dev") == "manifest-dev-youtube-rvx.json"
+    assert apk_filename("youtube", "21.45.90", "rvx", "1.57.0", "auto") == "youtube-v21.45.90-v1.57.0.apk"
+    assert apk_filename("youtube", "21.45.90", "rvx", "1.57.0", "dev") == "youtube-v21.45.90-v1.57.0-dev.apk"
+    assert manifest_asset_name("youtube", "rvx", "auto") == "manifest-youtube.json"
+    assert manifest_asset_name("youtube", "rvx", "dev") == "manifest-dev-youtube.json"
+    # The second source of an app has its own slug from patch-config.json.
+    assert apk_filename("youtube", "21.45.90", "morphe", "1.2.0", "dev") == "youtube-morphe-v21.45.90-v1.2.0-dev.apk"
+    assert release_tag("youtube", "21.45.90", "1.2.0", "dev", "morphe") == "dev-youtube-morphe-v21.45.90-v1.2.0"
+
+
+def test_slug_rules():
+    validate_slugs([{"app_name": "a", "source": "x"}, {"app_name": "a", "source": "y", "slug": "a-y"}])
+    for bad in (
+        [{"app_name": "a", "source": "x"}, {"app_name": "a", "source": "y"}],
+        [{"app_name": "a", "source": "x", "slug": "b"}],
+        [{"app_name": "a", "source": "x", "slug": "a v2"}],
+    ):
+        try:
+            validate_slugs(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"slugs must be rejected: {bad}")
+    # The repository config itself is valid.
+    import json
+    from pathlib import Path
+    validate_slugs(json.loads((Path(__file__).resolve().parents[1] / "patch-config.json").read_text())["patch_list"])
+
+
+def test_new_apk_names_parse():
+    assert extract_patch_version("youtube-v21.45.90-v1.57.0.apk", "youtube", "rvx", "auto") == "1.57.0"
+    assert extract_patch_version("youtube-v21.45.90-v1.57.0-dev.apk", "youtube", "rvx", "dev") == "1.57.0"
+    assert extract_version_from_filename("youtube-v21.45.90-v1.57.0-dev.apk", "youtube", "rvx") == "21.45.90"
+    assert extract_version_from_filename("youtube-morphe-v21.45.90-v1.2.0.apk", "youtube", "morphe") == "21.45.90"
 
 
 def test_release_channel_tag_matching():
@@ -122,3 +150,16 @@ if __name__ == "__main__":
         test_case()
         print(f"ok  {test_case.__name__}")
     print(f"\n{len(tests)} channel tests passed")
+
+
+def test_patch_source_switch_keeps_only_app_floor():
+    assert planner.patch_source_switched({"source_switched_from": "ginarena"})
+    assert planner.patch_source_switched({
+        "source_sig": "ginDoki19/GinArena-patch@v2.18.0;MorpheApp/morphe-cli@v1|role:tool",
+        "pending_source_sig": "HaiGH-Space/morphe-patches@v1.0.4;MorpheApp/morphe-cli@v1|role:tool",
+    })
+    assert not planner.patch_source_switched({
+        "source_sig": "HaiGH-Space/morphe-patches@v1.0.3;MorpheApp/morphe-cli@v1|role:tool",
+        "pending_source_sig": "HaiGH-Space/morphe-patches@v1.0.4;MorpheApp/morphe-cli@v2|role:tool",
+    })
+    assert not planner.patch_source_switched({})

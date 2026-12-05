@@ -108,7 +108,7 @@ on:
           - 'webster:educational'
           - 'windscribe:rushiranpise-dev'
           - 'windy:fakh'
-          - 'wps-office:ginarena'
+          - 'wps-office:haigh'
           - 'x-new:piko-dev'
           - 'xodo:Hoo'
           - 'xrecorder:rimixyz'
@@ -364,7 +364,8 @@ jobs:
 
           mkdir -p manual-output/apks manual-output/build_records
           shopt -s nullglob
-          apks=("$APP_NAME"-*.apk)
+          SLUG=$(python -c 'import sys; from src.channel import slug_for; print(slug_for(sys.argv[1], sys.argv[2]))' "$APP_NAME" "$SOURCE")
+          apks=("$SLUG"-v[0-9]*.apk)
           if [ ${#apks[@]} -eq 0 ]; then
             echo "No APK files were produced for $APP_NAME"
             exit 1

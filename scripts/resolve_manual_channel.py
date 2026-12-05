@@ -47,7 +47,14 @@ def main():
             raise ValueError(f"auto must be boolean for {app}/{source}")
         channel = "auto" if auto else "dev"
     else:
-        entries.append({"app_name": app, "source": source, "auto": False})
+        new = {"app_name": app, "source": source, "auto": False}
+        # The public name (Obtainium page, file names) must be unique: a second
+        # source of an app already built gets "<app>-<source>".
+        from src.channel import entry_slug
+        taken = {entry_slug(item) for item in entries}
+        if entry_slug(new) in taken:
+            new["slug"] = f"{app}-{source}"
+        entries.append(new)
         channel = "dev"
         changed = True
 

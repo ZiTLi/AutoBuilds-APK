@@ -20,7 +20,7 @@ Android сам создаёт все провайдеры манифеста д�
 ## Как приложение узнаёт об обновлении
 
 Сборочный пайплайн при публикации пишет рядом со страницей Obtainium JSON-фид
-`https://zitli.github.io/AutoBuilds-APK/feed/<app>-<source>.json`:
+`https://zitli.github.io/AutoBuilds-APK/feed/<slug>.json` (`slug` — постоянное имя пары, обычно имя приложения):
 
 ```json
 {

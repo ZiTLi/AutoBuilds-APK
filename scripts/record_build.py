@@ -48,6 +48,16 @@ def detect_arch_from_filename(apk_name: str, default: str = "universal") -> str:
     return default
 
 
+def _slug(app: str, source: str) -> str:
+    """Public name of the pair (src/channel.py slug_for), the app name without it."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from src.channel import slug_for
+        return slug_for(app, source)
+    except Exception:
+        return (app or "").lower()
+
+
 def extract_version_from_filename(apk_name: str, app_name: str = "", source: str = "") -> str:
     """Extract the app version from the APK filename.
 
@@ -73,6 +83,7 @@ def extract_version_from_filename(apk_name: str, app_name: str = "", source: str
         return ""
     stem = apk_name[:-4] if apk_name.lower().endswith(".apk") else apk_name
     if app_name and source:
+        # Older names: {app}-v{app_version}-{source}-v{patch_version}.apk
         unified = re.match(
             rf"^{re.escape(app_name)}-v(.+?)-{re.escape(source)}-v",
             stem,
@@ -80,6 +91,10 @@ def extract_version_from_filename(apk_name: str, app_name: str = "", source: str
         )
         if unified:
             return unified.group(1).strip()
+        # Current names: {slug}-v{app_version}-v{patch_version}[-dev].apk
+        current = re.match(rf"^{re.escape(_slug(app_name, source))}-v(\d.*?)-v\d", stem, flags=re.IGNORECASE)
+        if current:
+            return current.group(1).strip()
     # Current unified names put the app version first:
     # {app}-v{app_version}-{source}-v{patch_version}.apk
     # Legacy RVX names put the app version last, so preserve their old parsing.
@@ -92,7 +107,7 @@ def extract_version_from_filename(apk_name: str, app_name: str = "", source: str
     return matches[0].group(1).strip()
 
 
-def is_app_build_output(apk_name: str, app: str) -> bool:
+def is_app_build_output(apk_name: str, app: str, source: str = "") -> bool:
     """True when ``apk_name`` is a build output of ``app``.
 
     The build writes ``{app}-{arch}-{name}-v{version}.apk`` (for example
@@ -104,8 +119,9 @@ def is_app_build_output(apk_name: str, app: str) -> bool:
     """
     if not apk_name or not app:
         return False
+    prefixes = {f"{app.lower()}-", f"{_slug(app, source)}-"}
     return (
-        apk_name.lower().startswith(f"{app.lower()}-")
+        any(apk_name.lower().startswith(p) for p in prefixes)
         and extract_version_from_filename(apk_name) != ""
     )
 
@@ -187,7 +203,7 @@ def main() -> int:
 
     apk_name = Path(apk_path).name if apk_path else ""
 
-    if apk_name and not is_app_build_output(apk_name, app):
+    if apk_name and not is_app_build_output(apk_name, app, src):
         print(f"Skipping {apk_name!r}: not an output of the {app} build")
         return 0
 
@@ -206,16 +222,7 @@ def main() -> int:
     # Unified output names are {app}-v{app_version}-{source}-v{patch_version}.apk.
     # Extract only the app version; the source and patch version must not leak
     # into the installed-version comparison stored in the shared manifest.
-    unified = re.match(
-        rf"^{re.escape(app)}-v(.+?)-{re.escape(src)}-v",
-        apk_name,
-        flags=re.IGNORECASE,
-    )
-    resolved_version = (
-        unified.group(1).strip()
-        if unified
-        else extract_version_from_filename(apk_name, app, src)
-    )
+    resolved_version = extract_version_from_filename(apk_name, app, src)
 
     REC_DIR.mkdir(parents=True, exist_ok=True)
     # build_meta.json is written by src/__main__.py right after the download:
