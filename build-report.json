@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T13:34:16Z",
+  "updated_at": "2026-12-05T13:49:11Z",
   "apps": {
     "google-photos|akash-sriram|auto": {
       "app": "google-photos",
@@ -56,9 +56,9 @@
       "source": "morphe",
       "channel": "auto",
       "status": "failed",
-      "at": "2026-12-05T12:53:33Z",
-      "run_number": 97,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47521823839",
+      "at": "2026-12-05T13:48:50Z",
+      "run_number": 98,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47526788808",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
