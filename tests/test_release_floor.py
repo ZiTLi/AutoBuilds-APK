@@ -143,3 +143,41 @@ def test_tool_errors_still_fail_under_a_policy():
         with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
             with pytest.raises(RuntimeError):
                 builder._build_and_maybe_skip("app", "src", ["universal"])
+
+
+def test_tool_file_version():
+    v = release_floor.tool_file_version
+    assert v("morphe-desktop-2.6.3-all.jar") == "morphe-desktop@2.6.3"
+    assert v("morphe-cli-1.4.0-dev.2-all.jar") == "morphe-cli@1.4.0-dev.2"
+    assert v("revanced-cli-5.0.1-all.jar") == "revanced-cli@5.0.1"
+    assert v("/tmp/x/morphe-desktop-2.6.4.jar") == "morphe-desktop@2.6.4"
+    assert v("patches.jar") == ""
+
+
+def test_tool_is_newer_only_for_the_same_tool_and_a_higher_version():
+    newer = release_floor.tool_is_newer
+    assert newer("morphe-desktop-2.6.4-all.jar", "morphe-desktop@2.6.3")
+    assert newer("morphe-desktop-2.7.0-dev.1-all.jar", "morphe-desktop@2.6.3")
+    assert not newer("morphe-desktop-2.6.3-all.jar", "morphe-desktop@2.6.3")
+    assert not newer("morphe-desktop-2.6.2-all.jar", "morphe-desktop@2.6.3")
+    assert not newer("morphe-cli-9.0.0-all.jar", "morphe-desktop@2.6.3")
+    assert not newer("morphe-desktop-2.6.4-all.jar", "")
+    assert not newer("weird.jar", "morphe-desktop@2.6.3")
+
+
+def test_newer_tool_allows_the_published_pair_but_nothing_older():
+    with mock.patch.dict(os.environ, {"PREVIOUS_TOOL_VERSION": "morphe-desktop@2.6.3"}):
+        floor = ReleaseFloor("21.45.90", "1.59.0", force=False).with_tool(
+            "morphe-desktop-2.6.4-all.jar")
+    assert floor.tool_upgraded
+    assert floor.pair_allowed("21.45.90", "1.59.0")
+    assert not floor.pair_allowed("21.39.525", "1.59.0")
+    assert not floor.pair_allowed("21.45.90", "1.58.0")
+
+
+def test_same_tool_keeps_skipping_the_published_pair():
+    with mock.patch.dict(os.environ, {"PREVIOUS_TOOL_VERSION": "morphe-desktop@2.6.3"}):
+        floor = ReleaseFloor("21.45.90", "1.59.0", force=False).with_tool(
+            "morphe-desktop-2.6.3-all.jar")
+    assert not floor.tool_upgraded
+    assert not floor.pair_allowed("21.45.90", "1.59.0")

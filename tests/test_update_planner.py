@@ -118,7 +118,7 @@ def test_matrix_entry_carries_published_version():
     build, _, _ = _plan(_entry(built="1.0"), store_latest="1.0", current_sig="sig-2")
     assert build == [{"app_name": "app", "source": "src", "channel": "auto",
                       "built_version": "1.0", "built_patch_version": "",
-                      "extra_patches": ""}]
+                      "built_tool_version": "", "extra_patches": ""}]
 
 
 def test_matrix_entry_carries_published_patch_version_and_extras():
@@ -175,3 +175,24 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+SIG_WITH_TOOL = (
+    "MorpheApp/morphe-desktop@v2.6.3@2026-12-03T08:59:34Z@2026-12-03T08:59:34Z"
+    "|morphe-desktop-2.6.3-all.jar:sha256:21f8|sha:6ad87ef1f64d|role:tool;"
+    "lavinhoque33/revanced-patches@v1.59.0@2026-12-04T00:41:10Z|patches-1.59.0.mpp"
+    ":sha256:6b2d|sha:a234b154c30e|role:patch_changelog"
+)
+
+
+def test_published_tool_version_comes_from_the_source_signature():
+    assert planner._published_tool_version({"source_sig": SIG_WITH_TOOL}) == "morphe-desktop@2.6.3"
+    assert planner._published_tool_version({"source_sig": "sig-1"}) == ""
+    assert planner._published_tool_version({}) == ""
+
+
+def test_matrix_entry_carries_published_tool_version():
+    entry = _entry(apk="app-v1.0-src-v2.5.0.apk", built="1.0")
+    entry["source_sig"] = SIG_WITH_TOOL
+    build, _, _ = _plan(entry, store_latest="1.0", current_sig="sig-2")
+    assert build[0]["built_tool_version"] == "morphe-desktop@2.6.3"

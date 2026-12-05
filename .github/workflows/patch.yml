@@ -212,10 +212,12 @@ jobs:
           ARCH: ${{ matrix.arch }}
           CHANNEL: ${{ matrix.channel || 'auto' }}
           # Release floor (src/release_floor.py): never older than the
-          # published app + patch pair; the same pair only when forced.
+          # published app + patch pair; the same pair only when forced or
+          # when the build tool is newer than the published build's.
           RELEASE_POLICY: ${{ inputs.force_full_rebuild && 'force' || 'auto' }}
           PREVIOUS_BUILT_VERSION: ${{ matrix.built_version }}
           PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
+          PREVIOUS_TOOL_VERSION: ${{ matrix.built_tool_version }}
           # Extra patches: a forced run uses the "updater" checkbox (with or
           # without the updater, for every app it rebuilds), once. A normal
           # run builds AUTO apps without extras (the updater is still being
