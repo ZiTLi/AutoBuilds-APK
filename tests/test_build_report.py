@@ -50,9 +50,20 @@ def test_skipped_uses_the_published_pair_and_flags_an_older_tool(tmp_path):
     assert row["part"] == "cli" and row["code"] == "pair-remembered"
 
 
-def test_manual_builds_write_nothing(tmp_path):
-    with mock.patch.dict(os.environ, {"RELEASE_POLICY": ""}):
+def test_report_needs_policy_or_build_report_flag(tmp_path):
+    with mock.patch.dict(os.environ, {"RELEASE_POLICY": "", "BUILD_REPORT": ""}):
         assert br.finish("reddit", "morphe", "published", out_dir=tmp_path) is None
+
+
+def test_manual_build_writes_its_entry(tmp_path):
+    # Manual Patch has no floor policy but sets BUILD_REPORT=1.
+    with mock.patch.dict(os.environ, {"RELEASE_POLICY": "", "BUILD_REPORT": "1", "CHANNEL": "dev",
+                                      "GITHUB_EVENT_NAME": "workflow_dispatch"}):
+        br.reset()
+        br.note_used("29.6.0.0", "1.98.0-dev.3", "morphe-desktop@2.6.3")
+        entry = br.finish("viber", "hxreborn", "published", out_dir=tmp_path)
+    assert entry["channel"] == "dev" and entry["used"]["app_version"] == "29.6.0.0"
+    assert (tmp_path / "viber__hxreborn.json").is_file()
 
 
 def test_merge_replaces_built_apps_keeps_others_and_marks_publish_failures():
