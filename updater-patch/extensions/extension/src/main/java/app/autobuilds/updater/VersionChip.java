@@ -73,6 +73,8 @@ final class VersionChip {
         view.setTag("autobuilds-updater-chip");
         view.setContentDescription("AutoBuilds version");
         view.setOnTouchListener(new Drag());
+        // A tap, and TalkBack's double tap, go through the click listener.
+        view.setOnClickListener(v -> updater.onChipTap());
         render();
     }
 
@@ -170,13 +172,16 @@ final class VersionChip {
             case OUTDATED:
                 fg = Color.parseColor("#FFB4AB");
                 bg = Color.parseColor("#E65C1A16");
-                label = "↑ " + label;
+                // The published version (the installed one is on the screen).
+                label = "↑ " + (error.isEmpty() ? label : error);
                 break;
             default:
                 fg = Color.parseColor("#C9D1D9");
                 bg = Color.parseColor("#E630363D");
         }
         view.setText(label.isEmpty() ? "AutoBuilds" : label);
+        // TalkBack reads what the chip says now, not a fixed name.
+        view.setContentDescription("AutoBuilds: " + (label.isEmpty() ? updater.installedVersionName() : label.trim()));
         view.setTextColor(fg);
         background.setColor(bg);
         background.setStroke(dp(1), fg & 0x66FFFFFF);
@@ -228,8 +233,7 @@ final class VersionChip {
                             prefs.edit().putFloat(KEY_POSITION, v.getTranslationY() / parent.getHeight()).apply();
                         }
                     } else {
-                        v.performClick();
-                        updater.onChipTap();
+                        v.performClick(); // the click listener acts, as for TalkBack
                     }
                     return true;
                 case MotionEvent.ACTION_CANCEL:
