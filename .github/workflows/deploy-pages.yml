@@ -10,6 +10,8 @@ on:
       - "scripts/build_site.py"
       - "scripts/site_i18n.py"
       - "obtainium-apps.json"
+      - "failed-pairs.json"
+      - "build-failures.json"
       - ".github/workflows/deploy-pages.yml"
   workflow_run:
     workflows: ["Auto Build and Release Morphe", "Manual Patch and Update"]

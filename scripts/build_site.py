@@ -61,7 +61,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = timezone(timedelta(hours=2))
-ASSET_VERSION = "8"
+ASSET_VERSION = "9"
 
 esc = html.escape
 
@@ -533,7 +533,7 @@ h.dataset.theme=next;try{{localStorage.setItem('theme',next)}}catch(x){{}}}});}}
 
 
 def topbar(depth, back=False):
-    prefix = "../" * depth
+    prefix = "../" * depth or "./"
     left = (f'<a class="back" href="{prefix}">← {T("Все приложения", "All apps")}</a>' if back
             else f'<a class="brand" href="{prefix}">AutoBuilds</a>')
     return f"""<header class="topbar"><div class="wrap">
@@ -699,7 +699,7 @@ def app_page(app):
 """ + footer(1) + "</body>\n</html>\n")
 
 
-def index_page(apps, categories, categories_en=None):
+def index_page(apps, categories, categories_en=None, failures=None):
     categories_en = categories_en or {}
     sources = sorted({a["source"] for a in apps})
     cats = [c for c in categories if any(a["category"] == c for a in apps)]
@@ -740,6 +740,7 @@ def index_page(apps, categories, categories_en=None):
  <p>{L(f"Свежие сборки на патчах Morphe и ReVanced, новые сверху. Скачайте APK или импортируйте в {obt}, чтобы обновления приходили сами.",
        f"Fresh builds with Morphe and ReVanced patches, newest first. Download the APK or import it into {obt} to get updates automatically.")}</p>
 </section>
+{errors_banner(failures or [])}
 <section class="toolbar" {I18N(**{"aria-label": ["Поиск и фильтры", "Search and filters"]})}>
  <input type="search" id="q" placeholder="Поиск по названию, источнику или пакету" {I18N(placeholder=["Поиск по названию, источнику или пакету", "Search by name, source or package"], **{"aria-label": ["Поиск", "Search"]})}>
  <div class="filters">
@@ -768,6 +769,152 @@ def index_page(apps, categories, categories_en=None):
 </main>
 <script type="application/json" id="apps-data">{entries}</script>
 <script src="assets/site.js?v={ASSET_VERSION}" defer></script>
+""" + footer(0) + "</body>\n</html>\n")
+
+
+
+# ------------------------------------------------------------- build errors
+
+TRIGGERS = {"schedule": ("Плановая ежедневная сборка", "Scheduled daily build"),
+            "workflow_dispatch": ("Ручной запуск", "Started by hand"),
+            "workflow_run": ("Запуск после другой сборки", "Started after another workflow")}
+
+
+def load_failures(apps):
+    """Failed builds, newest first: build-failures.json (journal written by the
+    autobuild) or, until it exists, the remembered pairs in failed-pairs.json."""
+    labels = {(a["app"], a["source"]): a["label"] for a in apps}
+    raw = load_json(ROOT / "build-failures.json", None) if (ROOT / "build-failures.json").is_file() else None
+    entries = []
+    if isinstance(raw, list):
+        entries = [dict(e) for e in raw if isinstance(e, dict) and e.get("app")]
+    else:
+        for key, items in (load_json(ROOT / "failed-pairs.json", {}) or {}).items():
+            app, source, channel = (key.split("|") + ["", "", ""])[:3]
+            for i in items if isinstance(items, list) else []:
+                entries.append({"app": app, "source": source, "channel": channel, "kind": "patch",
+                                "app_version": i.get("app_version"), "patch_version": i.get("patch_version"),
+                                "error": i.get("reason", ""), "at": i.get("failed_at", ""), "remembered": True})
+    for e in entries:
+        e["label"] = labels.get((e["app"], e.get("source", "")), get_app_label(e["app"]))
+        if not e.get("failed_patches"):
+            e["failed_patches"] = re.findall(r"Failed:\s*([^;\n]+?)\s*(?=;|$|Failed:)", str(e.get("error") or ""))
+    entries.sort(key=lambda e: str(e.get("at") or ""), reverse=True)
+    return entries
+
+
+def group_failures(failures):
+    """One build attempt = one group: the same app version tried with several
+    patch releases in one run (or within the same minute) is shown once."""
+    groups = {}
+    for e in failures:
+        key = (e["app"], e.get("source"), e.get("channel"), str(e.get("app_version") or ""),
+               e.get("run_number") or str(e.get("at") or "")[:16], e.get("kind") or "patch")
+        groups.setdefault(key, []).append(e)
+    return list(groups.values())
+
+
+def failure_reason(e):
+    """(ru, en) plain-language reason of one failed build."""
+    err = str(e.get("error") or "")
+    patches = e.get("failed_patches") or []
+    kind = e.get("kind") or "patch"
+    if kind == "download":
+        return ("Не удалось скачать APK этой версии ни с одного зеркала. Завтра сборка попробует снова.",
+                "The APK of this version could not be downloaded from any mirror. The next build tries again.")
+    if kind == "publish":
+        return ("Сборка получилась, но не опубликовалась в релиз (ошибка GitHub). Следующий запуск попробует снова.",
+                "The build worked but could not be published to its release (GitHub error). The next run tries again.")
+    if patches:
+        names = ", ".join(f"«{p}»" for p in patches)
+        names_en = ", ".join(f"“{p}”" for p in patches)
+        one = len(patches) == 1
+        return ((f"Не применился патч {names}." if one else f"Не применились патчи: {names}.")
+                + " Обычно это значит, что автор ещё не обновил патч под эту версию приложения.",
+                (f"Patch {names_en} could not be applied." if one else f"Patches {names_en} could not be applied.")
+                + " Usually the patch author has not updated it for this app version yet.")
+    if re.search(r"fingerprint", err, re.I):
+        return ("Патч не нашёл нужное место в коде этой версии приложения (fingerprint).",
+                "A patch could not find its place in this app version's code (fingerprint).")
+    if re.search(r"0 patches|no patches", err, re.I):
+        return ("Ни один патч не подошёл к этой версии приложения.", "No patch fits this app version.")
+    return ("Сборка не удалась, подробности ниже.", "The build failed, details below.")
+
+
+def errors_banner(failures):
+    week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    recent = [g[0] for g in group_failures(failures) if str(g[0].get("at") or "") >= week]
+    if not recent:
+        return (f'<a class="errors-banner ok" href="errors.html">✓ {T("Ошибок компиляции за неделю нет", "No build errors this week")}'
+                f' <span class="muted">· {T("журнал", "log")}</span></a>')
+    last = recent[0]
+    apps = sorted({e["label"] for e in recent})
+    return (f'<a class="errors-banner" href="errors.html"><b>⚠ {T("Ошибки компиляции", "Build errors")}: {len(recent)}</b>'
+            f' <span class="muted">{T("за 7 дней", "in 7 days")} · {esc(", ".join(apps))} · '
+            f'{T("последняя", "latest")} {esc(fmt_date(last.get("at")))}</span>'
+            f' <span class="more">{T("Подробнее", "Details")} →</span></a>')
+
+
+def fmt_datetime(iso):
+    try:
+        dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(KYIV)
+    except ValueError:
+        return ""
+    return dt.strftime("%d.%m.%Y %H:%M")
+
+
+def errors_page(failures):
+    rows = []
+    for group in group_failures(failures):
+        e = group[0]
+        trig = TRIGGERS.get(e.get("trigger") or "")
+        trigger = (T(*trig) if trig else "") + (f' · {T("принудительно", "forced")}' if e.get("force") else "")
+        run = (f'<a href="{esc(e["run_url"])}" rel="noopener">#{esc(str(e.get("run_number") or ""))}</a>'
+               if e.get("run_url") else (f'#{esc(str(e["run_number"]))}' if e.get("run_number") else ""))
+        # Reasons: the same reason for several patch releases is told once.
+        reasons, seen = [], {}
+        for x in group:
+            r = failure_reason(x)
+            if r not in seen:
+                seen[r] = []
+                reasons.append(r)
+            seen[r].append(str(x.get("patch_version") or ""))
+        multi = len(group) > 1
+        reason_html = "".join(
+            f'<p class="reason">{T(ru, en)}'
+            + (f' <span class="muted">({T("патчи", "patches")} {esc(", ".join(v for v in seen[(ru, en)] if v))})</span>' if multi else "")
+            + '</p>' for ru, en in reasons)
+        versions = [str(x.get("patch_version") or "") for x in group if x.get("patch_version")]
+        patch_cell = esc(versions[0]) if len(versions) == 1 else (
+            L(f"перепробовано {len(versions)}: {esc(versions[0])} … {esc(versions[-1])}", f"{len(versions)} tried: {esc(versions[0])} … {esc(versions[-1])}") if versions else "")
+        facts = [(("Версия приложения", "App version"), esc(str(e.get("app_version") or ""))),
+                 (("Версия патчей", "Patch version"), patch_cell),
+                 (("Запуск", "Run"), run), (("Причина запуска", "Why it ran"), trigger),
+                 (("Инструмент", "Tool"), esc(str(e.get("cli") or "")))]
+        dl = "".join(f"<dt>{T(*k)}</dt><dd>{v}</dd>" for k, v in facts if v)
+        memo = (f'<p class="muted">{T("Эти пары запомнены и больше не пробуются, пока не выйдет новая версия приложения или патчей (или до принудительной сборки).", "These pairs are remembered and not tried again until a new app or patch version comes out (or a forced build).")}</p>'
+                if any(x.get("remembered") for x in group) else "")
+        errors = list(dict.fromkeys(str(x["error"]) for x in group if x.get("error")))
+        tech = (f'<details class="tech"><summary>{T("Техническая ошибка", "Technical error")}</summary><pre>{esc(chr(10).join(errors))}</pre></details>'
+                if errors else "")
+        dev = ' <span class="badge dev">DEV</span>' if e.get("channel") == "dev" else ""
+        rows.append(f"""<article class="card error-card">
+ <div class="error-head"><h2>{esc(e['label'])} <span class="source">{esc(e.get('source', ''))}</span>{dev}</h2><span class="muted">{esc(fmt_datetime(e.get('at')))}</span></div>
+ {reason_html}
+ <dl class="facts">{dl}</dl>
+ {memo}{tech}
+</article>""")
+    body = "\n".join(rows) if rows else f'<p class="empty">{T("Ошибок компиляции нет.", "No build errors.")}</p>'
+    return (head("Ошибки компиляции — AutoBuilds", "Неудачные сборки и их причины.", 0,
+                 title_en="Build errors — AutoBuilds", description_en="Failed builds and why they failed.")
+            + "<body>\n" + topbar(0, back=True) + f"""<main class="wrap app-page">
+<section class="intro">
+ <h1>{T("Ошибки компиляции", "Build errors")}</h1>
+ <p>{T("Автосборки, которые не получились, и почему. Опубликованные версии от этого не страдают: на сайте остаётся последняя удачная сборка.",
+       "Automatic builds that did not work, and why. Published versions are not affected: the site keeps the last good build.")}</p>
+</section>
+{body}
+</main>
 """ + footer(0) + "</body>\n</html>\n")
 
 
@@ -940,7 +1087,9 @@ def build(out_dir, releases, icons=False):
             continue
         (out_dir / "feed" / f"{app['slug']}.html").write_text(page, encoding="utf-8")
         written += 1
-    (out_dir / "index.html").write_text(index_page(apps, categories, meta_all.get("_categories_en")), encoding="utf-8")
+    failures = load_failures(apps)
+    (out_dir / "errors.html").write_text(errors_page(failures), encoding="utf-8")
+    (out_dir / "index.html").write_text(index_page(apps, categories, meta_all.get("_categories_en"), failures), encoding="utf-8")
     print(f"Site: {len(apps)} apps in catalog, {written} app pages written, {kept} kept minimal")
     return apps
 

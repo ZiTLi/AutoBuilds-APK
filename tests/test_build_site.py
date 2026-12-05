@@ -162,6 +162,19 @@ class BuildSiteTest(unittest.TestCase):
         self.assertFalse(app["history"][1]["repeat"])       # A: oldest copy keeps its text
         self.assertFalse(app["history"][2].get("repeat"))
 
+    def test_errors_page_explains_failures(self):
+        build_site.build(self.tmp / "docs", fake_releases())
+        page = (self.tmp / "docs" / "errors.html").read_text(encoding="utf-8")
+        index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="errors.html"', index)
+        self.assertEqual(build_site.apk_hrefs(page, "https://h/errors.html"), [])
+        e = {"app": "reddit", "kind": "patch", "error": "patch failed: Failed: Hide navigation buttons"}
+        e["failed_patches"] = re.findall(r"Failed:\s*([^;\n]+?)\s*(?=;|$|Failed:)", e["error"])
+        ru, en = build_site.failure_reason(e)
+        self.assertIn("«Hide navigation buttons»", ru)
+        self.assertIn("could not be applied", en)
+        self.assertIn("скачать", build_site.failure_reason({"kind": "download"})[0])
+
 
 if __name__ == "__main__":
     unittest.main()

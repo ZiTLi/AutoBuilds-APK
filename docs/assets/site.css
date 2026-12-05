@@ -150,3 +150,12 @@ details[open]>summary::after{content:"▴"}
   .facts{gap:6px 12px;font-size:14px}
   .history summary{flex-wrap:wrap;gap:0 12px}
 }
+.errors-banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 14px;padding:10px 14px;border:1px solid var(--dev);border-radius:var(--radius);background:color-mix(in srgb,var(--dev) 12%,var(--surface));color:var(--text);text-decoration:none;font-size:14px}
+.errors-banner b{color:var(--dev)}
+.errors-banner .more{margin-left:auto;color:var(--link)}
+.errors-banner.ok{border-color:var(--border);background:var(--surface);color:var(--muted)}
+.error-card .error-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.error-card h2{margin:0}
+.error-card .reason{font-size:15px;margin:10px 0}
+.error-card .tech pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--surface-2);padding:10px;border-radius:8px;margin:8px 0 0}
+.error-card .tech summary{font-size:13px;color:var(--muted)}
