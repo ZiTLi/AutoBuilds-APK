@@ -53,6 +53,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
 
     private static final String PREFS = "autobuilds_updater";
     private static final String KEY_LAST_CHECK = "last_check";
+    private static final String KEY_PARTIAL_URL = "partial_url";
     private static final String KEY_CHECK_DAY = "check_day"; // local yyyyMMdd of the last good check
     private static final String KEY_MODE = "mode";
     private static final String KEY_UPDATING_TO = "updating_to"; // set just before an install
@@ -68,6 +69,10 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private static final long CHIP_LATEST_MS = 10 * 1000;
     private static final long CHIP_ERROR_MS = 60 * 1000;
     private static final int TIMEOUT_MS = 20000;
+    /** Longest time to reach the server through all redirects, so a check never hangs for minutes. */
+    private static final long OPEN_DEADLINE_MS = 45000;
+    /** Tries of one download; each one continues the file where the previous stopped. */
+    private static final int DOWNLOAD_ATTEMPTS = 4;
     private static final String APK_NAME = "autobuilds-update.apk";
 
     private static Updater instance;
@@ -176,13 +181,18 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         return updateUrl.endsWith(".json") ? updateUrl.substring(0, updateUrl.length() - 5) + ".html" : "";
     }
 
+    /** Read once: the version cannot change while this process lives (an update restarts it). */
+    private String installedVersion;
+
     String installedVersionName() {
+        if (installedVersion != null) return installedVersion;
         try {
             PackageInfo info = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
-            return info.versionName == null ? "" : info.versionName;
+            installedVersion = info.versionName == null ? "" : info.versionName;
         } catch (Throwable t) {
             return "";
         }
+        return installedVersion;
     }
 
     // ---------------------------------------------------------------- activity callbacks
@@ -326,7 +336,15 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             main.post(() -> {
                 checking = false;
                 if (result == null) {
-                    checkFailed(errorLabel(failure));
+                    Release cached = Release.parse(prefs.getString(KEY_FEED, null), this);
+                    if (isOffline(failure) && cached != null && Versions.isNewer(
+                            cached.appVersion, cached.patchVersion, installedVersionName())) {
+                        // No network, but an update is already known: keep showing it.
+                        Log.i(TAG, "Offline, showing the update known from the last check");
+                        offer(cached, false);
+                    } else {
+                        checkFailed(errorLabel(failure));
+                    }
                     // The network is often not up yet right after the phone wakes or the
                     // app starts: try once more by itself a few seconds later.
                     if (isOffline(failure) && !autoRetried) {
@@ -335,6 +353,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                     }
                     return;
                 }
+                autoRetried = false; // the next network failure may retry by itself again
                 Release release = Release.parse(result, this);
                 prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis())
                         .putString(KEY_CHECK_DAY, release == null ? "" : today())
@@ -373,6 +392,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     /** Retries the check (tap on an error chip or Retry on the screen). */
     void retryCheck() {
         Log.i(TAG, "Check retried by the user");
+        autoRetried = false;
         check();
     }
 
@@ -393,11 +413,20 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         available = newer ? release : null;
         latest = release;
         checkError = "";
-        setChip(newer ? VersionChip.State.OUTDATED : VersionChip.State.LATEST, "");
+        setChip(newer ? VersionChip.State.OUTDATED : VersionChip.State.LATEST, newer ? chipVersion(release) : "");
         if (newer) fetchSize(release.apkUrl);
         // A screen the user opened from the chip stays, and now says the build is the newest.
         if (!newer && screen != null && !busy) screen.showAvailable(null);
         showScreenIfNeeded();
+    }
+
+    /** The published version for the red chip: the patch version when only it changed, else the app version. */
+    private String chipVersion(Release release) {
+        String[] installed = Versions.split(installedVersionName());
+        if (!release.patchVersion.isEmpty() && release.appVersion.equals(installed[0])) {
+            return "v" + release.patchVersion;
+        }
+        return release.appVersion;
     }
 
     private boolean dismissed(Release release) {
@@ -642,7 +671,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     private void fail(String message) {
         busy = false;
         prefs.edit().remove(KEY_UPDATING_TO).apply();
-        if (available != null) setChip(VersionChip.State.OUTDATED, "");
+        if (available != null) setChip(VersionChip.State.OUTDATED, chipVersion(available));
         if (screen == null) screen = new UpdateScreen(this);
         Activity activity = resumed.get();
         if (activity != null && !screen.isOn(activity)) screen.attach(activity);
@@ -709,7 +738,16 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     }
 
     private static HttpURLConnection open(String url, String method) throws IOException {
+        return open(url, method, 0);
+    }
+
+    /** {@code from} > 0 asks for the rest of a file (HTTP Range); the answer is then 206 or a full 200. */
+    private static HttpURLConnection open(String url, String method, long from) throws IOException {
+        long deadline = System.currentTimeMillis() + OPEN_DEADLINE_MS;
         for (int hops = 0; hops < 8; hops++) {
+            if (System.currentTimeMillis() > deadline) {
+                throw new java.net.SocketTimeoutException("Server did not answer in time");
+            }
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setRequestMethod(method);
             c.setConnectTimeout(TIMEOUT_MS);
@@ -717,6 +755,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", "AutoBuilds-Updater");
             c.setRequestProperty("Cache-Control", "no-cache");
+            if (from > 0) c.setRequestProperty("Range", "bytes=" + from + "-");
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) {
                 String location = c.getHeaderField("Location");
@@ -725,7 +764,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 url = new URL(new URL(url), location).toString();
                 continue;
             }
-            if (code != 200) {
+            if (code != 200 && !(from > 0 && code == 206)) {
                 c.disconnect();
                 throw new IOException("HTTP " + code);
             }
@@ -734,47 +773,98 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         throw new IOException("Too many redirects");
     }
 
+    /**
+     * Downloads the APK. A broken connection is retried a few times, and every try (also a
+     * later Retry by the user) continues the file where it stopped instead of starting over.
+     */
     private File download(String url) throws IOException {
         File dir = new File(app.getCacheDir(), "autobuilds-updater");
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
         File target = new File(dir, APK_NAME);
         File partial = new File(dir, APK_NAME + ".part");
-        HttpURLConnection connection = open(url);
-        long total = connection.getContentLength();
-        long done = 0;
-        try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(partial)) {
+        // A part of another build is never continued.
+        if (!url.equals(prefs.getString(KEY_PARTIAL_URL, ""))) {
+            partial.delete();
+            prefs.edit().putString(KEY_PARTIAL_URL, url).commit();
+        }
+        for (int attempt = 1; ; attempt++) {
+            try {
+                downloadOnce(url, partial);
+                break;
+            } catch (IOException e) {
+                String m = e.getMessage() == null ? "" : e.getMessage();
+                boolean hopeless = m.startsWith("HTTP 4") || m.contains("ENOSPC")
+                        || m.toLowerCase(Locale.US).contains("no space");
+                if (hopeless || attempt >= DOWNLOAD_ATTEMPTS) throw e;
+                Log.w(TAG, "Download try " + attempt + " failed (" + e + "), continuing");
+                try {
+                    Thread.sleep(3000L * attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+        if (target.exists() && !target.delete()) throw new IOException("Cannot replace " + target);
+        if (!partial.renameTo(target)) throw new IOException("Cannot save " + target);
+        prefs.edit().remove(KEY_PARTIAL_URL).apply();
+        Log.i(TAG, "Downloaded " + target.length() + " bytes");
+        return target;
+    }
+
+    private void downloadOnce(String url, File partial) throws IOException {
+        long have = partial.isFile() ? partial.length() : 0;
+        HttpURLConnection connection;
+        try {
+            connection = open(url, "GET", have);
+        } catch (IOException e) {
+            if (have == 0 || !"HTTP 416".equals(e.getMessage())) throw e;
+            // The part is not a beginning of this file (it was replaced): start over.
+            partial.delete();
+            have = 0;
+            connection = open(url, "GET", 0);
+        }
+        boolean append = have > 0 && connection.getResponseCode() == 206;
+        if (!append) have = 0;
+        if (have > 0) Log.i(TAG, "Continuing the download from " + have + " bytes");
+        long length = connection.getContentLengthLong();
+        long total = length > 0 ? have + length : -1;
+        long done = have;
+        try (InputStream in = connection.getInputStream();
+             OutputStream out = new FileOutputStream(partial, append)) {
             byte[] buffer = new byte[64 * 1024];
-            int lastPercent = -1;
+            long lastShown = -1;
             int n;
             while ((n = in.read(buffer)) > 0) {
                 out.write(buffer, 0, n);
                 done += n;
-                if (total > 0) {
-                    final int percent = (int) (done * 100 / total);
-                    if (percent != lastPercent) {
-                        lastPercent = percent;
-                        main.post(() -> {
-                            if (chip != null && chipState == VersionChip.State.DOWNLOADING) {
-                                chipError = percent + "%";
-                                chip.setState(VersionChip.State.DOWNLOADING, chipError);
-                            }
-                            if (screen != null) screen.showProgress(
-                                    text("Загрузка обновления… ", "Downloading update… ") + percent + "%", percent);
-                        });
-                    }
+                // Percent when the size is known, else megabytes so far.
+                long step = total > 0 ? done * 100 / total : done / (1024 * 1024);
+                if (step != lastShown) {
+                    lastShown = step;
+                    showDownloadProgress(done, total);
                 }
             }
         } finally {
             connection.disconnect();
         }
         if (total > 0 && done != total) {
-            partial.delete();
             throw new Incomplete("Downloaded " + done + " of " + total + " bytes");
         }
-        if (target.exists() && !target.delete()) throw new IOException("Cannot replace " + target);
-        if (!partial.renameTo(target)) throw new IOException("Cannot save " + target);
-        Log.i(TAG, "Downloaded " + target.length() + " bytes");
-        return target;
+    }
+
+    private void showDownloadProgress(long done, long total) {
+        final int percent = total > 0 ? (int) (done * 100 / total) : -1;
+        final String amount = percent >= 0 ? percent + "%"
+                : String.format(Locale.US, "%.1f ", done / 1048576.0) + text("МБ", "MB");
+        main.post(() -> {
+            if (chip != null && chipState == VersionChip.State.DOWNLOADING) {
+                chipError = amount;
+                chip.setState(VersionChip.State.DOWNLOADING, chipError);
+            }
+            if (screen != null) screen.showProgress(
+                    text("Загрузка обновления… ", "Downloading update… ") + amount, percent);
+        });
     }
 
     /** Refuses a file that is not a build of this same app. */
@@ -893,7 +983,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             case PackageInstaller.STATUS_FAILURE_ABORTED:
                 busy = false;
                 prefs.edit().remove(KEY_UPDATING_TO).apply();
-                if (available != null) setChip(VersionChip.State.OUTDATED, "");
+                if (available != null) setChip(VersionChip.State.OUTDATED, chipVersion(available));
                 showScreenIfNeeded();
                 break;
             case PackageInstaller.STATUS_FAILURE_STORAGE:

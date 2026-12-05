@@ -33,6 +33,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 from datetime import datetime, timezone, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
@@ -60,7 +61,7 @@ REPO_URL = f"https://github.com/{REPO}"
 SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
-KYIV = timezone(timedelta(hours=2))
+KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
 ASSET_VERSION = "10"
 
 esc = html.escape

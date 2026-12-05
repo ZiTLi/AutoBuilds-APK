@@ -532,15 +532,18 @@ jobs:
     needs: [check-updates, build-apps, publish-app-releases]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Sync after a successful publish (also a partial one: failed apps keep
-    # their previous release), or on a no-update run. Never after a failed publish.
+    # Sync after a publish, also a partly failed one: apps that published
+    # point Obtainium, the updater feed and the site at their new release, and
+    # an app whose publication failed keeps its previous release (the feed
+    # takes the newest release that has the app's manifest), or on a no-update run.
     if: >-
       always() &&
       needs.check-updates.result == 'success' &&
       (
         (
           needs.check-updates.outputs.has_updates == 'true' &&
-          needs.publish-app-releases.result == 'success'
+          (needs.publish-app-releases.result == 'success' ||
+           needs.publish-app-releases.result == 'failure')
         ) ||
         (
           needs.check-updates.outputs.has_updates != 'true' &&
@@ -589,18 +592,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update Obtainium app list"
           bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
-
-  cleanup:
-    name: Cleanup Workflow Runs
-    needs: [build-apps, publish-app-releases]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    if: always()
-    permissions:
-      actions: write
-    steps:
-      - name: Delete Old Workflow Runs
-        uses: Mattraks/delete-workflow-runs@v2
-        with:
-          retain_days: 3
-          keep_minimum_runs: 5
