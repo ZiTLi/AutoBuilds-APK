@@ -1,4 +1,90 @@
 {
-  "updated_at": null,
-  "apps": {}
+  "updated_at": "2026-12-05T11:17:29Z",
+  "apps": {
+    "reddit|morphe|auto": {
+      "app": "reddit",
+      "source": "morphe",
+      "channel": "auto",
+      "status": "published",
+      "at": "2026-12-05T11:16:53Z",
+      "run_number": 93,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47513218204",
+      "trigger": "schedule",
+      "force": false,
+      "used": {
+        "app_version": "2026.48.2",
+        "patch_version": "2.6.0-dev.1",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "2.6.0-dev.1",
+        "app_version": "2026.49.0",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": [
+        {
+          "part": "app",
+          "used": "2026.48.2",
+          "newest": "2026.49.0",
+          "code": "download-failed",
+          "detail": "",
+          "failed_patches": [],
+          "error": "no mirror had this app version"
+        }
+      ],
+      "reasons": [
+        "patch-source-updated"
+      ]
+    },
+    "youtube-music|rvx|auto": {
+      "app": "youtube-music",
+      "source": "rvx",
+      "channel": "auto",
+      "status": "skipped",
+      "at": "2026-12-05T11:13:30Z",
+      "run_number": 93,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47513218204",
+      "trigger": "schedule",
+      "force": false,
+      "used": {
+        "app_version": "9.45.51",
+        "patch_version": "1.59.0",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "1.59.0",
+        "app_version": "9.45.51",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": [],
+      "reasons": [
+        "patch-source-updated"
+      ]
+    },
+    "youtube|rvx|auto": {
+      "app": "youtube",
+      "source": "rvx",
+      "channel": "auto",
+      "status": "skipped",
+      "at": "2026-12-05T11:13:26Z",
+      "run_number": 93,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47513218204",
+      "trigger": "schedule",
+      "force": false,
+      "used": {
+        "app_version": "21.45.90",
+        "patch_version": "1.59.0",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "1.59.0",
+        "app_version": "21.45.90",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": [],
+      "reasons": [
+        "patch-source-updated"
+      ]
+    }
+  }
 }
