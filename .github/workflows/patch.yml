@@ -300,6 +300,16 @@ jobs:
           path: build_failures/
           if-no-files-found: ignore
 
+      - name: Upload Build Report
+        # What this app's release has now vs the newest versions, and why
+        # (src/build_report.py); merged into build-report.json for the site.
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-report-${{ matrix.app_name }}-${{ matrix.source }}
+          path: build_report/
+          if-no-files-found: ignore
+
       - name: Compute Download Cache Key
         id: dl-key
         if: always()
@@ -379,6 +389,12 @@ jobs:
         with:
           path: ./all-build-failures
           pattern: build-failures-*
+
+      - name: Download Build Reports
+        uses: actions/download-artifact@v7
+        with:
+          path: ./all-build-reports
+          pattern: build-report-*
 
       - name: Collect Rebuilt APKs
         run: |
@@ -487,13 +503,21 @@ jobs:
           python scripts/merge_failed_pairs.py ./all-failed-pairs
           # Journal of failed builds for the site's build errors page.
           python scripts/merge_build_failures.py ./all-build-failures ./build-plan/plan_reasons.json
+          publish_failed=()
+          for entry in "${failed[@]}"; do
+            IFS=: read -r app source channel <<< "$entry"
+            publish_failed+=("$app|$source|$channel")
+          done
+          python scripts/merge_build_report.py ./all-build-reports ./build-plan/plan_reasons.json \
+            --publish-failed "${publish_failed[@]}"
 
           # Commit before reporting publish failures, so the apps that did
           # publish keep their recorded state.
-          if ! git diff --quiet -- patch-config.json failed-pairs.json build-failures.json; then
+          if ! git diff --quiet -- patch-config.json failed-pairs.json build-failures.json build-report.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add patch-config.json failed-pairs.json build-failures.json
+            [ -f build-report.json ] && git add build-report.json
             git commit -m "Record channel publications, failed pairs and build failures"
             bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
           fi

@@ -17,6 +17,7 @@ from src import (
     failed_pairs,
     download_cache,
     build_failures,
+    build_report,
 )
 from src.channel import apk_filename, normalize_channel
 
@@ -335,6 +336,11 @@ def _run_build_once(
     def _journal(kind: str, version: str, output: str | None = None, error: str = "",
                  remembered: bool = False) -> None:
         names, parsed = build_failures.parse_patch_output(output) if output else ([], "")
+        build_report.note(
+            version, bundle_version,
+            {"patch": "patch-failed", "download": "download-failed"}.get(kind, "other"),
+            failed_patches=names, error=parsed or error,
+        )
         build_failures.record(
             app_name, source, kind, channel=normalize_channel(getenv("CHANNEL", "auto")),
             app_version=version, patch_version=bundle_version, failed_patches=names,
@@ -373,6 +379,12 @@ def _run_build_once(
     except downloader.UnknownPatchCompatibilityError:
         raise
     downloader.set_version_mode(version_mode)
+    newest_app = ""
+    for v in candidates:
+        if not newest_app or (release_floor.compare_app_versions(v, newest_app) or 0) > 0:
+            newest_app = v
+    build_report.note_newest(app_version=newest_app, patch_version=bundle_version,
+                             tool=current_tool)
 
     channel_name = normalize_channel(getenv("CHANNEL", "auto"))
     if floor:
@@ -385,9 +397,15 @@ def _run_build_once(
                 f"this pair already failed to patch with {current_tool or 'this tool'} "
                 f"(failed-pairs.json)"
             )
+        for v in known_bad:
+            build_report.note(v, bundle_version, "pair-remembered",
+                              detail=f"already failed with {current_tool or 'this tool'}")
         candidates = [v for v in candidates if v not in known_bad]
         allowed = [v for v in candidates if floor.pair_allowed(v, bundle_version)]
         dropped = [v for v in candidates if v not in allowed]
+        for v in dropped:
+            build_report.note(v, bundle_version, "floor",
+                              detail=f"not newer than the published {floor.describe()}")
         if dropped:
             logging.info(
                 f"Not trying {', '.join(dropped)} with patches v{bundle_version}: "
@@ -888,6 +906,7 @@ def _run_build_once(
 
         output_apk.unlink(missing_ok=True)
         print(f"✅ APK built: {signed_apk.name}")
+        build_report.note_used(version, bundle_version, current_tool)
         return str(signed_apk)
 
     # If we got here, every candidate version failed (e.g. integrity-check
@@ -914,6 +933,8 @@ def run_build(app_name: str, source: str, arch: str = "universal") -> str | None
     floor = release_floor.current_floor()
     limit = downloader.MAX_PATCH_RELEASES_AUTO if floor else downloader.MAX_PATCH_RELEASES
     releases = downloader.get_patch_release_candidates(source, limit=limit)
+    if releases and releases[0]:
+        build_report.note_newest(patch_version=str(releases[0].get("tag_name") or ""))
     if floor and floor.app_version:
         # Patch releases below the published one are never used; drop them by
         # tag before anything is downloaded.
@@ -1018,12 +1039,18 @@ def _build_and_maybe_skip(app_name: str, source: str, arches: list[str]) -> list
         if release_floor.current_floor() is None:
             raise
         _report_skip(app_name, source, str(e))
+        # Green either way; "failed" when something really broke on the way.
+        build_report.finish(app_name, source,
+                            "failed" if build_failures.has_entries(app_name, source)
+                            else "skipped")
         exit(0)
     except Exception as e:
         if not build_failures.has_entries(app_name, source):
             build_failures.record(app_name, source, "other",
                                   error=f"{type(e).__name__}: {e}")
+        build_report.finish(app_name, source, "failed")
         raise
+    build_report.finish(app_name, source, "published" if built else "failed")
     if built:
         # The page lists builds that did not publish; attempts that failed on
         # the way to a working build are not errors of this run.

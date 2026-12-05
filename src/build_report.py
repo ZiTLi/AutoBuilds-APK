@@ -1,0 +1,193 @@
+"""Per-app build report for the site: what is published, what is newest, and
+why a release is behind the newest app, patch or tool versions.
+
+``build-report.json`` (repository root) holds the current state of every app
+the automatic build looked at, keyed ``<app>|<source>|<channel>``. Each run
+replaces the entries of the apps it built and keeps the others.
+
+- A build job writes ``build_report/<app>__<source>.json`` (one entry); the
+  publish job merges them (scripts/merge_build_report.py), turns an app whose
+  release could not be published into ``failed``, adds the planner's reasons
+  and commits.
+- Only the automatic build writes it (``RELEASE_POLICY`` set).
+
+Entry: app, source, channel, status ("published" | "skipped" | "failed"),
+at, run_number, run_url, trigger, force, reasons (planner codes),
+used {app_version, patch_version, cli}, newest {app_version, patch_version,
+cli}, behind [{part ("app" | "patch" | "cli"), used, newest, code, detail,
+failed_patches, error}].
+
+``code`` is one of: patch-failed, download-failed, pair-remembered, floor,
+other.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPORT_FILE = Path("build-report.json")
+NEW_DIR = Path("build_report")
+
+_newest: dict = {}
+_used: dict = {}
+_notes: list = []
+
+
+def reset() -> None:
+    _newest.clear()
+    _used.clear()
+    _notes.clear()
+
+
+def _active() -> bool:
+    return bool((os.environ.get("RELEASE_POLICY") or "").strip())
+
+
+def _cli_text(tool: str) -> str:
+    """'morphe-desktop@2.6.3' -> 'morphe-desktop 2.6.3'."""
+    return (tool or "").replace("@", " ") or ""
+
+
+def _clean_version(version: str | None) -> str:
+    v = str(version or "").strip()
+    return v[1:] if v[:1] in ("v", "V") and v[1:2].isdigit() else v
+
+
+def note_newest(app_version: str | None = None, patch_version: str | None = None,
+                tool: str | None = None) -> None:
+    """Remember the newest versions seen (the first call for each part wins)."""
+    if app_version and "app_version" not in _newest:
+        _newest["app_version"] = _clean_version(app_version)
+    if patch_version and patch_version != "unknown" and "patch_version" not in _newest:
+        _newest["patch_version"] = _clean_version(patch_version)
+    if tool and "cli" not in _newest:
+        _newest["cli"] = _cli_text(tool)
+
+
+def note_used(app_version: str, patch_version: str, tool: str) -> None:
+    _used.update({"app_version": _clean_version(app_version),
+                  "patch_version": _clean_version(patch_version),
+                  "cli": _cli_text(tool)})
+
+
+def note(app_version: str, patch_version: str, code: str, *, detail: str = "",
+         failed_patches: list[str] | None = None, error: str = "") -> None:
+    """Why a pair was not used (a failure, a remembered failure, the floor...)."""
+    _notes.append({
+        "app_version": _clean_version(app_version),
+        "patch_version": _clean_version(patch_version),
+        "code": code,
+        "detail": detail,
+        "failed_patches": list(failed_patches or []),
+        "error": error,
+    })
+
+
+def _why(match) -> dict:
+    """The first note that explains a missing newer version, or 'other'."""
+    for item in _notes:
+        if match(item):
+            return {k: item[k] for k in ("code", "detail", "failed_patches", "error")}
+    return {"code": "other", "detail": "", "failed_patches": [], "error": ""}
+
+
+def behind(used: dict, newest: dict) -> list:
+    rows = []
+    n_app, n_patch = newest.get("app_version"), newest.get("patch_version")
+    u_app, u_patch = used.get("app_version"), used.get("patch_version")
+    if n_app and u_app and n_app != u_app:
+        why = _why(lambda i: i["app_version"] == n_app and i["patch_version"] == n_patch)
+        if why["code"] == "other":
+            why = _why(lambda i: i["app_version"] == n_app)
+        rows.append({"part": "app", "used": u_app, "newest": n_app, **why})
+    if n_patch and u_patch and n_patch != u_patch:
+        why = _why(lambda i: i["patch_version"] == n_patch and i["app_version"] == u_app)
+        if why["code"] == "other":
+            why = _why(lambda i: i["patch_version"] == n_patch)
+        rows.append({"part": "patch", "used": u_patch, "newest": n_patch, **why})
+    n_cli, u_cli = newest.get("cli"), used.get("cli")
+    if n_cli and u_cli and n_cli != u_cli:
+        why = _why(lambda i: i["app_version"] == u_app and i["patch_version"] == u_patch)
+        rows.append({"part": "cli", "used": u_cli, "newest": n_cli, **why})
+    return rows
+
+
+def _published_used() -> dict:
+    """What the release has now (when this run did not publish)."""
+    tool = (os.environ.get("PREVIOUS_TOOL_VERSION") or "").strip()
+    used = {"app_version": (os.environ.get("PREVIOUS_BUILT_VERSION") or "").strip(),
+            "patch_version": _clean_version(os.environ.get("PREVIOUS_PATCH_VERSION")),
+            "cli": _cli_text(tool)}
+    return {k: v for k, v in used.items() if v}
+
+
+def finish(app: str, source: str, status: str, out_dir: Path | None = None) -> dict | None:
+    """Write this job's entry; status is published, skipped or failed."""
+    if not _active() or not app or not source:
+        return None
+    from src.build_failures import _run_fields  # same run details as the journal
+    used = dict(_used) if status == "published" and _used else _published_used()
+    newest = dict(_newest)
+    entry = {
+        "app": app,
+        "source": source,
+        "channel": os.environ.get("CHANNEL", "auto") or "auto",
+        "status": status,
+        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        **_run_fields(),
+        "used": used,
+        "newest": newest,
+        "behind": behind(used, newest),
+    }
+    out_dir = out_dir or NEW_DIR
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / f"{app}__{source}.json").write_text(
+            json.dumps(entry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except Exception as e:  # the report must never break a build
+        logging.warning(f"Could not write the build report: {e}")
+    return entry
+
+
+def load(path: Path = REPORT_FILE) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        logging.warning(f"Ignoring unreadable {path}: {e}")
+        return {}
+
+
+def key_of(entry: dict) -> str:
+    return f"{entry.get('app')}|{entry.get('source')}|{entry.get('channel') or 'auto'}"
+
+
+def merge(report: dict, new: list, reasons: dict | None = None,
+          publish_failed: set | None = None, now: str | None = None) -> dict:
+    """Replace the entries of the apps built in this run, keep the others."""
+    apps = dict((report or {}).get("apps") or {})
+    reasons = reasons or {}
+    publish_failed = publish_failed or set()
+    for entry in new:
+        if not isinstance(entry, dict) or not entry.get("app") or not entry.get("source"):
+            continue
+        entry = dict(entry)
+        key = key_of(entry)
+        if key in reasons:
+            entry["reasons"] = list(reasons[key])
+        if key in publish_failed and entry.get("status") == "published":
+            entry["status"] = "failed"
+            entry["behind"] = list(entry.get("behind") or []) + [{
+                "part": "app", "used": "", "newest": (entry.get("used") or {}).get("app_version", ""),
+                "code": "other", "detail": "the release could not be published",
+                "failed_patches": [], "error": ""}]
+        apps[key] = entry
+    if apps == (report or {}).get("apps"):
+        return report
+    return {"updated_at": now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "apps": dict(sorted(apps.items()))}
