@@ -127,6 +127,8 @@ class BuildSiteTest(unittest.TestCase):
             settings = json.loads(entry["additionalSettings"])
             # What Obtainium does: filter by apkFilterRegEx, take the last, extract the version.
             last = [u for u in found if re.search(settings["apkFilterRegEx"], u)][-1]
+            # ... then filters the release file again by "<hash>-<file name>".
+            self.assertTrue(re.search(settings["apkFilterRegEx"], "123456789-" + last.rsplit("/", 1)[-1]), slug)
             m = re.search(settings["versionExtractionRegEx"], last)
             self.assertEqual(f"{m.group(1)} v{m.group(2)}", feed["version_name"], slug)
             self.assertIn("История версий", page)   # history is listed ...
