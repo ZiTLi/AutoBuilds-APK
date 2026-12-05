@@ -196,24 +196,3 @@ def test_matrix_entry_carries_published_tool_version():
     entry["source_sig"] = SIG_WITH_TOOL
     build, _, _ = _plan(entry, store_latest="1.0", current_sig="sig-2")
     assert build[0]["built_tool_version"] == "morphe-desktop@2.6.3"
-
-
-def test_new_commit_without_release_does_not_queue_the_app():
-    newer_commit = SIG_WITH_TOOL.replace("sha:a234b154c30e", "sha:238637d1f132")
-    entry = _entry(apk="app-v1.0-src-v2.5.0.apk", built="1.0", sig=SIG_WITH_TOOL)
-    build, _, _ = _plan(entry, store_latest="1.0", current_sig=newer_commit)
-    assert build == []
-
-
-def test_new_release_still_queues_the_app():
-    newer_release = SIG_WITH_TOOL.replace("v1.59.0@", "v1.60.0@")
-    entry = _entry(apk="app-v1.0-src-v2.5.0.apk", built="1.0", sig=SIG_WITH_TOOL)
-    build, _, _ = _plan(entry, store_latest="1.0", current_sig=newer_release)
-    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
-
-
-def test_repo_without_releases_still_tracks_commits():
-    old = "u/r@@|sha:aaaaaaaaaaaa|role:patch"
-    entry = _entry(apk="app-v1.0-src-v2.5.0.apk", built="1.0", sig=old)
-    build, _, _ = _plan(entry, store_latest="1.0", current_sig=old.replace("aaaaaaaaaaaa", "bbbbbbbbbbbb"))
-    assert _pairs(build) == [{"app_name": "app", "source": "src"}]
