@@ -302,6 +302,7 @@ def _run_build_once(
         logging.error(f"Available files: {[f.name for f in download_files]}")
         return None
 
+    patches = newest_patch_file(download_files, patches)
     logging.info(f"✅ Using CLI: {cli.name}")
     build_failures.set_cli(cli.name)
     logging.info(f"✅ Using patches: {patches.name}")
@@ -916,6 +917,24 @@ def _run_build_once(
     raise _PatchReleaseExhausted(
         f"No candidate version of {app_name} could be built from this release"
     )
+
+def newest_patch_file(files: list, chosen: Path) -> Path:
+    """Some patch releases also carry older bundles (patches-0.11.0-dev.6.mpp
+    next to patches-0.11.0-dev.7.mpp). Use the newest one, not the first in
+    the release's asset order."""
+    same = [Path(f) for f in files
+            if Path(f).suffix == Path(chosen).suffix and "patches" in Path(f).name.lower()]
+    best = Path(chosen)
+    for f in same:
+        cmp = release_floor.compare_patch_versions(
+            utils.extract_patch_bundle_version(f.name),
+            utils.extract_patch_bundle_version(best.name))
+        if cmp and cmp > 0:
+            best = f
+    if best != Path(chosen):
+        logging.info(f"Several patch bundles in this release; using the newest: {best.name}")
+    return best
+
 
 def run_build(app_name: str, source: str, arch: str = "universal") -> str | None:
     """Build APK for specific architecture.
