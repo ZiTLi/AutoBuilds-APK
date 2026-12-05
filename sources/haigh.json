@@ -1,0 +1,17 @@
+[
+  {
+    "name": "morphe-patches"
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
+    "tag": "latest",
+    "role": "tool"
+  },
+  {
+    "user": "HaiGH-Space",
+    "repo": "morphe-patches",
+    "tag": "",
+    "role": "patch_changelog"
+  }
+]
