@@ -927,6 +927,26 @@ def _published_patch_version(entry: dict) -> str:
         return ""
 
 
+_SHA_PART_RE = re.compile(r"\|sha:[0-9a-fA-F]+")
+
+
+def _comparable_sig(sig: str) -> str:
+    """The signature without default-branch commit SHAs of repos with releases.
+
+    The builder only ever builds from releases, so a commit that is not in a
+    release yet cannot change the build; it used to queue the app every day
+    only for the build to skip it. A repo without any release keeps its SHA
+    (its signature is nothing else).
+    """
+    parts = []
+    for part in str(sig or "").split(";"):
+        # '<repo>@@|sha:<sha>' is the signature of a repo without releases.
+        if "@@|sha:" not in part:
+            part = _SHA_PART_RE.sub("", part)
+        parts.append(part)
+    return ";".join(parts)
+
+
 def _published_tool_version(entry: dict) -> str:
     """'name@version' of the build tool the published APK was built with.
 
@@ -1026,7 +1046,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         else:
             if old.get("config_version", "") != cur_app_ver:
                 reasons.append(f"app-version: {old.get('config_version','')!r}->{cur_app_ver!r}")
-            if old.get("source_sig", "") != cur_src_sig:
+            if _comparable_sig(old.get("source_sig", "")) != _comparable_sig(cur_src_sig):
                 reasons.append("patch-source-updated")
             if not old.get("built_version", ""):
                 reasons.append("legacy-manifest-missing-built-version")
