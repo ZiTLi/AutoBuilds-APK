@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T12:43:30Z",
+  "updated_at": "2026-12-05T12:53:50Z",
   "apps": {
     "google-photos|akash-sriram|auto": {
       "app": "google-photos",
@@ -55,16 +55,15 @@
       "app": "reddit",
       "source": "morphe",
       "channel": "auto",
-      "status": "published",
-      "at": "2026-12-05T12:41:13Z",
-      "run_number": 96,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47520678464",
+      "status": "failed",
+      "at": "2026-12-05T12:53:33Z",
+      "run_number": 97,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47521823839",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "2026.48.2",
-        "patch_version": "2.6.0-dev.1",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "2.6.0-dev.1"
       },
       "newest": {
         "patch_version": "2.6.0-dev.1",
@@ -83,7 +82,6 @@
         }
       ],
       "reasons": [
-        "force-rebuild",
         "newer-compatible-version-pending: 2026.49.0"
       ]
     },
