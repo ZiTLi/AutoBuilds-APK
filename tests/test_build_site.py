@@ -138,7 +138,7 @@ class BuildSiteTest(unittest.TestCase):
         tr._request = fake
         md = "## Bug Fixes\n\n* **youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```"
         out = tr.markdown(md, "ru")
-        self.assertEqual(out, "## RU Bug Fixes\n\n* RU **youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```")
+        self.assertEqual(out, "## RU Bug Fixes\n\n* RU **RU youtube:** fix `Hide Shorts` ([#1](https://x/1))\n\n```\ncode\n```")
         self.assertEqual(len(sent), 1)  # one batched request
         self.assertEqual(tr.markdown(md, "ru"), out)  # cached: no new request
         self.assertEqual(len(sent), 1)

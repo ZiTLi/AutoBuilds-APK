@@ -52,7 +52,7 @@ jobs:
       - name: Restore translation cache
         # Machine translations of descriptions and changelogs from earlier
         # deploys (scripts/site_i18n.py), so each text is translated once.
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/site-translations.json
           key: site-translations-${{ github.run_id }}

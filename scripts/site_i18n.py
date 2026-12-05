@@ -145,11 +145,15 @@ class Translator:
     def text(self, text, target):
         return self.many([text], target).get((text or "").strip())
 
-    def markdown(self, md, target):
-        """Translate Markdown line by line: list/heading markers, inline code and
-        links are kept as they are. Returns None if nothing could be translated."""
+    def markdown(self, md, target, keep_names=()):
+        """Translate Markdown line by line. List/heading markers, inline code,
+        links and URLs are kept; **bold** text is translated on its own so the
+        markers and the spaces around them survive. Lines that are only a name
+        from keep_names (app names used as headings) stay as they are.
+        Returns None if nothing could be translated."""
         if not md or lang_of(md) == target:
             return md
+        names = {n.lower() for n in keep_names}
         lines = md.replace("\r\n", "\n").split("\n")
         prepared = []  # (prefix, body with tokens, tokens) or None for untouched lines
         in_code = False
@@ -160,32 +164,48 @@ class Translator:
                 continue
             m = re.match(r"^(\s*(?:[-*+]|\d+[.)])\s+|\s*#{1,6}\s+|\s*>\s*)?(.*)$", line)
             prefix, body = m.group(1) or "", m.group(2)
-            if in_code or not LAT.search(body) and not CYR.search(body):
+            plain = re.sub(r"[*_`:]", "", body).strip().lower()
+            if in_code or plain in names or not LAT.search(body) and not CYR.search(body):
                 prepared.append(None)
                 continue
-            tokens = []
+            tokens = []  # (text, bold inner text or None, space before, space after)
 
             def keep(mm):
-                tokens.append(mm.group(0))
+                whole = mm.group(0)
+                inner = whole[2:-2] if whole.startswith("**") else None
+                st, en = mm.start(), mm.end()
+                tokens.append((whole, inner, st > 0 and body[st - 1].isspace(),
+                               en < len(body) and body[en].isspace()))
                 return f"⟦{len(tokens) - 1}⟧"
-            body = re.sub(r"`[^`]+`|\[[^\]]*\]\([^)]+\)|https?://\S+|<[^>]+>", keep, body)
-            prepared.append((prefix, body, tokens) if LAT.search(body) or CYR.search(body) else None)
-        bodies = [p[1] for p in prepared if p]
-        trans = self.many(bodies, target)
+            body = re.sub(r"\*\*[^*]+\*\*|`[^`]+`|\[[^\]]*\]\([^)]+\)|https?://\S+|<[^>]+>", keep, body)
+            prepared.append((prefix, body, tokens))
+        items = []
+        for p in prepared:
+            if p:
+                if LAT.search(p[1]) or CYR.search(p[1]):
+                    items.append(p[1])
+                items += [t[1] for t in p[2] if t[1] and t[1].strip().lower() not in names]
+        trans = self.many(items, target)
         out, changed = [], False
         for line, p in zip(lines, prepared):
             if not p:
                 out.append(line)
                 continue
             prefix, body, tokens = p
-            tr = trans.get(body.strip())
-            if tr and all(f"⟦{i}⟧" in tr for i in range(len(tokens))):
-                for i, tok in enumerate(tokens):
-                    tr = tr.replace(f"⟦{i}⟧", tok)
-                # Bold markers the translator spaced out: "** text **" -> "**text**"
-                tr = re.sub(r"\*\*\s+(.+?)\s+\*\*", r"**\1**", tr)
-                out.append(prefix + tr)
-                changed = True
-            else:
+            tr = trans.get(body.strip()) if (LAT.search(body) or CYR.search(body)) else body
+            if not tr or not all(f"⟦{i}⟧" in tr for i in range(len(tokens))):
                 out.append(line)
+                continue
+            for i, (whole, inner, sp_before, sp_after) in enumerate(tokens):
+                if inner is not None:
+                    inner_tr = trans.get(inner.strip()) or inner.strip()
+                    whole = f"**{inner_tr}**"
+                tok = f"⟦{i}⟧"
+                if sp_before:
+                    tr = re.sub(r"(?<=[^\s(«\"])" + re.escape(tok), " " + tok, tr)
+                if sp_after:
+                    tr = re.sub(re.escape(tok) + r"(?=[^\s.,;:!?)»\"])", tok + " ", tr)
+                tr = tr.replace(tok, whole)
+            out.append(prefix + tr)
+            changed = True
         return "\n".join(out) if changed else None

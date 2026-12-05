@@ -812,8 +812,9 @@ def translate_apps(apps, translator):
                 p["description_ru"] = ru.get(p["description"]) or p["description"]
                 p["description_en"] = en.get(p["description"]) or p["description"]
         if a["changes"]:
-            a["changes_ru"] = translator.markdown(a["changes"], "ru") or a["changes"]
-            a["changes_en"] = translator.markdown(a["changes"], "en") or a["changes"]
+            names = [a["label"], a["app"], "YouTube", "YouTube Music", "Shorts"]
+            a["changes_ru"] = translator.markdown(a["changes"], "ru", names) or a["changes"]
+            a["changes_en"] = translator.markdown(a["changes"], "en", names) or a["changes"]
     translator.save()
     print(f"Translations: {translator.sent} requests, {translator.failed} failed"
           f"{' (stopped: rate limited)' if translator.blocked else ''}")
