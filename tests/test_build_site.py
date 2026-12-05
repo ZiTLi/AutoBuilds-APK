@@ -31,6 +31,9 @@ def make_fixture_root():
     for name in ("patches", "sources", "apps", "site", "src"):
         (root / name).symlink_to(ROOT / name)
     shutil.copytree(ROOT / "docs", root / "docs")
+    # Only the fixture's own feed files: the real ones belong to real releases.
+    shutil.rmtree(root / "docs" / "feed")
+    (root / "docs" / "feed").mkdir()
     # The fixture publishes only FIXTURE_APPS: drop the real publication state
     # (last_channel) so the other configured apps count as never published.
     cfg = json.loads((ROOT / "patch-config.json").read_text(encoding="utf-8"))
