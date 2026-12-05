@@ -318,6 +318,7 @@ def _run_build_once(
                 f"published again"
             )
     bundle_version = utils.extract_patch_bundle_version(Path(patches).name)
+    current_tool = release_floor.tool_file_version(cli.name)
 
     def _remember_failed_pair(version: str, reason: str) -> bool:
         # The published pair already patched once (with an older tool); a
@@ -327,7 +328,8 @@ def _run_build_once(
             logging.info(f"Not remembering the published pair {version} + patches "
                          f"v{bundle_version} as failed")
             return False
-        failed_pairs.record(app_name, source, channel_name, version, bundle_version, reason)
+        failed_pairs.record(app_name, source, channel_name, version, bundle_version, reason,
+                            tool=current_tool)
         return failed_pairs.is_active()
 
     def _journal(kind: str, version: str, output: str | None = None, error: str = "",
@@ -375,11 +377,13 @@ def _run_build_once(
     channel_name = normalize_channel(getenv("CHANNEL", "auto"))
     if floor:
         known_bad = [v for v in candidates
-                     if failed_pairs.is_failed(app_name, source, channel_name, v, bundle_version)]
+                     if failed_pairs.is_failed(app_name, source, channel_name, v, bundle_version,
+                                            current_tool)]
         if known_bad:
             logging.info(
                 f"Not trying {', '.join(known_bad)} with patches v{bundle_version}: "
-                f"this pair already failed to patch (failed-pairs.json)"
+                f"this pair already failed to patch with {current_tool or 'this tool'} "
+                f"(failed-pairs.json)"
             )
         candidates = [v for v in candidates if v not in known_bad]
         allowed = [v for v in candidates if floor.pair_allowed(v, bundle_version)]

@@ -2,14 +2,16 @@
 
 The automatic build (RELEASE_POLICY=auto, see src/release_floor.py) does not
 try a pair again once the patches failed on it: a fingerprint mismatch or
-"0 patches applied" does not go away by itself. A new app version or a new
-patch release is a new pair and is tried as usual. Download failures are not
+"0 patches applied" does not go away by itself. A new app version, a new
+patch release or a newer build tool (morphe-cli / morphe-desktop / revanced-cli,
+which carry the patcher) is a new attempt and is tried as usual. Download failures are not
 remembered (the mirrors may have the file tomorrow), and a forced run
 (RELEASE_POLICY=force) ignores the memory and tries everything again.
 
 - ``failed-pairs.json`` (repository root): the memory, read by the builder.
   Keys are ``<app>|<source>|<channel>``; values are lists of
-  ``{"app_version", "patch_version", "reason", "failed_at"}``.
+  ``{"app_version", "patch_version", "tool", "reason", "failed_at"}``;
+  ``tool`` is ``name@version`` (an entry without it blocks the pair for any tool).
 - ``failed_pairs/<app>__<source>.json``: what one build job adds; the publish
   job merges these into failed-pairs.json and commits it
   (scripts/merge_failed_pairs.py).
@@ -53,8 +55,15 @@ def load(path: Path = MEMORY_FILE) -> dict:
         return {}
 
 
-def is_failed(app: str, source: str, channel: str, app_version: str, patch_version: str) -> bool:
-    """True when this pair already failed to patch (automatic builds only)."""
+def _same_tool(item: dict, tool: str) -> bool:
+    known = str(item.get("tool") or "")
+    return not known or not tool or known == tool
+
+
+def is_failed(app: str, source: str, channel: str, app_version: str, patch_version: str,
+              tool: str = "") -> bool:
+    """True when this pair already failed to patch with this build tool
+    (automatic builds only)."""
     global _memory
     if not _active():
         return False
@@ -62,13 +71,14 @@ def is_failed(app: str, source: str, channel: str, app_version: str, patch_versi
         _memory = load()
     for item in _memory.get(_key(app, source, channel), []):
         if (str(item.get("app_version")) == app_version
-                and str(item.get("patch_version")) == patch_version):
+                and str(item.get("patch_version")) == patch_version
+                and _same_tool(item, tool)):
             return True
     return False
 
 
 def record(app: str, source: str, channel: str, app_version: str,
-           patch_version: str, reason: str, out_dir: Path = NEW_DIR) -> None:
+           patch_version: str, reason: str, out_dir: Path = NEW_DIR, tool: str = "") -> None:
     """Remember a pair whose patching failed (automatic builds only)."""
     if not _active() or not app_version or not patch_version or patch_version == "unknown":
         return
@@ -77,16 +87,18 @@ def record(app: str, source: str, channel: str, app_version: str,
     data = load(path)
     items = data.setdefault(_key(app, source, channel), [])
     if any(i.get("app_version") == app_version and i.get("patch_version") == patch_version
-           for i in items):
+           and str(i.get("tool") or "") == tool for i in items):
         return
     items.append({
         "app_version": app_version,
         "patch_version": patch_version,
+        "tool": tool,
         "reason": reason[:300],
         "failed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     })
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    logging.info(f"Remembered failed pair {app} v{app_version} + patches v{patch_version}")
+    logging.info(f"Remembered failed pair {app} v{app_version} + patches v{patch_version}"
+                 + (f" ({tool})" if tool else ""))
 
 
 def merge(memory: dict, new: dict, now: datetime | None = None,
@@ -99,8 +111,9 @@ def merge(memory: dict, new: dict, now: datetime | None = None,
         for key, items in source.items():
             bucket = result.setdefault(key, [])
             for item in items or []:
-                pair = (item.get("app_version"), item.get("patch_version"))
-                if any((i.get("app_version"), i.get("patch_version")) == pair for i in bucket):
+                pair = (item.get("app_version"), item.get("patch_version"), item.get("tool") or "")
+                if any((i.get("app_version"), i.get("patch_version"), i.get("tool") or "") == pair
+                       for i in bucket):
                     continue
                 try:
                     when = datetime.strptime(item.get("failed_at", ""), "%Y-%m-%dT%H:%M:%SZ")
