@@ -3,66 +3,77 @@
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.12",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.11",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.10",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Fix NSFW warnings and unintended reveals",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.9",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.8",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.7",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.6",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.5",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.4",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     },
     {
       "app_version": "2026.48.0",
       "patch_version": "2.5.0-dev.3",
+      "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: Failed: Hide navigation buttons",
       "failed_at": "2026-12-05T00:35:00Z"
     }
