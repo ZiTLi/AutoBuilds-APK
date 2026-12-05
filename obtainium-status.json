@@ -46,5 +46,13 @@
     "source": "icysymmetra",
     "channel": "auto",
     "display_name": "TikTok"
+  },
+  {
+    "id": "com.twitter.android",
+    "slug": "x-new",
+    "app_name": "x-new",
+    "source": "piko-dev",
+    "channel": "dev",
+    "display_name": "X New"
   }
 ]
