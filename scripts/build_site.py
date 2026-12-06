@@ -725,15 +725,15 @@ def app_page(app):
     patches = ""
     details = app.get("patch_details")
     extras = app.get("extras") or []
-    extras_html = ""
-    if extras:
-        def extra_item(x):
-            desc = (f'<span class="muted">{T(x["description_ru"], x["description_en"])}</span>'
-                    if x["description_ru"] else "")
-            ver = f' <span class="muted-inline">{esc(x["version"])}</span>' if x["version"] else ""
-            return f'<li><b>{esc(x["name"])}</b>{ver} <span class="badge ours">AutoBuilds</span>{desc}</li>'
-        extras_html = (f'<h3>{T("Наши патчи", "Our patches")}</h3>'
-                       f'<ul class="patches ours detailed">{"".join(extra_item(x) for x in extras)}</ul>')
+
+    def extra_item(x, detailed=True):
+        """Our patch (the updater): first in the list of enabled patches."""
+        desc = (f'<span class="muted">{T(x["description_ru"], x["description_en"])}</span>'
+                if detailed and x["description_ru"] else "")
+        ver = f' <span class="muted-inline">{esc(x["version"])}</span>' if x["version"] else ""
+        name = f'<b>{esc(x["name"])}</b>' if detailed else esc(x["name"])
+        return f'<li class="ours">{name}{ver} <span class="badge ours">AutoBuilds</span>{desc}</li>'
+    extras_html = "".join(extra_item(x) for x in extras)
     if details:
         def item(p):
             d_ru, d_en = p.get("description_ru") or p["description"], p.get("description_en") or p["description"]
@@ -754,8 +754,8 @@ def app_page(app):
                             f'<ul class="patches skipped detailed">{"".join(item(p) for p in skipped)}</ul>')
         patches = (f'<section class="card"><details{" open" if len(details) <= 40 else ""}><summary><h2>{T("Патчи", "Patches")}</h2>'
                    f'<span class="muted">{count}</span></summary>'
-                   f'<ul class="patches on detailed">{"".join(item(p) for p in on)}</ul>'
-                   + extras_html + skipped_html
+                   f'<ul class="patches on detailed">{extras_html}{"".join(item(p) for p in on)}</ul>'
+                   + skipped_html
                    + (f'<h3>{T("Выключены", "Off")}</h3><ul class="patches off detailed">{"".join(item(p) for p in off)}</ul>' if off else "")
                    + '</details></section>')
     elif app["patches_on"] or app["patches_off"] or extras:
@@ -765,7 +765,7 @@ def app_page(app):
         count = L(f"включено {n_on}" + (f", выключено {n_off}" if n_off else ""),
                   f"{n_on} on" + (f", {n_off} off" if n_off else ""))
         patches = (f'<section class="card"><details><summary><h2>{T("Патчи", "Patches")}</h2><span class="muted">{count}</span></summary>'
-                   f'<ul class="patches on">{on}</ul>' + extras_html
+                   f'<ul class="patches on">{"".join(extra_item(x, False) for x in extras)}{on}</ul>'
                    + (f'<h3>{T("Выключены", "Off")}</h3><ul class="patches off">{off}</ul>' if off else "")
                    + '</details></section>')
     history = ""
@@ -803,7 +803,7 @@ def app_page(app):
 <p class="hint only-desktop">{T("Импорт открывает Obtainium, поэтому нажмите его на телефоне. На компьютере удобнее скачать APK.",
                               "Import opens Obtainium, so tap it on your phone. On a computer, download the APK instead.")}</p>
 <section class="card"><h2>{T("Описание", "Description")}</h2>{LB(esc(desc_ru), esc(desc_en), tag="p")}</section>
-<section class="card"><h2>{T("Подробности", "Details")}</h2><dl class="facts">
+<section class="card"><div class="card-head"><h2>{T("Подробности", "Details")}</h2>{report_link(app)}</div><dl class="facts">
 {facts_html}
 </dl></section>
 {changes}
@@ -854,7 +854,7 @@ def index_page(apps, categories, categories_en=None, failures=None):
  <p>{L(f"Свежие сборки на патчах Morphe и ReVanced, новые сверху. Скачайте APK или импортируйте в {obt}, чтобы обновления приходили сами.",
        f"Fresh builds with Morphe and ReVanced patches, newest first. Download the APK or import it into {obt} to get updates automatically.")}</p>
 </section>
-{errors_banner(failures or [])}
+{errors_banner(apps)}
 <section class="toolbar" {I18N(**{"aria-label": ["Поиск и фильтры", "Search and filters"]})}>
  <input type="search" id="q" placeholder="Поиск по названию, источнику или пакету" {I18N(placeholder=["Поиск по названию, источнику или пакету", "Search by name, source or package"], **{"aria-label": ["Поиск", "Search"]})}>
  <div class="filters">
@@ -986,18 +986,49 @@ def failure_reason(e):
     return ("Сборка не удалась, подробности ниже.", "The build failed, details below.")
 
 
-def errors_banner(failures):
-    week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
-    recent = [g[0] for g in group_failures(failures) if str(g[0].get("at") or "") >= week]
-    if not recent:
-        return (f'<a class="errors-banner ok" href="errors.html">✓ {T("Ошибок сборки за неделю нет", "No build errors this week")}'
+def app_key(a):
+    return f"{a['app']}|{a['source']}|{a['channel']}"
+
+
+def app_failures(a, failures):
+    """Failed builds of one app (same app, source and channel), newest first."""
+    return [e for e in failures if e["app"] == a["app"] and str(e.get("source") or "") == a["source"]
+            and (e.get("channel") or a["channel"]) == a["channel"]]
+
+
+def app_health(a, report, failures):
+    """"ok", "bad" or "none" (no data yet) for the app's current state.
+
+    Bad: its last build failed, a failure came after its last check or
+    publication, or the published build is not on the newest versions. Old
+    failures followed by a good build are history, not a problem."""
+    r = report.get(app_key(a)) or {}
+    fails = app_failures(a, failures)
+    last_ok = max(str(r.get("at") or ""), str(a.get("published_at") or ""))
+    if r.get("status") == "failed" or r.get("behind"):
+        return "bad"
+    if fails and str(fails[0].get("at") or "") > last_ok:
+        return "bad"
+    return "ok" if r or a.get("published_at") else "none"
+
+
+def report_link(app):
+    """«Отчёт о сборках» in the app's details: green when all is well, red when not."""
+    state = app.get("health") or "none"
+    mark = {"ok": "✓ ", "bad": "⚠ "}.get(state, "")
+    return (f'<a class="report-link {state}" href="../errors.html#{esc(app["slug"])}">'
+            f'{mark}{T("Отчёт о сборках", "Build report")}</a>')
+
+
+def errors_banner(apps):
+    """Main page: only what is wrong now (see app_health), not past failures."""
+    bad = [a for a in apps if a.get("health") == "bad"]
+    if not bad:
+        return (f'<a class="errors-banner ok" href="errors.html">✓ {T("Все сборки в порядке", "All builds are fine")}'
                 f' <span class="muted">· {T("отчёт о сборках", "build report")}</span></a>')
-    last = recent[0]
-    apps = sorted({e["label"] for e in recent})
-    day = fmt_date(last.get("at"))  # RU shows the bare date: «последняя» pushed the line to two rows
-    return (f'<a class="errors-banner" href="errors.html"><b>⚠ {T("Ошибки сборки", "Build errors")}: {len(recent)}</b>'
-            f' <span class="muted">{T("за 7 дней", "in 7 days")} · {esc(", ".join(apps))} · '
-            f'{T(day, "latest " + day)}</span>'
+    names = ", ".join(sorted({a["label"] for a in bad}))
+    return (f'<a class="errors-banner" href="errors.html"><b>⚠ {T("Проблемы со сборкой", "Build problems")}: {len(bad)}</b>'
+            f' <span class="muted">{esc(names)}</span>'
             f' <span class="more">{T("Ещё", "Details")} →</span></a>')
 
 
@@ -1009,7 +1040,9 @@ def fmt_datetime(iso):
     return dt.strftime("%d.%m.%Y %H:%M")
 
 
-def failure_cards(failures):
+def failure_cards(failures, in_app=False):
+    """One card per failed build attempt; in_app: inside an app's report item,
+    so the heading names the app version instead of the app."""
     rows = []
     for group in group_failures(failures):
         e = group[0]
@@ -1046,8 +1079,10 @@ def failure_cards(failures):
         tech = (f'<details class="tech"><summary>{T("Техническая ошибка", "Technical error")}</summary><pre>{esc(chr(10).join(errors))}</pre></details>'
                 if errors else "")
         dev = ' <span class="badge dev">DEV</span>' if e.get("channel") == "dev" else ""
+        heading = (f"<h4>APK {esc(str(e.get('app_version') or '?'))}</h4>" if in_app else
+                   f"<h2>{esc(e['label'])} <span class=\"source\">{esc(e.get('source', ''))}</span>{dev}</h2>")
         rows.append(f"""<article class="card error-card">
- <div class="error-head"><h2>{esc(e['label'])} <span class="source">{esc(e.get('source', ''))}</span>{dev}</h2><span class="muted">{esc(fmt_datetime(e.get('at')))}</span></div>
+ <div class="error-head">{heading}<span class="muted">{esc(fmt_datetime(e.get('at')))}</span></div>
  {reason_html}
  <dl class="facts">{dl}</dl>
  {memo}{tech}
@@ -1111,85 +1146,111 @@ def _ver(used, newest):
     return esc(used or newest)
 
 
-def summary_rows(apps, report):
-    rows = []
-    for a in sorted(apps, key=lambda a: a["label"].lower()):
-        r = report.get(f"{a['app']}|{a['source']}|{a['channel']}") or {}
-        used, newest = r.get("used") or {}, r.get("newest") or {}
-        behind = r.get("behind") or []
-        if not r:
-            state = f'<span class="muted">{T("нет данных", "no data")}</span>'
-        elif behind:
-            state = f'<span class="state warn">⚠ {T("не всё последнее", "not all latest")}</span>'
-        else:
-            state = f'<span class="state ok">✓ {T("всё последнее", "all latest")}</span>'
-        cells = [(("APK", "APK"), _ver(used.get("app_version") or a["app_version"], newest.get("app_version"))),
-                 (("Патчи", "Patches"), _ver(used.get("patch_version") or a["patch_version"], newest.get("patch_version"))),
-                 (("Инструмент", "Tool"), _ver(used.get("cli"), newest.get("cli")))]
-        store = newest.get("app_version_store")
-        if store and store != (newest.get("app_version") or used.get("app_version")):
-            cells.append((("В магазине", "In the store"), esc(store)))
-        line = " · ".join(f'{T(*k)} {v}' for k, v in cells if v)
-        notes = "".join(f'<li>{L(*behind_reason(b))}</li>' for b in behind)
-        rows.append(f"""<article class="card report-card">
- <div class="error-head"><h3><a href="feed/{esc(a['slug'])}.html">{esc(a['label'])}</a> <span class="source">{esc(a['source'])}</span>{' <span class="badge dev">DEV</span>' if a['channel'] == 'dev' else ''}</h3>{state}</div>
- <p class="report-line">{line}</p>{'<ul class="behind-list">' + notes + '</ul>' if notes else ''}
-</article>""")
-    return rows
+def extra_sources(a):
+    """[(source, version)] of our patches in the app's release (the updater)."""
+    out = {}
+    for x in a.get("extras") or []:
+        out.setdefault(x["source"], x["version"])
+    return list(out.items())
 
 
-def success_cards(apps, report):
-    labels = {f"{a['app']}|{a['source']}|{a['channel']}": a for a in apps}
-    items = sorted((r for r in report.values() if r.get("status") == "published"),
-                   key=lambda r: str(r.get("at") or ""), reverse=True)
-    rows = []
-    for r in items:
-        a = labels.get(f"{r.get('app')}|{r.get('source')}|{r.get('channel')}")
-        label = a["label"] if a else get_app_label(r.get("app", ""))
-        used = r.get("used") or {}
+def report_line(a, r):
+    used, newest = r.get("used") or {}, r.get("newest") or {}
+    cells = [(("APK", "APK"), _ver(used.get("app_version") or a["app_version"], newest.get("app_version"))),
+             (("Патчи", "Patches"), _ver(used.get("patch_version") or a["patch_version"], newest.get("patch_version")))]
+    cells += [((src, src), esc(ver)) for src, ver in extra_sources(a) if ver]
+    cells.append((("Инструмент", "Tool"), _ver(used.get("cli"), newest.get("cli"))))
+    store = newest.get("app_version_store")
+    if store and store != (newest.get("app_version") or used.get("app_version")):
+        cells.append((("В магазине", "In the store"), esc(store)))
+    return " · ".join(f'{T(*k)} {v}' for k, v in cells if v)
+
+
+STATUS = {"published": ("опубликована новая сборка", "a new build was published"),
+          "skipped": ("новой сборки не потребовалось", "no new build was needed"),
+          "failed": ("сборка не удалась", "the build failed")}
+
+
+def app_report_item(a, r, failures):
+    """One app on the build report: a collapsible card (like the patch list),
+    its summary line on top; opened, its last check, good and failed builds."""
+    health = a.get("health") or "none"
+    behind = r.get("behind") or []
+    if health == "bad":
+        text = (T("не всё последнее", "not all latest") if behind and r.get("status") != "failed"
+                else T("последняя сборка не удалась", "the last build failed"))
+        state = f'<span class="state bad">⚠ {text}</span>'
+    elif health == "ok":
+        state = f'<span class="state ok">✓ {T("всё последнее", "all latest")}</span>'
+    else:
+        state = f'<span class="muted">{T("нет данных", "no data")}</span>'
+    extras = "".join(f' <span class="source">{esc(src)}</span>' for src, _ in extra_sources(a))
+    dev = ' <span class="badge dev">DEV</span>' if a["channel"] == "dev" else ""
+    notes = "".join(f'<li>{L(*behind_reason(b))}</li>' for b in behind)
+
+    last = ""
+    if r:
         run, trigger = run_info(r)
-        behind = r.get("behind") or []
-        state = (f'<span class="state warn">⚠ {T("удачно, но не всё последнее", "built, but not all latest")}</span>' if behind
-                 else f'<span class="state ok">✓ {T("всё последнее", "all latest")}</span>')
-        facts = [(("Версия приложения", "App version"), esc(str(used.get("app_version") or ""))),
-                 (("Версия патчей", "Patch version"), esc(str(used.get("patch_version") or ""))),
-                 (("Инструмент", "Tool"), esc(str(used.get("cli") or ""))),
+        status = STATUS.get(r.get("status") or "")
+        facts = [(("Время", "Time"), esc(fmt_datetime(r.get("at")))),
+                 (("Итог", "Result"), T(*status) if status else ""),
                  (("Запуск", "Run"), run), (("Причина запуска", "Why it ran"), trigger)]
-        dl = "".join(f"<dt>{T(*k)}</dt><dd>{v}</dd>" for k, v in facts if v)
-        notes = "".join(f'<li>{L(*behind_reason(b))}</li>' for b in behind)
-        rows.append(f"""<article class="card error-card">
- <div class="error-head"><h3>{esc(label)} <span class="source">{esc(r.get('source', ''))}</span></h3><span class="muted">{esc(fmt_datetime(r.get('at')))}</span></div>
- {state}
- <dl class="facts">{dl}</dl>{'<ul class="behind-list">' + notes + '</ul>' if notes else ''}
-</article>""")
-    return rows
+        last = (f'<h4>{T("Последняя проверка", "Last check")}</h4><dl class="facts">'
+                + "".join(f"<dt>{T(*k)}</dt><dd>{v}</dd>" for k, v in facts if v) + "</dl>")
+
+    good = []
+    if a.get("release_url"):
+        good.append(f'<li><a href="{esc(a["release_url"])}" rel="noopener">{esc(a["release_tag"])}</a>'
+                    f' · {esc(a["date"])} <span class="badge release">{T("на сайте", "on the site")}</span></li>')
+    good += [f'<li><a href="{esc(h["url"])}" rel="noopener">{esc(h["name"])}</a>'
+             f'{" · " + esc(h["date"]) if h["date"] else ""}</li>' for h in a.get("history") or []]
+    fails = failure_cards(app_failures(a, failures), in_app=True)
+    good_html = (f'<ul class="build-list">{"".join(good)}</ul>' if good
+                 else f'<p class="muted">{T("Пока нет.", "None yet.")}</p>')
+    fail_html = "".join(fails) or f'<p class="muted">{T("Неудачных сборок нет.", "No failed builds.")}</p>'
+    return f"""<details class="card report-card" id="{esc(a['slug'])}">
+ <summary><div class="report-sum">
+  <div class="error-head"><h3>{esc(a['label'])} <span class="source">{esc(a['source'])}</span>{extras}{dev}</h3>{state}</div>
+  <p class="report-line">{report_line(a, r)}</p>
+ </div></summary>
+ {'<ul class="behind-list">' + notes + '</ul>' if notes else ''}
+ {last}
+ <h4>{T("Удачные сборки", "Successful builds")} <span class="muted">{len(good)}</span></h4>{good_html}
+ <h4>{T("Неудачные сборки", "Failed builds")} <span class="muted">{len(fails)}</span></h4>{fail_html}
+ <p><a href="feed/{esc(a['slug'])}.html">{T("Страница приложения", "App page")} →</a></p>
+</details>"""
+
+
+# Opens the app named in the address (errors.html#<slug>, the link on the app page).
+OPEN_FROM_HASH = ("<script>(function(){function o(){var d=document.getElementById(decodeURIComponent(location.hash.slice(1)));"
+                  "if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'});}}"
+                  "o();window.addEventListener('hashchange',o);})();</script>")
 
 
 def errors_page(failures, apps=(), report=None):
     report = report or {}
-    summary = summary_rows(apps, report)
-    failed = failure_cards(failures)
-    good = success_cards(apps, report)
-    no_report = "" if report else (f'<p class="muted">{T("Сравнение с новейшими версиями и удачные сборки появятся после следующей автосборки.", "Comparison with the newest versions and successful builds appear after the next automatic build.")}</p>')
-
-    def section(id_, ru, en, rows, empty_ru, empty_en, open_=True):
-        body = "\n".join(rows) if rows else f'<p class="muted">{T(empty_ru, empty_en)}</p>'
-        return (f'<section class="report-section" id="{id_}"><details{" open" if open_ else ""}><summary><h2>{T(ru, en)}</h2>'
-                f'<span class="muted">{len(rows)}</span></summary>{body}</details></section>')
+    items = [app_report_item(a, report.get(app_key(a)) or {}, failures)
+             for a in sorted(apps, key=lambda a: a["label"].lower())]
+    known = {(a["app"], a["source"]) for a in apps}
+    other = failure_cards([e for e in failures if (e["app"], str(e.get("source") or "")) not in known])
+    bad = sum(a.get("health") == "bad" for a in apps)
+    no_report = "" if report else (f'<p class="muted">{T("Сравнение с новейшими версиями появится после следующей автосборки.", "Comparison with the newest versions appears after the next automatic build.")}</p>')
+    other_html = (f'<section class="report-section"><details><summary><h2>{T("Приложения не из каталога", "Apps not in the catalog")}</h2>'
+                  f'<span class="muted">{len(other)}</span></summary>{"".join(other)}</details></section>') if other else ""
     return (head("Отчёт о сборках — AutoBuilds", "Что опубликовано, что новее и почему сборки не удались.", 0,
                  title_en="Build report — AutoBuilds", description_en="What is published, what is newer and why builds failed.")
             + "<body>\n" + topbar(0, back=True) + f"""<main class="wrap app-page">
 <section class="intro">
  <h1>{T("Отчёт о сборках", "Build report")}</h1>
- <p>{T("Что опубликовано и на каких версиях, что уже вышло новее и почему не взято, какие сборки не получились. Неудачные сборки не трогают опубликованные: на сайте остаётся последняя удачная.",
-       "What is published and on which versions, what newer is out and why it was not used, which builds failed. Failed builds do not touch published ones: the site keeps the last good build.")}</p>
+ <p>{T("Нажмите на приложение, чтобы увидеть его последнюю проверку, удачные и неудачные сборки. Неудачные сборки не трогают опубликованные: на сайте остаётся последняя удачная.",
+       "Tap an app to see its last check, successful and failed builds. Failed builds do not touch published ones: the site keeps the last good build.")}</p>
+ <p class="muted">{T(f"Приложений: {len(items)} · с проблемами: {bad}", f"Apps: {len(items)} · with problems: {bad}")}</p>
  {no_report}
- <nav class="report-nav"><a href="#summary">{T("Сводка", "Summary")}</a><a href="#failed">{T("Провальные", "Failed")} ({len(failed)})</a><a href="#ok">{T("Удачные", "Successful")} ({len(good)})</a></nav>
 </section>
-{section("summary", "Сводка: опубликовано и новейшее", "Summary: published and newest", summary, "Нет приложений.", "No apps.")}
-{section("failed", "Провальные сборки", "Failed builds", failed, "Провальных сборок нет.", "No failed builds.")}
-{section("ok", "Удачные сборки", "Successful builds", good, "Пока нет данных об удачных сборках.", "No data about successful builds yet.", open_=False)}
+<section class="report-section" id="apps">{"".join(items) or T("Нет приложений.", "No apps.")}</section>
+{other_html}
 </main>
+{OPEN_FROM_HASH}
 """ + footer(0) + "</body>\n</html>\n")
 
 
@@ -1357,6 +1418,10 @@ def build(out_dir, releases, icons=False):
         fetch_icons(apps, out_dir)
         fetch_patch_details(apps)
     translate_apps(apps, Translator(online=icons))
+    failures = load_failures(apps)
+    report = load_report()
+    for app in apps:
+        app["health"] = app_health(app, report, failures)
     written, kept = 0, 0
     (out_dir / "feed").mkdir(parents=True, exist_ok=True)
     for app in apps:
@@ -1369,8 +1434,7 @@ def build(out_dir, releases, icons=False):
             continue
         (out_dir / "feed" / f"{app['slug']}.html").write_text(page, encoding="utf-8")
         written += 1
-    failures = load_failures(apps)
-    (out_dir / "errors.html").write_text(errors_page(failures, apps, load_report()), encoding="utf-8")
+    (out_dir / "errors.html").write_text(errors_page(failures, apps, report), encoding="utf-8")
     (out_dir / "index.html").write_text(index_page(apps, categories, meta_all.get("_categories_en"), failures), encoding="utf-8")
     print(f"Site: {len(apps)} apps in catalog, {written} app pages written, {kept} kept minimal")
     return apps
