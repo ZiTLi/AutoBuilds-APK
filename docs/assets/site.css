@@ -79,7 +79,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--border);backgr
 .bulk .btn-download-all:disabled{opacity:.5;cursor:default}
 button.btn{font:inherit;cursor:pointer}
 .avatar{flex:none;display:inline-grid;place-items:center;width:48px;height:48px;border-radius:12px;color:#fff;font-weight:750;font-size:22px;object-fit:cover}
-.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:650;border:1px solid var(--border);color:var(--muted);vertical-align:1px}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:8px;font-weight:650;border:1px solid var(--border);color:var(--muted);vertical-align:1px}
 .badge.dev,.badge.prerelease{border-color:var(--dev);color:var(--dev)}
 .badge.release{border-color:var(--release);color:var(--release)}
 
