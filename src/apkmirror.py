@@ -1,5 +1,4 @@
 import re
-import json
 import time
 import logging
 from bs4 import BeautifulSoup
@@ -508,328 +507,260 @@ def find_release_page_from_main(
         logging.debug(f"Error scraping main page for release URL: {e}")
         return None
 
-def get_download_link(version: str, app_name: str, config: dict, arch: str = None) -> str:
-    global _blocked_by_cloudflare, _last_version_published_at
-    _last_version_published_at = None
-    _blocked_by_cloudflare = False
-    _main_page_cache.clear()
-    if not version:
-        logging.error(f"No version provided for {app_name}")
-        return None
-    # Strip variant suffix from CLI version string (e.g., "18.0.3.954559732-release-arm64-v8a" -> "18.0.3.954559732")
-    # The variant info is used for filtering, not URL construction.
-    original_version = version
-    want_prerelease = bool(re.search(r'(?:^|[-_. ])(?:beta|alpha)(?:$|[-_. ])', original_version, re.IGNORECASE))
-    version = extract_base_version(version)
-    if version != original_version:
-        logging.info(f"Stripped variant from version: {original_version} -> {version}")
-        
-    target_arch = arch if (arch and arch != "universal") else config.get('arch', 'universal')
-    
-    criteria = [config['type'], target_arch, config['dpi']]
-    
-    # --- UNIVERSAL URL FINDER WITH VALIDATION ---
-    # Extract build number if present (e.g., "32.30.0(1575420)" -> version="32.30.0", build="1575420")
-    build_number = None
-    build_format = None
-    
-    # Check for parentheses format: "32.30.0(1575420)"
-    build_match = re.search(r'\((\d+)\)$', version)
-    if build_match:
-        build_number = build_match.group(1)
-        build_format = 'parentheses'
-        version = version[:build_match.start()]
-    else:
-        # Check for build suffix format: "6.6 build 002"
-        build_match = re.search(r'\s+build\s+(\d+)$', version, re.IGNORECASE)
-        if build_match:
-            build_number = build_match.group(1)
-            build_format = 'build_suffix'
-            version = version[:build_match.start()]
-        else:
-            # Try to fetch build number from APKMirror for this version
-            build_number, build_format = get_build_number_for_version(version, config)
-            if build_number:
-                logging.info(f"Found build number {build_number} for version {version} (format: {build_format})")
+_PRERELEASE = re.compile(r'(?:^|[-_. ])(?:beta|alpha)(?:$|[-_. ])', re.IGNORECASE)
 
-    if _blocked_by_cloudflare:
-        return None
-    
-    version_parts = version.split('.')
-    found_soup = None
-    correct_version_page = False
-    
-    # --- PRIMARY APPROACH: Scrape the main app page for the correct release URL ---
-    # This is more reliable than constructing URLs from config fields, because
-    # APKMirror's actual URL slugs often differ from config values
-    # (e.g., 'duolingo' slug vs 'duolingo-language-lessons' actual release name)
-    scraped_url = find_release_page_from_main(
-        version, config, build_number, build_format, allow_prerelease=want_prerelease
-    )
-    def _has_version_token(text: str, ver: str) -> bool:
-        if not text or not ver:
-            return False
-        for cand in (ver, ver.replace(".", "-")):
-            if re.search(rf"(?<![\d.]){re.escape(cand)}(?![\d.])", text):
-                return True
+
+def _has_version_token(text: str, ver: str) -> bool:
+    """``ver`` (dotted or dashed) appears in ``text`` as a whole version."""
+    if not text or not ver:
         return False
+    for cand in (ver, ver.replace(".", "-")):
+        if re.search(rf"(?<![\d.]){re.escape(cand)}(?![\d.])", text):
+            return True
+    return False
 
+
+def _split_build_number(version: str, config: dict) -> tuple[str, str | None, str | None]:
+    """Split "32.30.0(1575420)" / "6.6 build 002" into (version, build, format).
+
+    Without a build in the string, ask APKMirror whether this version has one.
+    """
+    match = re.search(r'\((\d+)\)$', version)
+    if match:
+        return version[:match.start()], match.group(1), 'parentheses'
+    match = re.search(r'\s+build\s+(\d+)$', version, re.IGNORECASE)
+    if match:
+        return version[:match.start()], match.group(1), 'build_suffix'
+    build_number, build_format = get_build_number_for_version(version, config)
+    if build_number:
+        logging.info(f"Found build number {build_number} for version {version} (format: {build_format})")
+    return version, build_number, build_format
+
+
+def _release_url_candidates(config: dict, ver_str: str) -> list[str]:
+    """Guessed release page URLs for one dashed version string, best first."""
+    release_name = config.get('release_prefix', config['name'])
+    # URL-encode the release name to handle unicode characters like ․
+    encoded_release_name = quote(release_name, safe='')
+    org = config.get('org', '')
+    encoded_org = quote(org, safe='')
+    urls = []
+    for app_slug in _app_slug_candidates(config):
+        encoded_name = quote(app_slug, safe='')
+        prefix = f"{base_url}/apk/{org}/{encoded_name}/"
+        names = [encoded_release_name]
+        if release_name != app_slug:
+            names.append(encoded_name)
+        if org and org != release_name and org != app_slug:
+            names.append(encoded_org)
+        # Prefer the explicit release slug; it is more stable than a display
+        # name and supports apps whose title changes over time.
+        for suffix in ("-release/", "/"):
+            urls.extend(f"{prefix}{name}-{ver_str}{suffix}" for name in names)
+    return list(dict.fromkeys(urls))
+
+
+def _url_version_strings(version_parts: list[str], depth: int, build_number: str | None,
+                         build_format: str | None) -> tuple[str, str]:
+    """(dashed, dotted) version for a URL guess; the build is appended at full depth."""
+    ver_str = "-".join(version_parts[:depth])
+    ver_dot = ".".join(version_parts[:depth])
+    if build_number and depth == len(version_parts):
+        if build_format == 'build_suffix':
+            ver_str = f"{ver_str}-build-{build_number}"          # 6-6-build-006
+        else:
+            parts = version_parts[:depth]
+            parts[-1] = parts[-1] + build_number                 # 32-30-01575420
+            ver_str = "-".join(parts)
+    return ver_str, ver_dot
+
+
+def _is_exact_release_page(soup, version_checks: list[str]) -> bool:
+    """The page has a variants table and names one of ``version_checks``."""
+    if soup.find('div', class_='variants-table') is None:
+        return False
+    checks = [c for c in dict.fromkeys(version_checks) if c]
+    page_text = soup.get_text()
+    if any(_has_version_token(page_text, c) for c in checks):
+        return True
+    title_tag = soup.find('title')
+    nodes = [*soup.find_all(['h1', 'h2', 'h3']), *([title_tag] if title_tag else [])]
+    return any(_has_version_token(node.get_text(), c) for node in nodes for c in checks)
+
+
+def _probe_release_urls(config: dict, version: str, build_number: str | None,
+                        build_format: str | None):
+    """Guess release page URLs from the config.
+
+    Returns (soup, exact): the exact release page, or a page with a variants
+    table that may list several versions (exact False), or (None, False).
+    Raises ApkMirrorBlocked when the site stopped answering.
+    """
+    global _blocked_by_cloudflare
+    version_parts = version.split('.')
+    # Exact version, plus a trailing '.0' trim; never drop non-zero parts.
+    depths = [len(version_parts)]
+    if len(version_parts) >= 3 and version_parts[-1] == '0':
+        depths.append(len(version_parts) - 1)
+
+    fallback_soup = None
+    # Consecutive raw network failures (timeouts/connection errors), as
+    # opposed to real HTTP responses. A 404 means the guess was simply wrong.
+    # Two timeouts in a row mean apkmirror.com is not responding for this
+    # runner, so stop rather than spend 20s per remaining guess; the caller
+    # falls through to the next configured source.
+    consecutive_network_errors = 0
+    for depth in depths:
+        ver_str, ver_dot = _url_version_strings(version_parts, depth, build_number, build_format)
+        version_checks = [version, version.replace('.', '-'), ver_str, ver_dot]
+        if build_number:
+            if build_format == 'build_suffix':
+                version_checks.append(f"{version} build {build_number}")
+                version_checks.append(f"{version.replace('.', '-')}-build-{build_number}")
+            else:
+                version_checks.append(f"{version}({build_number})")
+
+        for url in _release_url_candidates(config, ver_str):
+            if _blocked_by_cloudflare:
+                raise ApkMirrorBlocked("APKMirror blocked this runner")
+            logging.info(f"Checking potential release URL: {url}")
+            try:
+                response = _cf_get(url)
+            except ApkMirrorBlocked:
+                raise
+            except Exception as e:
+                logging.warning(f"Error checking {url}: {str(e)[:50]}")
+                consecutive_network_errors += 1
+                if consecutive_network_errors >= 2:
+                    logging.warning(
+                        "apkmirror.com is not responding (2 consecutive network "
+                        "errors) - giving up on URL guessing for this build"
+                    )
+                    _blocked_by_cloudflare = True
+                    raise ApkMirrorBlocked("apkmirror.com is not responding")
+                continue
+            consecutive_network_errors = 0
+            if response.status_code == 404:
+                logging.info(f"URL not found (404): {url}")
+                continue
+            if response.status_code != 200:
+                logging.warning(f"URL {url} returned status {response.status_code}")
+                continue
+            soup = BeautifulSoup(response.content, "html.parser")
+            if _is_exact_release_page(soup, version_checks):
+                logging.info(f"✓ Correct version page found: {response.url}")
+                return soup, True
+            logging.warning(f"Page found but not a variant release for version {version}: {url}")
+            if fallback_soup is None and soup.find('div', class_='variants-table') is not None:
+                fallback_soup = soup
+                logging.warning("Saved as fallback page (may list multiple versions)")
+    return fallback_soup, False
+
+
+def _find_release_page(app_name: str, version: str, config: dict, build_number: str | None,
+                       build_format: str | None, scraped_url: str | None):
+    """The release page for ``version``: (soup, exact) or (None, False).
+
+    First ``scraped_url``, the release link listed on the app's main page
+    (APKMirror's slugs often differ from config values, e.g. 'duolingo' vs
+    'duolingo-language-lessons'), then URLs guessed from the config.
+    Raises ApkMirrorBlocked when the site declined this runner.
+    """
     if scraped_url:
         logging.info(f"Trying scraped release URL: {scraped_url}")
         try:
             response = _cf_get(scraped_url)
             if response.status_code == 200:
                 soup = BeautifulSoup(response.content, "html.parser")
-                page_text = soup.get_text()
-                if _has_version_token(page_text, version):
+                if _has_version_token(soup.get_text(), version):
                     logging.info(f"✓ Scraped release page validated: {response.url}")
-                    found_soup = soup
-                    correct_version_page = True
-                else:
-                    logging.warning(f"Scraped URL returned page but version {version} not found in content")
+                    return soup, True
+                logging.warning(f"Scraped URL returned page but version {version} not found in content")
         except ApkMirrorBlocked:
-            return None
+            raise
         except Exception as e:
             logging.warning(f"Error fetching scraped URL: {e}")
 
-    # Once Cloudflare has challenged or rate-limited this runner, generated URL probes cannot
-    # succeed. Stop here so one app does not emit misleading 404s for every
-    # possible release slug and the configured fallback can run immediately.
+    # Once Cloudflare has challenged or rate-limited this runner, generated
+    # URL probes cannot succeed: stop so the configured fallback runs at once.
     if _blocked_by_cloudflare:
-        return None
-    
-    # --- FALLBACK: Construct URLs from config fields ---
-    # Only used if scraping the main page didn't work
-    if not correct_version_page:
-        logging.info("Scraping didn't find the page, falling back to URL construction...")
-        # Use release_prefix if available, otherwise use app name
-        release_name = config.get('release_prefix', config['name'])
-        app_slugs = _app_slug_candidates(config)
-        
-        url_depths = [len(version_parts)]
-        if len(version_parts) >= 3 and version_parts[-1] == '0':
-            url_depths.append(len(version_parts) - 1)
+        raise ApkMirrorBlocked("APKMirror blocked this runner")
 
-        # Consecutive raw network failures (timeouts/connection errors) across the
-        # guessed-URL probes below, as opposed to real HTTP responses (200/404/etc).
-        # A 404 means the site is reachable and this guess was simply wrong, so it
-        # never touches this counter. Two timeouts in a row mean apkmirror.com is
-        # not responding at all for this runner right now, so there is no point
-        # spending 20s per remaining guess only to time out on every one of them -
-        # the existing _blocked_by_cloudflare flag already short-circuits this
-        # function and lets the caller fall through to the next configured source.
-        consecutive_network_errors = 0
-
-        # Probe exact version (and optional trailing '.0' trim only; never drop non-zero parts)
-        for i in url_depths:
-            current_ver_str = "-".join(version_parts[:i])
-            current_ver_dot = ".".join(version_parts[:i])
-            
-            # If build number exists, append it to the last version part in URL
-            if build_number and i == len(version_parts):
-                if build_format == 'build_suffix':
-                    # e.g., "6-6" + "build-006" -> "6-6-build-006"
-                    current_ver_str = current_ver_str + "-build-" + build_number
-                else:
-                    # e.g., "32-30-0" + "1575420" -> "32-30-01575420"
-                    parts = version_parts[:i]
-                    parts[-1] = parts[-1] + build_number
-                    current_ver_str = "-".join(parts)
-            
-            # Generate ALL possible URL patterns in priority order
-            url_patterns = []
-            
-            # URL-encode the release_name to handle unicode characters like ․
-            encoded_release_name = quote(release_name, safe='')
-            org = config.get('org', '')
-            encoded_org = quote(org, safe='')
-
-            for app_slug in app_slugs:
-                encoded_name = quote(app_slug, safe='')
-
-                # Prefer the explicit release slug; it is more stable than a
-                # display name and supports apps whose title changes over time.
-                url_patterns.append(f"{base_url}/apk/{org}/{encoded_name}/{encoded_release_name}-{current_ver_str}-release/")
-
-                if release_name != app_slug:
-                    url_patterns.append(f"{base_url}/apk/{org}/{encoded_name}/{encoded_name}-{current_ver_str}-release/")
-
-                if org and org != release_name and org != app_slug:
-                    url_patterns.append(f"{base_url}/apk/{org}/{encoded_name}/{encoded_org}-{current_ver_str}-release/")
-
-                url_patterns.append(f"{base_url}/apk/{org}/{encoded_name}/{encoded_release_name}-{current_ver_str}/")
-
-                if release_name != app_slug:
-                    url_patterns.append(f"{base_url}/apk/{org}/{encoded_name}/{encoded_name}-{current_ver_str}/")
-
-                if org and org != release_name and org != app_slug:
-                    url_patterns.append(f"{base_url}/apk/{org}/{encoded_name}/{encoded_org}-{current_ver_str}/")
-            
-            # Remove duplicate patterns
-            url_patterns = list(dict.fromkeys(url_patterns))
-            
-            for url in url_patterns:
-                if _blocked_by_cloudflare:
-                    return None
-                logging.info(f"Checking potential release URL: {url}")
-                
-                try:
-                    response = _cf_get(url)
-                    consecutive_network_errors = 0
-                    if response.status_code == 200:
-                        soup = BeautifulSoup(response.content, "html.parser")
-                        page_text = soup.get_text()
-                        
-                        # VALIDATION: Check if this page actually serves variants for our version
-                        has_variants = soup.find('div', class_='variants-table') is not None
-                        version_checks = [
-                            version,
-                            version.replace('.', '-'),
-                            current_ver_str,
-                            current_ver_dot,
-                        ]
-                        if build_number:
-                            if build_format == 'build_suffix':
-                                version_checks.append(f"{version} build {build_number}")
-                                version_checks.append(f"{version.replace('.', '-')}-build-{build_number}")
-                            else:
-                                version_checks.append(f"{version}({build_number})")
-
-                        title_tag = soup.find('title')
-                        headings = soup.find_all(['h1', 'h2', 'h3'])
-                        
-                        is_correct_page = False
-                        for check in dict.fromkeys(c for c in version_checks if c):
-                            if _has_version_token(page_text, check) and has_variants:
-                                is_correct_page = True
-                                break
-                        if not is_correct_page and has_variants:
-                            for node in [*headings, *([title_tag] if title_tag else [])]:
-                                node_text = node.get_text()
-                                if any(_has_version_token(node_text, c) for c in version_checks if c):
-                                    is_correct_page = True
-                                    break
-                        
-                        if is_correct_page:
-                            logging.info(f"✓ Correct version page found: {response.url}")
-                            found_soup = soup
-                            correct_version_page = True
-                            break
-                        else:
-                            logging.warning(f"Page found but not a variant release for version {version}: {url}")
-                            if has_variants and found_soup is None:
-                                found_soup = soup
-                                logging.warning("Saved as fallback page (may list multiple versions)")
-                            continue
-                            
-                    elif response.status_code == 404:
-                        logging.info(f"URL not found (404): {url}")
-                        continue
-                    else:
-                        logging.warning(f"URL {url} returned status {response.status_code}")
-                        continue
-                        
-                except ApkMirrorBlocked:
-                    return None
-                except Exception as e:
-                    logging.warning(f"Error checking {url}: {str(e)[:50]}")
-                    consecutive_network_errors += 1
-                    if consecutive_network_errors >= 2:
-                        logging.warning(
-                            "apkmirror.com is not responding (2 consecutive network "
-                            "errors) - giving up on URL guessing for this build"
-                        )
-                        _blocked_by_cloudflare = True
-                        return None
-                    continue
-
-            if correct_version_page:
-                break
-    
-    # If we didn't find the exact version page but found a fallback
-    if not correct_version_page and found_soup:
+    logging.info("Scraping didn't find the page, falling back to URL construction...")
+    soup, exact = _probe_release_urls(config, version, build_number, build_format)
+    if soup is not None and not exact:
         logging.warning(f"Using fallback page for {app_name} {version} (may contain multiple versions)")
-    
-    if not found_soup:
-        logging.error(f"Could not find any release page for {app_name} {version}")
-        return None
+    return soup, exact
 
-    if correct_version_page:
-        _last_version_published_at = _extract_release_published_at(found_soup)
 
-    # --- VARIANT FINDER (scoped to variants-table first to avoid sidebar links) ---
-    table = found_soup.find('div', class_='variants-table')
-    rows = table.find_all('div', class_='table-row') if table else []
-    if not rows:
-        rows = [
-            r for r in found_soup.find_all('div', class_='table-row')
-            if any(
-                ('-android-apk-download' in a['href'] or a['href'].rstrip('/').endswith('-download'))
-                and not a['href'].endswith('#disqus_thread')
-                for a in r.find_all('a', href=True)
-            )
-        ]
-    download_page_url = None
-    
-    def _row_matches(
-        row_text: str,
-        type_override: str | None = None,
-        *,
-        ignore_dpi: bool = False,
-        ignore_type: bool = False,
-    ) -> bool:
+def _is_header_row(row_text: str) -> bool:
+    r = row_text.lower()
+    return 'variant' in r and 'arch' in r
+
+
+def _is_download_href(href: str) -> bool:
+    return (('-android-apk-download' in href or href.rstrip('/').endswith('-download'))
+            and not href.endswith('#disqus_thread'))
+
+
+class _VariantPicker:
+    """Chooses the best download row on a release page for one config."""
+
+    def __init__(self, soup, config: dict, target_arch: str, version: str):
+        self.config = config
+        self.target_arch = (target_arch or 'universal').lower()
+        self.raw_target_arch = target_arch
+        self.version = version
+        table = soup.find('div', class_='variants-table')
+        rows = table.find_all('div', class_='table-row') if table else []
+        if not rows:
+            rows = [r for r in soup.find_all('div', class_='table-row')
+                    if any(_is_download_href(a['href']) for a in r.find_all('a', href=True))]
+        self.rows = rows
+
+    def _row_matches(self, row_text: str, type_override: str | None = None, *,
+                     ignore_dpi: bool = False, ignore_type: bool = False) -> bool:
         r = row_text.lower()
         if 'variant' in r and 'arch' in r and 'version' in r:
-            return False  # Skip header row
+            return False  # header row
 
-        c_type = (type_override if type_override is not None else (config.get('type') or '')).lower()
+        c_type = (type_override if type_override is not None
+                  else (self.config.get('type') or '')).lower()
         if not ignore_type and c_type and c_type not in r:
             return False
 
-        t_arch = (target_arch or 'universal').lower()
-        if t_arch in ['universal', 'noarch']:
-            if not any(a in r for a in ['universal', 'noarch', 'arm64-v8a', 'armeabi-v7a', 'arm64', 'arm']):
+        t_arch = self.target_arch
+        if t_arch in ('universal', 'noarch'):
+            if not any(a in r for a in ('universal', 'noarch', 'arm64-v8a', 'armeabi-v7a', 'arm64', 'arm')):
                 return False
         elif t_arch not in r and 'universal' not in r and 'noarch' not in r:
             return False
 
         if ignore_dpi:
             return True
+        c_dpi = (self.config.get('dpi') or 'nodpi').lower()
+        if c_dpi in ('nodpi', '120-640dpi', 'all', '') or c_dpi in r:
+            return True  # all DPIs acceptable for universal/nodpi/bundle
+        dpi_num = re.fullmatch(r'(\d+)dpi', c_dpi)
+        if not dpi_num:
+            return False
+        target_dpi = int(dpi_num.group(1))
+        return any(int(lo) <= target_dpi <= int(hi)
+                   for lo, hi in re.findall(r'(\d+)-(\d+)dpi', r))
 
-        c_dpi = (config.get('dpi') or 'nodpi').lower()
-        if c_dpi in ['nodpi', '120-640dpi', 'all', '']:
-            # All DPIs acceptable for universal/nodpi/bundle
-            pass
-        elif c_dpi not in r:
-            dpi_num = re.fullmatch(r'(\d+)dpi', c_dpi)
-            if dpi_num:
-                target_dpi = int(dpi_num.group(1))
-                in_range = any(
-                    int(lo) <= target_dpi <= int(hi)
-                    for lo, hi in re.findall(r'(\d+)-(\d+)dpi', r)
-                )
-                if not in_range:
-                    return False
-            else:
-                return False
-
-        return True
-
-    # Helper to find download link in a row
-    def _extract_row_link(row) -> str | None:
+    @staticmethod
+    def _row_link(row) -> str | None:
         for a in row.find_all('a', href=True):
-            href = a['href']
-            if '-android-apk-download' in href or href.rstrip('/').endswith('-download'):
-                if not href.endswith('#disqus_thread'):
-                    return base_url + href
+            if _is_download_href(a['href']):
+                return base_url + a['href']
         link = row.find('a', class_='accent_color')
         if link and 'href' in link.attrs and not link['href'].endswith('#disqus_thread'):
             return base_url + link['href']
         return None
 
-    def _arch_priority(row_text: str) -> int:
+    def _arch_priority(self, row_text: str) -> int:
         r = row_text.lower()
-        t_arch = (target_arch or 'universal').lower()
+        t_arch = self.target_arch
         if t_arch not in ('universal', 'noarch'):
             return 0 if t_arch in r else 1
         if 'universal' in r or 'noarch' in r:
@@ -838,6 +769,7 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
             return 1
         return 2
 
+    @staticmethod
     def _android_priority(row_text: str) -> int:
         """Prefer the newest Android baseline a variant targets.
 
@@ -850,7 +782,7 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
         versions = [int(n) for n in re.findall(r"android\s*(\d+)", row_text.lower())]
         return -max(versions) if versions else 0
 
-    def _version_code_priority(row_text: str) -> int:
+    def _version_code_priority(self, row_text: str) -> int:
         """Prefer the build whose versionCode the patch bundle declares.
 
         APKMirror can list several uploads for one version string (different
@@ -861,119 +793,140 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
         # Cell text runs together (e.g. "...707615136Download"), so digits must
         # only be bounded by other digits, not by \b.
         codes = [int(n) for n in re.findall(r"(?<!\d)\d{6,10}(?!\d)", row_text)]
-        preferred = utils.preferred_version_code(target_arch)
+        preferred = utils.preferred_version_code(self.raw_target_arch)
         if preferred and preferred in codes:
             return -10**12
         return -(max(codes) if codes else 0)
 
-    def _best_row_link(
-        require_version: bool = True,
-        type_override: str | None = None,
-        *,
-        ignore_dpi: bool = False,
-        ignore_type: bool = False,
-    ) -> str | None:
+    def best(self, require_version: bool = True, type_override: str | None = None, *,
+             ignore_dpi: bool = False, ignore_type: bool = False) -> str | None:
         candidates = []
-        for idx, row in enumerate(rows):
+        for idx, row in enumerate(self.rows):
             row_text = row.get_text()
-            if 'variant' in row_text.lower() and 'arch' in row_text.lower():
+            if _is_header_row(row_text):
                 continue
-            if require_version and not _has_version_token(row_text, version):
+            if require_version and not _has_version_token(row_text, self.version):
                 continue
-            if _row_matches(
-                row_text,
-                type_override=type_override,
-                ignore_dpi=ignore_dpi,
-                ignore_type=ignore_type,
-            ):
-                link = _extract_row_link(row)
-                if link:
-                    candidates.append(
-                        (
-                            _arch_priority(row_text),
-                            _android_priority(row_text),
-                            _version_code_priority(row_text),
-                            idx,
-                            link,
-                            row_text,
-                        )
-                    )
-        if candidates:
-            candidates.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
-            chosen = candidates[0]
-            logging.info(
-                "APKMirror selected variant: %s", chosen[5].strip().replace("\n", " ")[:140]
-            )
-            return chosen[4]
-        return None
+            if not self._row_matches(row_text, type_override=type_override,
+                                     ignore_dpi=ignore_dpi, ignore_type=ignore_type):
+                continue
+            link = self._row_link(row)
+            if link:
+                key = (self._arch_priority(row_text), self._android_priority(row_text),
+                       self._version_code_priority(row_text), idx)
+                candidates.append((key, link, row_text))
+        if not candidates:
+            return None
+        _, link, row_text = min(candidates, key=lambda c: c[0])
+        logging.info("APKMirror selected variant: %s", row_text.strip().replace("\n", " ")[:140])
+        return link
 
-    # Try exact version match first (preferring universal / arm64 over armeabi-only)
-    download_page_url = _best_row_link(require_version=True)
-
-    # Fall back from APK to BUNDLE on the exact release page when an app
-    # migrated from standalone APKs to split APKM bundles (future-proofing).
-    if not download_page_url and correct_version_page and (config.get('type') or '').lower() == 'apk':
-        download_page_url = _best_row_link(require_version=True, type_override='bundle')
-        if download_page_url:
-            logging.info(f"APKMirror: using BUNDLE variant for {app_name} {version}")
-
-    # On a confirmed exact release page, row text may omit the version string
-    # if the release title carries it; never loosen version matching on multi-version fallbacks.
-    if not download_page_url and correct_version_page:
-        download_page_url = _best_row_link(require_version=False)
-
-    # DPI is a soft preference for bundles: a row that omits the configured
-    # range (or says "nodpi") still installs. Keep the arch requirement strict,
-    # and only relax after the strict pass found nothing on an exact release page.
-    if not download_page_url and correct_version_page:
-        download_page_url = _best_row_link(require_version=False, ignore_dpi=True)
-        if download_page_url:
+    def choose(self, app_name: str, exact_page: bool) -> str | None:
+        """Exact version first; on an exact release page, loosen step by step."""
+        link = self.best(require_version=True)
+        if link or not exact_page:
+            return link
+        config = self.config
+        # An app that moved from standalone APKs to split APKM bundles.
+        if (config.get('type') or '').lower() == 'apk':
+            link = self.best(require_version=True, type_override='bundle')
+            if link:
+                logging.info(f"APKMirror: using BUNDLE variant for {app_name} {self.version}")
+                return link
+        # Row text may omit the version when the release title carries it.
+        link = self.best(require_version=False)
+        if link:
+            return link
+        # DPI is a soft preference: a row without the configured range still installs.
+        link = self.best(require_version=False, ignore_dpi=True)
+        if link:
             logging.warning(
                 "APKMirror: no variant matched dpi %r for %s %s; selected on type+arch only",
-                (config.get('dpi') or 'nodpi'), app_name, version,
+                (config.get('dpi') or 'nodpi'), app_name, self.version,
             )
-
-    # Some releases label split bundles as a different type than the config
-    # expects (e.g. APK vs BUNDLE). Relax that too, but only as the last resort.
-    if not download_page_url and correct_version_page:
-        download_page_url = _best_row_link(require_version=False, ignore_dpi=True, ignore_type=True)
-        if download_page_url:
+            return link
+        # Some releases label split bundles as another type (APK vs BUNDLE).
+        link = self.best(require_version=False, ignore_dpi=True, ignore_type=True)
+        if link:
             logging.warning(
                 "APKMirror: no variant matched type %r for %s %s; selected the best arch row",
-                (config.get('type') or ''), app_name, version,
+                (config.get('type') or ''), app_name, self.version,
             )
+        return link
 
-    if not download_page_url:
-        logging.error(f"No variant found for {app_name} {version} with criteria {criteria}")
-        logging.info(f"APKMirror: inspected {len(rows)} variant row(s)")
-        for idx, row in enumerate(rows[:8]):
+    def log_rows(self) -> None:
+        logging.info(f"APKMirror: inspected {len(self.rows)} variant row(s)")
+        for idx, row in enumerate(self.rows[:8]):
             logging.info(f"  row {idx}: {row.get_text(' ', strip=True)[:160]}")
-        return None
-    
-    # --- STANDARD DOWNLOAD FLOW ---
+
+
+def _follow_download_page(variant_url: str) -> str | None:
+    """Variant page -> download page -> the final download.php link."""
     try:
-        response = _cf_get(download_page_url)
+        response = _cf_get(variant_url)
         response.raise_for_status()
-        content_size = len(response.content)
-        logging.info(f"URL:{response.url} [{content_size}/{content_size}] -> Variant Page")
-        soup = BeautifulSoup(response.content, "html.parser")
-
-        sub_url = soup.find('a', class_='downloadButton')
-        if sub_url:
-            final_download_page_url = base_url + sub_url['href']
-            response = _cf_get(final_download_page_url)
-            response.raise_for_status()
-            content_size = len(response.content)
-            logging.info(f"URL:{response.url} [{content_size}/{content_size}] -> Download Page")
-            soup = BeautifulSoup(response.content, "html.parser")
-
-            button = soup.find('a', id='download-link')
-            if button:
-                return base_url + button['href']
+        size = len(response.content)
+        logging.info(f"URL:{response.url} [{size}/{size}] -> Variant Page")
+        sub_url = BeautifulSoup(response.content, "html.parser").find('a', class_='downloadButton')
+        if not sub_url:
+            return None
+        response = _cf_get(base_url + sub_url['href'])
+        response.raise_for_status()
+        size = len(response.content)
+        logging.info(f"URL:{response.url} [{size}/{size}] -> Download Page")
+        button = BeautifulSoup(response.content, "html.parser").find('a', id='download-link')
+        if button:
+            return base_url + button['href']
     except Exception as e:
         logging.error(f"Error in download flow: {e}")
-
     return None
+
+
+def get_download_link(version: str, app_name: str, config: dict, arch: str = None) -> str:
+    global _blocked_by_cloudflare, _last_version_published_at
+    _last_version_published_at = None
+    _blocked_by_cloudflare = False
+    _main_page_cache.clear()
+    if not version:
+        logging.error(f"No version provided for {app_name}")
+        return None
+    # Strip the variant suffix ("18.0.3.954559732-release-arm64-v8a" ->
+    # "18.0.3.954559732"); the variant is used for filtering, not URLs.
+    original_version = version
+    want_prerelease = bool(_PRERELEASE.search(original_version))
+    version = extract_base_version(version)
+    if version != original_version:
+        logging.info(f"Stripped variant from version: {original_version} -> {version}")
+
+    target_arch = arch if (arch and arch != "universal") else config.get('arch', 'universal')
+    criteria = [config['type'], target_arch, config['dpi']]
+
+    version, build_number, build_format = _split_build_number(version, config)
+    if _blocked_by_cloudflare:
+        return None
+
+    scraped_url = find_release_page_from_main(
+        version, config, build_number, build_format, allow_prerelease=want_prerelease
+    )
+    try:
+        soup, exact_page = _find_release_page(
+            app_name, version, config, build_number, build_format, scraped_url)
+    except ApkMirrorBlocked:
+        return None
+    if soup is None:
+        logging.error(f"Could not find any release page for {app_name} {version}")
+        return None
+    if exact_page:
+        _last_version_published_at = _extract_release_published_at(soup)
+
+    picker = _VariantPicker(soup, config, target_arch, version)
+    variant_url = picker.choose(app_name, exact_page)
+    if not variant_url:
+        logging.error(f"No variant found for {app_name} {version} with criteria {criteria}")
+        picker.log_rows()
+        return None
+    return _follow_download_page(variant_url)
+
 
 def get_architecture_criteria(arch: str) -> dict:
     """Map architecture names to APKMirror criteria"""

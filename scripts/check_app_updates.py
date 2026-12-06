@@ -201,7 +201,6 @@ def fetch_latest_app_version(app_name: str) -> str:
     config, platform = load_app_config(app_name)
     if config and platform:
         try:
-            import importlib
             mod = importlib.import_module(f"src.{platform}")
             get_latest = getattr(mod, "get_latest_version", None)
             if callable(get_latest):
@@ -1057,6 +1056,182 @@ def write_plan_reasons() -> None:
                                  encoding="utf-8")
 
 
+def _carried_apk_and_version(old: Optional[dict], app: str, src: str, arch: str,
+                             existing_apks: List[str],
+                             existing_apk_set: set) -> Tuple[str, str]:
+    """The APK the current release ships for this entry and its app version.
+
+    built_version (written post-build by record_build.py and the dedicated
+    release publisher) is carried forward so it can be compared with the
+    newest version available.
+    """
+    carried_apk = (old or {}).get("apk", "")
+    if carried_apk and not _apk_belongs_to_app(carried_apk, app, src):
+        logging.warning(
+            f"  {app}/{src}: ignoring manifest APK {carried_apk!r}; it is not "
+            f"a build output of {app}"
+        )
+        carried_apk = ""
+    old_built_ver = (old or {}).get("built_version", "")
+    if old and (not carried_apk or carried_apk not in existing_apk_set):
+        recovered = _recover_apk_from_release(app, src, arch, existing_apks)
+        if recovered:
+            carried_apk = recovered
+            # Recovered filename carries its own version; re-derive it rather
+            # than trusting the (possibly stale) stored value.
+            old_built_ver = extract_version_from_filename(recovered, app, src)
+    if not old_built_ver and carried_apk:
+        old_built_ver = extract_version_from_filename(carried_apk, app, src)
+    return carried_apk, old_built_ver
+
+
+def _new_manifest_entry(app: str, src: str, arch: str, config_version: str,
+                        old: Optional[dict], carried_apk: str, built_version: str) -> dict:
+    old = old or {}
+    return {
+        "app_name": app,
+        "source": src,
+        "arch": arch,
+        "config_version": config_version,
+        # Set by plan_incremental() after the rebuild decision.
+        "source_sig": "",
+        # The workflow fills in the new filename after a build; until then
+        # the old one says what to keep.
+        "apk": carried_apk,
+        # How the builder chose the version (store "latest" for
+        # version-agnostic patches, or a patch-declared version), so the
+        # planner keeps applying the right rebuild rule.
+        "version_agnostic": bool(old.get("version_agnostic", False)),
+        "version_mode": old.get("version_mode", ""),
+        # Refreshed by the merge step after each build.
+        "built_version": built_version,
+        # The verified Package ID, carried forward for unchanged APKs.
+        "package_id": old.get("package_id", ""),
+        "pending_app_version": old.get("pending_app_version", ""),
+        "extra_patches": _extra_patches_of(old),
+    }
+
+
+def _rebuild_reasons(app: str, src: str, old: Optional[dict], cur_app_ver: str,
+                     cur_src_sig: str, carried_apk: str, old_built_ver: str) -> List[str]:
+    """Why this entry must be rebuilt; empty when it can be carried over."""
+    reasons: List[str] = []
+    if (app, src) in CHANNEL_MIGRATIONS:
+        reasons.append("channel-migration")
+    if FORCE_FULL:
+        reasons.append("force-rebuild")
+    if not old:
+        reasons.append("new-entry")
+        return reasons
+
+    if old.get("config_version", "") != cur_app_ver:
+        reasons.append(f"app-version: {old.get('config_version','')!r}->{cur_app_ver!r}")
+    if old.get("source_sig", "") != cur_src_sig:
+        reasons.append("patch-source-updated")
+    if not old.get("built_version", ""):
+        reasons.append("legacy-manifest-missing-built-version")
+    # The published APK has older patches than the release the source points
+    # at (e.g. a release that also carried an older bundle and the build took
+    # the wrong file). Retry unless that pair is known not to patch.
+    sig_patch = _sig_patch_version(cur_src_sig)
+    published_patch = _published_patch_version(old)
+    if (sig_patch and published_patch
+            and release_floor.compare_patch_versions(published_patch, sig_patch) == -1
+            and not _pair_remembered_failed(
+                app, src, old.get("built_version", ""), sig_patch,
+                _published_tool_version({"source_sig": cur_src_sig}))):
+        reasons.append(f"patches-behind-release: {published_patch} < {sig_patch}")
+    # The last build fell back to an older compatible version because the
+    # newest was not downloadable yet: retry until it ships.
+    pending_ver = (old.get("pending_app_version") or "").strip()
+    if pending_ver and _is_newer_version(pending_ver, old.get("built_version", "")):
+        reasons.append(f"newer-compatible-version-pending: {pending_ver}")
+    # Package IDs must be read from the actual final APK. Legacy manifests
+    # predate this field, so rebuild each affected app once to bootstrap them.
+    if not (old.get("package_id") or "").strip():
+        reasons.append("manifest-missing-package-id")
+    if not cur_app_ver and old_built_ver:
+        reasons.extend(_new_app_version_reasons(app, src, old, old_built_ver))
+    # A recorded APK missing from the asset list is not a reason: the
+    # asset-links API is unreliable, so the manifest is trusted.
+    if not carried_apk:
+        reasons.append("no-apk-recorded")
+    return reasons
+
+
+def _new_app_version_reasons(app: str, src: str, old: dict, old_built_ver: str) -> List[str]:
+    """A newer app version for an entry not pinned to a version.
+
+    Only a concrete recommended version from the patches-list asset that is
+    strictly newer than the built one counts: it mirrors the builder's
+    ``list-versions`` choice, so a flagged rebuild always ships something new.
+    Morphe sources publish .mpp bundles with no patches-list JSON; there the
+    store's latest version is NOT a fallback (the builder ships what the CLI
+    recommends, so comparing against the store rebuilt every app every day).
+    A new patch release supporting a newer app changes the source signature,
+    which already triggers a rebuild.
+
+    Version-agnostic entries are the exception: the builder shipped the
+    store's newest version, so a new store release triggers a rebuild.
+    """
+    reasons: List[str] = []
+    target_ver = fetch_recommended_version(app, src)
+    if target_ver and _is_newer_version(target_ver, old_built_ver):
+        reasons.append(f"new-version: built {old_built_ver!r} -> patch {target_ver!r}")
+    elif not target_ver:
+        logging.debug(
+            f"  {app}/{src}: no patches-list JSON available; "
+            f"relying on source-signature for rebuild detection"
+        )
+    if old.get("version_agnostic"):
+        store_latest = fetch_latest_app_version(app)
+        if store_latest and _is_newer_version(store_latest, old_built_ver):
+            reasons.append(f"app-updated: built {old_built_ver!r} -> store {store_latest!r}")
+    return reasons
+
+
+def _published_state(pair: Tuple[str, str], new_entries: dict) -> dict:
+    """What the current release of an (app, source) pair ships, for its build job."""
+    for ent in new_entries.values():
+        if (ent.get("app_name"), ent.get("source")) != pair or not ent.get("built_version"):
+            continue
+        published_patch = _published_patch_version(ent)
+        if published_patch and patch_source_switched(ent):
+            logging.info(f"  {pair[0]}/{pair[1]}: patch source changed; the floor keeps "
+                         f"app {ent['built_version']}, not patches {published_patch}")
+            plan_reasons.setdefault(f"{pair[0]}|{pair[1]}|{CHANNEL}", []).append("patch-source-switched")
+            published_patch = ""
+        return {
+            "built_version": ent["built_version"],
+            "built_patch_version": published_patch,
+            "built_tool_version": _published_tool_version(ent),
+            "extra_patches": ",".join(ent.get("extra_patches") or []),
+        }
+    return {"built_version": "", "built_patch_version": "", "built_tool_version": "",
+            "extra_patches": ""}
+
+
+def _dedupe_build_matrix(build_matrix: List[dict], new_entries: dict) -> List[dict]:
+    """One build job per (app, source).
+
+    src/__main__.py builds every arch of a pair in one run, so if ANY arch
+    needs a rebuild the whole pair is rebuilt. Each job carries the published
+    pair (built_version, built_patch_version, built_tool_version): the
+    builder never goes below it and builds it again only when forced or with
+    a newer build tool.
+    """
+    deduped: List[dict] = []
+    seen_pairs = set()
+    for e in build_matrix:
+        pair = (e["app_name"], e["source"])
+        if pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+        deduped.append({"app_name": e["app_name"], "source": e["source"], "channel": CHANNEL,
+                        **_published_state(pair, new_entries)})
+    return deduped
+
+
 def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                      existing_apks: List[str]) -> Tuple[List[dict], List[str], dict]:
     """Decide which entries need rebuilding.
@@ -1069,9 +1244,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
     new_entries: dict = {}
 
     for entry in full_matrix:
-        app = entry["app_name"]
-        src = entry["source"]
-        arch = entry["arch"]
+        app, src, arch = entry["app_name"], entry["source"], entry["arch"]
         mkey = make_manifest_key(app, src, arch)
 
         cur_app_ver = load_app_config_version(app)            # '' if 'latest'
@@ -1080,258 +1253,63 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         old_src_sig = (old or {}).get("source_sig", "")
         if old and old_src_sig and _is_unreliable_source_sig(cur_src_sig):
             cur_src_sig = old_src_sig
-        carried_apk = (old or {}).get("apk", "")
-        if carried_apk and not _apk_belongs_to_app(carried_apk, app, src):
-            logging.warning(
-                f"  {app}/{src}: ignoring manifest APK {carried_apk!r}; it is not "
-                f"a build output of {app}"
-            )
-            carried_apk = ""
-        # built_version is the version actually shipped in the carried APK
-        # (populated post-build by record_build.py and the dedicated release publisher). Carry
-        # it forward so we can compare it against the store's newest version.
-        old_built_ver = (old or {}).get("built_version", "")
-        if old:
-            if not carried_apk or carried_apk not in existing_apk_set:
-                recovered = _recover_apk_from_release(app, src, arch, existing_apks)
-                if recovered:
-                    carried_apk = recovered
-                    # Recovered filename carries its own version; re-derive it
-                    # rather than trusting the (possibly stale) stored value.
-                    old_built_ver = extract_version_from_filename(recovered, app, src)
+        carried_apk, old_built_ver = _carried_apk_and_version(
+            old, app, src, arch, existing_apks, existing_apk_set)
+        new_entry = _new_manifest_entry(app, src, arch, cur_app_ver, old,
+                                        carried_apk, old_built_ver)
+        new_entries[mkey] = new_entry
 
-        if not old_built_ver and carried_apk:
-            old_built_ver = extract_version_from_filename(carried_apk, app, src)
-
-        new_entries[mkey] = {
-            "app_name": app,
-            "source": src,
-            "arch": arch,
-            "config_version": cur_app_ver,
-            # source_sig is set below AFTER the rebuild decision.
-            "source_sig": "",
-            # apk filename is filled in *after* build by the workflow; for now
-            # carry over whatever the old manifest had so we know what to keep.
-            "apk": carried_apk,
-            # Persisted in the dedicated manifest after a successful build: how the
-            # builder chose the version (store "latest" for version-agnostic
-            # patches, or a patch-declared version). Carried forward so the
-            # planner keeps applying the right rebuild rule.
-            "version_agnostic": bool((old or {}).get("version_agnostic", False)),
-            "version_mode": (old or {}).get("version_mode", ""),
-            # Preserved verbatim; refreshed by the merge step after each build.
-            "built_version": old_built_ver,
-            # Carry the verified Package ID forward for unchanged APKs.
-            "package_id": (old or {}).get("package_id", ""),
-            "pending_app_version": (old or {}).get("pending_app_version", ""),
-            "extra_patches": _extra_patches_of(old),
-        }
-
-        reasons: List[str] = []
-        if (app, src) in CHANNEL_MIGRATIONS:
-            reasons.append("channel-migration")
-        if FORCE_FULL:
-            reasons.append("force-rebuild")
-        if not old:
-            reasons.append("new-entry")
-        else:
-            if old.get("config_version", "") != cur_app_ver:
-                reasons.append(f"app-version: {old.get('config_version','')!r}->{cur_app_ver!r}")
-            if old.get("source_sig", "") != cur_src_sig:
-                reasons.append("patch-source-updated")
-            if not old.get("built_version", ""):
-                reasons.append("legacy-manifest-missing-built-version")
-            # The published APK has older patches than the release the source
-            # points at (e.g. a release that also carried an older bundle and
-            # the build took the wrong file). Retry unless that pair is known
-            # not to patch.
-            sig_patch = _sig_patch_version(cur_src_sig)
-            published_patch = _published_patch_version(old)
-            if (sig_patch and published_patch
-                    and release_floor.compare_patch_versions(published_patch, sig_patch) == -1
-                    and not _pair_remembered_failed(
-                        app, src, old.get("built_version", ""), sig_patch,
-                        _published_tool_version({"source_sig": cur_src_sig}))):
-                reasons.append(f"patches-behind-release: {published_patch} < {sig_patch}")
-            # The last build fell back to an older compatible version because
-            # the newest was not downloadable yet: retry until it ships.
-            pending_ver = (old.get("pending_app_version") or "").strip()
-            if pending_ver and _is_newer_version(pending_ver, old.get("built_version", "")):
-                reasons.append(f"newer-compatible-version-pending: {pending_ver}")
-            # Package IDs must be read from the actual final APK. Legacy
-            # manifests predate this field, so rebuild each affected app once
-            # to bootstrap trustworthy IDs instead of falling back to guesses.
-            if not (old.get("package_id") or "").strip():
-                reasons.append("manifest-missing-package-id")
-            # New app version detection for apps pinned to "latest" (no pinned
-            # config version). When config_version is empty, the config_version
-            # compare above can never fire.
-            #
-            # We ONLY flag a rebuild when the patches-list asset provides a
-            # concrete recommended version that is strictly newer than what was
-            # previously built.  This mirrors the builder's `list-versions`
-            # selection so the planner can only ever flag a rebuild whose result
-            # would actually differ from the APK already shipped.
-            #
-            # IMPORTANT: If the recommended probe returns empty (which happens
-            # for ALL Morphe-ecosystem sources — they publish .mpp binaries, not
-            # .json patch-lists), we do NOT fall back to the store's latest
-            # version.  The store's latest is NOT what the builder ships; the
-            # builder ships whatever `java -jar cli list-versions` recommends,
-            # which is embedded in the .mpp and cannot be read without the CLI.
-            # Falling back to the store's latest caused every app to be
-            # needlessly rebuilt every day (e.g. store says YouTube 21.x,
-            # builder ships 20.51.x, planner sees 21 > 20 → rebuild → builder
-            # builds 20.51 again → infinite loop).
-            #
-            # When the patch repo publishes a genuinely new release that adds
-            # support for a newer app version, the SOURCE SIGNATURE changes
-            # (line 850-851 above), which already triggers the rebuild.
-            if not cur_app_ver and old_built_ver:
-                target_ver = fetch_recommended_version(app, src)
-                if target_ver and _is_newer_version(target_ver, old_built_ver):
-                    reasons.append(
-                        f"new-version: built {old_built_ver!r} -> patch {target_ver!r}"
-                    )
-                elif not target_ver:
-                    logging.debug(
-                        f"  {app}/{src}: no patches-list JSON available; "
-                        f"relying on source-signature for rebuild detection"
-                    )
-
-            # Version-agnostic patches: the builder shipped the store's newest
-            # version, so a new app release (no patch change) must trigger a
-            # rebuild. Only entries that were actually built that way are
-            # compared, which prevents version-pinned apps from rebuilding on
-            # every store bump (the loop the old unconditional fallback caused).
-            if (not cur_app_ver and old_built_ver
-                    and (old or {}).get("version_agnostic")):
-                store_latest = fetch_latest_app_version(app)
-                if store_latest and _is_newer_version(store_latest, old_built_ver):
-                    reasons.append(
-                        f"app-updated: built {old_built_ver!r} -> store {store_latest!r}"
-                    )
-            old_apk = carried_apk
-            if old_apk and old_apk not in existing_apk_set:
-                # Asset-links API is unreliable (returns 0 even when files exist
-                # in the package registry). If the manifest has a record of this
-                # APK being built, trust the manifest and don't force a rebuild.
-                # The file exists in the package registry; the API is just broken.
-                logging.debug(
-                    f"  {app}/{src}: manifest shows {old_apk} was built; "
-                    f"skipping rebuild despite missing asset link (API unreliable)"
-                )
-                # Don't add to reasons - trust the manifest
-            if not old_apk:
-                reasons.append("no-apk-recorded")
-
+        reasons = _rebuild_reasons(app, src, old, cur_app_ver, cur_src_sig,
+                                   carried_apk, old_built_ver)
         if reasons:
             logging.info(f"  REBUILD {app}/{src}/{arch}: {'; '.join(reasons)}")
             plan_reasons[f"{app}|{src}|{CHANNEL}"] = reasons
-            build_matrix.append(entry)
-            # IMPORTANT: for rebuild entries, keep the OLD source_sig in the
-            # manifest. Store the current (new) sig in 'pending_source_sig'.
-            # dedicated release publisher will promote it to 'source_sig' only after a
-            # successful build writes a build record. This prevents a failed
-            # build from "consuming" the signature change: if the build fails
-            # the next planner run will still see old_sig != cur_sig and retry.
-            new_entries[mkey]["source_sig"] = old_src_sig
-            new_entries[mkey]["pending_source_sig"] = cur_src_sig
-        else:
-            # Carry-over: nothing changed, safe to write the current signature.
-            new_entries[mkey]["source_sig"] = cur_src_sig
-            old_apk = carried_apk
-            # Asset-links API is broken (returns 0). Trust the manifest:
-            # if it has an APK record, carry it over.
-            if old_apk:
-                carry_over.append(old_apk)
-                logging.info(f"  carry  {app}/{src}/{arch}: {old_apk}")
-            else:
-                # Defensive: if we can't carry it, we must rebuild.
-                logging.info(f"  REBUILD {app}/{src}/{arch}: no carry-over apk")
-                build_matrix.append(entry)
-                new_entries[mkey]["source_sig"] = old_src_sig
-                new_entries[mkey]["pending_source_sig"] = cur_src_sig
-
-    # The build job in src/__main__.py builds ALL arches for an (app, source) in
-    # one matrix run (it iterates arches from arch-config.json itself). To avoid
-    # duplicate work and to keep the workflow contract unchanged, we deduplicate
-    # the build matrix on (app, source) -- if ANY arch needs rebuild, the whole
-    # (app, source) gets rebuilt and the resulting APKs replace those arches in
-    # the carry-over set.
-    deduped: List[dict] = []
-    seen_pairs = set()
-    for e in build_matrix:
-        pair = (e["app_name"], e["source"])
-        if pair in seen_pairs:
+        elif carried_apk:
+            # Nothing changed: safe to write the current signature.
+            new_entry["source_sig"] = cur_src_sig
+            carry_over.append(carried_apk)
+            logging.info(f"  carry  {app}/{src}/{arch}: {carried_apk}")
             continue
-        seen_pairs.add(pair)
-        # Strip 'arch' from the matrix entry to match the original schema that
-        # the existing build-apps job expects.
-        # built_version: what the current release ships, so the builder can
-        # fall back to an older compatible version only if it is still newer.
-        published = ""
-        published_patch = ""
-        published_tool = ""
-        extras: List[str] = []
-        for ent in new_entries.values():
-            if (ent.get("app_name"), ent.get("source")) == pair and ent.get("built_version"):
-                published = ent["built_version"]
-                published_patch = _published_patch_version(ent)
-                published_tool = _published_tool_version(ent)
-                if published_patch and patch_source_switched(ent):
-                    logging.info(f"  {pair[0]}/{pair[1]}: patch source changed; the floor keeps "
-                                 f"app {published}, not patches {published_patch}")
-                    plan_reasons.setdefault(f"{pair[0]}|{pair[1]}|{CHANNEL}", []).append("patch-source-switched")
-                    published_patch = ""
-                extras = ent.get("extra_patches") or []
-                break
-        deduped.append({"app_name": e["app_name"], "source": e["source"],
-                        "channel": CHANNEL,
-                        "built_version": published,
-                        # The builder never goes below this pair, and builds
-                        # the very same pair again only when forced.
-                        "built_patch_version": published_patch,
-                        # A newer build tool also allows the same pair again.
-                        "built_tool_version": published_tool,
-                        "extra_patches": ",".join(extras)})
+        else:
+            # Defensive: nothing to carry over, so it must be rebuilt.
+            logging.info(f"  REBUILD {app}/{src}/{arch}: no carry-over apk")
+        build_matrix.append(entry)
+        # Keep the OLD source_sig; the dedicated release publisher promotes
+        # pending_source_sig only after a successful build, so a failed build
+        # does not "consume" the signature change and the next run retries.
+        new_entry["source_sig"] = old_src_sig
+        new_entry["pending_source_sig"] = cur_src_sig
 
-    # Drop carry-overs whose (app, source) is being rebuilt -- the rebuild will
-    # produce fresh APKs for ALL arches of that pair, so the old ones are stale.
-    rebuilding_pairs = seen_pairs
+    deduped = _dedupe_build_matrix(build_matrix, new_entries)
+
+    # Drop carry-overs whose (app, source) is being rebuilt: the rebuild
+    # produces fresh APKs for ALL arches of that pair.
+    rebuilding_pairs = {(e["app_name"], e["source"]) for e in deduped}
+    apk_owner = {}
+    for ent in new_entries.values():
+        apk_owner.setdefault(ent.get("apk"), (ent["app_name"], ent["source"]))
     filtered_carry: List[str] = []
     for apk in carry_over:
-        # Determine the (app, source) of this APK by looking up the manifest entry.
-        owner_pair = None
-        for ekey, eval_ in new_entries.items():
-            if eval_.get("apk") == apk:
-                owner_pair = (eval_["app_name"], eval_["source"])
-                break
-        if owner_pair is None or owner_pair not in rebuilding_pairs:
-            filtered_carry.append(apk)
-        else:
+        if apk_owner.get(apk) in rebuilding_pairs:
             logging.info(f"  drop carry {apk}: its (app,source) is rebuilding")
+        else:
+            filtered_carry.append(apk)
 
-    # Carry over old manifest entries for apps no longer in patch-config
-    # (temporarily excluded). Their APKs remain in the release; don't drop them.
-    # For an app/source pair that is still active, however, old architecture
-    # rows no longer present in the current matrix are obsolete and must not
-    # retain stale Package IDs or APK references.
+    # Keep old manifest entries of apps no longer in patch-config (temporarily
+    # excluded): their APKs remain in the release. For a pair that is still
+    # active, arch rows missing from the current matrix are obsolete and must
+    # not retain stale Package IDs or APK references.
     active_pairs = {(e["app_name"], e["source"]) for e in full_matrix}
     for mkey, old_entry in old_entries.items():
-        if mkey not in new_entries:
-            old_pair = (
-                str(old_entry.get("app_name", "")),
-                str(old_entry.get("source", "")),
-            )
-            if old_pair in active_pairs:
-                logging.info(
-                    f"  drop obsolete architecture manifest entry {mkey}"
-                )
-                continue
-            new_entries[mkey] = old_entry
-            if old_entry.get('apk'):
-                filtered_carry.append(old_entry['apk'])
+        if mkey in new_entries:
+            continue
+        old_pair = (str(old_entry.get("app_name", "")), str(old_entry.get("source", "")))
+        if old_pair in active_pairs:
+            logging.info(f"  drop obsolete architecture manifest entry {mkey}")
+            continue
+        new_entries[mkey] = old_entry
+        if old_entry.get('apk'):
+            filtered_carry.append(old_entry['apk'])
 
     return deduped, filtered_carry, new_entries
 
