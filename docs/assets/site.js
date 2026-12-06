@@ -97,7 +97,11 @@
     updateBulk(visible);
   }
 
-  q.addEventListener('input', apply);
+  var searchTimer = 0;
+  q.addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(apply, 120);
+  });
   source.addEventListener('change', apply);
   sort.addEventListener('change', apply);
   document.querySelectorAll('.seg-btn').forEach(function (b) {
