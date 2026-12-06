@@ -1,31 +1,6 @@
 {
   "updated_at": "2026-12-06T18:34:01Z",
   "apps": {
-    "fxfile|heval|prerelease": {
-      "app": "fxfile",
-      "source": "heval",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-06T18:28:55Z",
-      "run_number": 108,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "9.1.0.8",
-        "patch_version": "3.4.0-dev.1",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "3.4.0-dev.1",
-        "app_version": "9.1.0.8",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
-      ]
-    },
     "google-photos|akash-sriram|release": {
       "app": "google-photos",
       "source": "akash-sriram",

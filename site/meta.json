@@ -36,7 +36,7 @@
   "nova": {"category": "Персонализация"}, "niagara": {"category": "Персонализация"}, "smart_launcher": {"category": "Персонализация"},
   "lumina": {"category": "Персонализация"}, "icon-pack-studio": {"category": "Персонализация"}, "icon-packer": {"category": "Персонализация"},
   "gboard": {"category": "Персонализация"},
-  "tasker": {"category": "Утилиты"}, "macrodroid": {"category": "Утилиты"}, "fing": {"category": "Утилиты"}, "fxfile": {"category": "Утилиты"},
+  "tasker": {"category": "Утилиты"}, "macrodroid": {"category": "Утилиты"}, "fing": {"category": "Утилиты"}, 
   "solid": {"category": "Утилиты"}, "windscribe": {"category": "Утилиты"}, "proton-vpn": {"category": "Утилиты"}, "nomone": {"category": "Утилиты"},
   "gamehub": {"category": "Утилиты"}, "google-news": {"category": "Другое"}, "trakt": {"category": "Видео и музыка"}, "pokecardex": {"category": "Другое"}
 }

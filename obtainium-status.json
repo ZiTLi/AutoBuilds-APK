@@ -88,14 +88,6 @@
     "display_name": "Viber"
   },
   {
-    "id": "nextapp.fx",
-    "slug": "fxfile",
-    "app_name": "fxfile",
-    "source": "heval",
-    "channel": "prerelease",
-    "display_name": "Fxfile"
-  },
-  {
     "id": "com.waze",
     "slug": "waze",
     "app_name": "waze",

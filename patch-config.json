@@ -169,12 +169,6 @@
       "channel": "prerelease"
     },
     {
-      "app_name": "fxfile",
-      "source": "heval",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "threads",
       "source": "hushthreads",
       "slug": "threads-hush",
