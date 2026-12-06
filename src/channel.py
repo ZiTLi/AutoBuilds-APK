@@ -1,4 +1,17 @@
-"""Shared channel rules for automatic and developer APK releases."""
+"""Shared channel rules for Release and Pre-release APK publications.
+
+Two channels, stored internally (patch-config "last_channel", manifests, the
+feed JSON read by the in-app updater) as "auto" and "dev":
+
+* "auto" -> Release: a normal GitHub release;
+* "dev"  -> Pre-release: a GitHub release marked as pre-release.
+
+Both channels use the same public names: tag <slug>-v<app>-v<patches>, APK
+<slug>-v<app>-v<patches>.apk, manifest manifest-<slug>.json, title without a
+channel suffix. Releases published before this rule carry the old Pre-release
+names (tag dev-..., APK ...-dev.apk, manifest-dev-<slug>.json) and are still
+recognised as Pre-release.
+"""
 from __future__ import annotations
 
 import json
@@ -78,15 +91,33 @@ def validate_slugs(entries: list[dict]) -> None:
         owners[slug] = pair
 
 
+_CHANNEL_ALIASES = {
+    "auto": "auto", "release": "auto",
+    "dev": "dev", "prerelease": "dev", "pre-release": "dev",
+}
+_CHANNEL_LABELS = {"auto": "Release", "dev": "Pre-release"}
+LEGACY_PRERELEASE_TAG_PREFIX = "dev-"
+
+
 def normalize_channel(value: str | None) -> str:
-    channel = (value or "auto").strip().lower()
-    if channel not in {"auto", "dev"}:
+    """Internal channel id: "auto" (Release) or "dev" (Pre-release)."""
+    channel = _CHANNEL_ALIASES.get((value or "auto").strip().lower())
+    if channel is None:
         raise ValueError(f"Unsupported release channel: {value!r}")
     return channel
 
 
+def channel_label(channel: str | None) -> str:
+    """Public name of a channel: "Release" or "Pre-release"."""
+    return _CHANNEL_LABELS[normalize_channel(channel)]
+
+
+def is_prerelease_channel(channel: str | None) -> bool:
+    return normalize_channel(channel) == "dev"
+
+
 def is_auto_entry(entry: dict) -> bool:
-    # Backward compatibility: entries created before the channel field are AUTO.
+    # Backward compatibility: entries created before the channel field are Release.
     value = entry.get("auto", True)
     if not isinstance(value, bool):
         raise ValueError(
@@ -100,33 +131,44 @@ def channel_for_entry(entry: dict) -> str:
 
 
 def manifest_asset_name(app: str, source: str, channel: str) -> str:
-    channel = normalize_channel(channel)
-    prefix = "manifest-" if channel == "auto" else "manifest-dev-"
-    return f"{prefix}{slug_for(app, source)}.json"
+    """Manifest file published in a release of this pair (same for both channels)."""
+    normalize_channel(channel)
+    return f"manifest-{slug_for(app, source)}.json"
+
+
+def manifest_asset_names(app: str, source: str, channel: str) -> list[str]:
+    """Manifest names that identify a release of this pair in this channel:
+    the current name, plus the old Pre-release name for releases made before."""
+    names = [manifest_asset_name(app, source, channel)]
+    if normalize_channel(channel) == "dev":
+        names.append(f"manifest-dev-{slug_for(app, source)}.json")
+    return names
 
 
 def release_tag(app: str, app_version: str, patch_version: str, channel: str, source: str = "") -> str:
-    channel = normalize_channel(channel)
-    base = f"{slug_for(app, source)}-v{app_version}-v{patch_version}"
-    return base if channel == "auto" else f"dev-{base}"
+    normalize_channel(channel)
+    return f"{slug_for(app, source)}-v{app_version}-v{patch_version}"
 
 
 def release_title(base_title: str, channel: str) -> str:
-    return base_title if normalize_channel(channel) == "auto" else f"{base_title} DEV"
+    """The release title; the channel is shown by GitHub's Pre-release mark."""
+    normalize_channel(channel)
+    return base_title
 
 
 def apk_filename(app: str, app_version: str, source: str, patch_version: str, channel: str) -> str:
-    """<slug>-v<app version>-v<patch version>[-dev].apk: no source in the name, so
-    Obtainium's filter keeps matching after a change of patch source."""
-    suffix = "-dev" if normalize_channel(channel) == "dev" else ""
-    return f"{slug_for(app, source)}-v{app_version}-v{patch_version}{suffix}.apk"
+    """<slug>-v<app version>-v<patch version>.apk for both channels: no source in
+    the name, so Obtainium's filter keeps matching after a change of patch source."""
+    normalize_channel(channel)
+    return f"{slug_for(app, source)}-v{app_version}-v{patch_version}.apk"
 
 
 _APK_NAME_RE = re.compile(r"^(?P<app>\d[^/]*?)-v(?P<patch>\d[^/]*)$")
 
 
 def split_apk_name(apk_name: str, app: str, source: str) -> tuple[str, str, bool] | None:
-    """(app version, patch version, dev) of a build output of this pair, or None."""
+    """(app version, patch version, old Pre-release name) of a build output of
+    this pair, or None. The flag is True only for the old "-dev.apk" names."""
     stem = apk_name[:-4] if apk_name.lower().endswith(".apk") else apk_name
     prefix = f"{slug_for(app, source)}-v"
     if not stem.lower().startswith(prefix):
@@ -139,9 +181,46 @@ def split_apk_name(apk_name: str, app: str, source: str) -> tuple[str, str, bool
     return match.group("app"), patch[:-4] if dev else patch, dev
 
 
-def release_matches_channel(tag: str, channel: str) -> bool:
-    channel = normalize_channel(channel)
-    return tag.startswith("dev-") if channel == "dev" else not tag.startswith("dev-")
+def release_channel(release: dict) -> str:
+    """Channel of a GitHub release: "dev" (Pre-release) when GitHub marks it as
+    a pre-release or its tag has the old "dev-" prefix, otherwise "auto"."""
+    tag = str(release.get("tag_name") or "")
+    if release.get("prerelease") or tag.startswith(LEGACY_PRERELEASE_TAG_PREFIX):
+        return "dev"
+    return "auto"
+
+
+def release_matches_channel(release: dict, channel: str) -> bool:
+    return release_channel(release) == normalize_channel(channel)
+
+
+def _asset_named(release: dict, names: list[str]) -> str | None:
+    """The release's real asset name matching one of ``names``, letter case ignored
+    (patch-config may spell a source with capitals, e.g. "Hoo")."""
+    wanted = {n.lower() for n in names}
+    for item in release.get("assets") or []:
+        name = str(item.get("name", ""))
+        if name.lower() in wanted:
+            return name
+    return None
+
+
+def find_channel_release(releases: list[dict], app: str, source: str,
+                         channel: str) -> tuple[dict | None, str]:
+    """Newest published release of this pair in this channel and its manifest
+    asset name; (None, current manifest name) when there is none."""
+    names = manifest_asset_names(app, source, channel)
+    candidates = []
+    for release in releases:
+        if release.get("draft") or not release_matches_channel(release, channel):
+            continue
+        asset = _asset_named(release, names)
+        if asset:
+            candidates.append((release.get("published_at") or "", release, asset))
+    if not candidates:
+        return None, names[0]
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    return candidates[0][1], candidates[0][2]
 
 
 def validate_unique_package_ids(entries: list[dict]) -> None:
@@ -160,18 +239,28 @@ def validate_unique_package_ids(entries: list[dict]) -> None:
         owners[package_id] = pair
 
 
-def extract_patch_version(apk_name: str, app: str, source: str, channel: str) -> str:
-    """Extract the patch version and verify the APK filename's channel."""
-    channel = normalize_channel(channel)
+def build_patch_version(apk_name: str, app: str, source: str) -> str:
+    """Patch version of a fresh build output of this pair.
+
+    Both channels use the same file name, so everything after the second
+    "-v" is the patch version (a bundle may itself be "1.0.0-dev")."""
     parts = split_apk_name(apk_name, app, source)
     if not parts or not parts[1]:
         raise ValueError(f"Unexpected APK filename for {app}/{source}: {apk_name}")
-    _, patch_version, is_dev_name = parts
-    if (channel == "dev") != is_dev_name:
-        raise ValueError(
-            f"APK channel mismatch: {apk_name} is "
-            f"{'dev' if is_dev_name else 'auto'}, expected {channel}"
-        )
+    _, patch_version, ends_in_dev = parts
+    return f"{patch_version}-dev" if ends_in_dev else patch_version
+
+
+def extract_patch_version(apk_name: str, app: str, source: str, channel: str) -> str:
+    """Patch version of a published APK of this pair, from its file name.
+
+    In the Pre-release channel a trailing "-dev" is the old channel suffix
+    (releases made before the rename) and is dropped. Prefer the manifest
+    entry's own "patch_version", which new publications record."""
+    channel = normalize_channel(channel)
+    patch_version = build_patch_version(apk_name, app, source)
+    if channel == "dev" and patch_version.endswith("-dev"):
+        patch_version = patch_version[:-4]
     if not patch_version:
         raise ValueError(f"Empty patch version in APK filename: {apk_name}")
     return patch_version

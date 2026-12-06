@@ -70,13 +70,25 @@ def _load_applied_patches():
 
 applied_patches = _load_applied_patches()
 
+
+def _load_channel():
+    # By path for the same reason as app_naming above.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("channel", ROOT / "src" / "channel.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+release_channel = _load_channel().release_channel
+
 REPO = "ZiTLi/AutoBuilds-APK"
 REPO_URL = f"https://github.com/{REPO}"
 SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "13"
+ASSET_VERSION = "14"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -687,11 +699,22 @@ def repeat_note(same_patches, older):
     return (f'<p class="muted">{L("Без изменений: описание совпадает с версией " + ver + ".", "No changes: the notes are the same as in " + ver + ".")}</p>')
 
 
+def channel_badge(channel: str) -> str:
+    """Badge of a publication channel: "Release" or "Pre-release"."""
+    if channel == "dev":
+        return '<span class="badge prerelease">Pre-release</span>'
+    return '<span class="badge release">Release</span>'
+
+
+def prerelease_badge(channel: str) -> str:
+    """" Pre-release" badge after a name; nothing for the Release channel."""
+    return " " + channel_badge("dev") if channel == "dev" else ""
+
+
 def app_page(app):
     title = app["title"]
     desc_ru, desc_en = app["desc_ru"], app["desc_en"]
-    channel_badge = ('<span class="badge dev">DEV</span>' if app["channel"] == "dev"
-                     else f'<span class="badge release">{T("Release")}</span>')
+    badge = channel_badge(app["channel"])
     dl_links = "\n".join(
         f'  <a class="btn btn-download dl" href="{esc(a["url"])}">{T("Скачать APK", "Download APK")}'
         f'{" (" + esc(a["arch"]) + ")" if len(app["apks"]) > 1 and a["arch"] != "universal" else ""}'
@@ -709,7 +732,7 @@ def app_page(app):
              (("Архитектура", "Architecture"), ", ".join(esc(a["arch"]) for a in app["apks"])),
              (("Размер", "Size"), " / ".join(T(a["size"], a.get("size_en")) for a in app["apks"] if a.get("size"))),
              (("Опубликовано", "Published"), esc(app["date"])),
-             (("Канал", "Channel"), T("DEV (тестовая)", "DEV (testing)") if app["channel"] == "dev" else T("Release")),
+             (("Канал", "Channel"), badge),
              (("Релиз", "Release"), f'<a href="{esc(app["release_url"])}" rel="noopener">{esc(app["release_tag"])}</a>'),
              (("Предыдущая версия", "Previous version"),
               (f'<a href="{esc(app["history"][0]["url"])}" rel="noopener">{esc(app["history"][0]["name"])}</a>'
@@ -781,7 +804,7 @@ def app_page(app):
                 note = f'<p class="muted">{T("Описания изменений нет.", "No changelog.")}</p>'
             rows.append(
                 f'<li><details><summary><span class="h-name">{esc(h["name"])}</span>'
-                f'<span class="muted">{esc(h["date"])}{" · DEV" if h["dev"] else ""}</span></summary>'
+                f'<span class="muted">{esc(h["date"])}</span>{prerelease_badge("dev" if h["dev"] else "auto")}</summary>'
                 f'{note}<p class="h-link">{"".join(history_apk_link(u, len(h.get("apks") or []) > 1, h["url"]) for u in h.get("apks") or [])}'
                 f'<a class="btn btn-sm" href="{esc(h["url"])}" rel="noopener">{T("Страница релиза", "Release page")}</a></p>'
                 f'</details></li>')
@@ -793,7 +816,7 @@ def app_page(app):
  {avatar(app['label'], icon_src(app, 1))}
  <div class="hero-text">
   <h1>{esc(app['label'])} <span class="source">{esc(app['source'])}</span></h1>
-  <p class="meta">{channel_badge} APK {esc(app['app_version'])} · {T("Патч", "Patch")} {esc(app['patch_version'])}{' · ' + esc(app['date']) if app['date'] else ''}</p>
+  <p class="meta">{badge} APK {esc(app['app_version'])} · {T("Патч", "Patch")} {esc(app['patch_version'])}{' · ' + esc(app['date']) if app['date'] else ''}</p>
  </div>
 </section>
 <div class="actions">
@@ -829,7 +852,7 @@ def index_page(apps, categories, categories_en=None, failures=None):
  <a class="card-main" href="feed/{esc(a['slug'])}.html">
   {avatar(a['label'], icon_src(a, 0))}
   <span class="card-text">
-   <span class="card-title"><span class="name">{esc(a['label'])}</span> <span class="src">{esc(a['source'])}</span>{' <span class="badge dev">DEV</span>' if a['channel'] == 'dev' else ''}</span>
+   <span class="card-title"><span class="name">{esc(a['label'])}</span> <span class="src">{esc(a['source'])}</span>{prerelease_badge(a['channel'])}</span>
    <span class="card-meta">APK {esc(a['app_version'])} · {T("патч", "patch")} {esc(a['patch_version'])}</span>
    <span class="card-meta">{esc(a['date'])}{(' · ' + size) if size else ''}</span>
    <span class="card-desc">{T(a['desc_ru'] if a['meta'].get('description') else a['category'], a['desc_en'] if a['meta'].get('description') else a['category_en'])}</span>
@@ -861,7 +884,7 @@ def index_page(apps, categories, categories_en=None, failures=None):
   <div class="seg" role="group" {I18N(**{"aria-label": ["Канал", "Channel"]})}>
    <button type="button" class="seg-btn active" data-channel="">{T("Все", "All")}</button>
    <button type="button" class="seg-btn" data-channel="auto">{T("Release")}</button>
-   <button type="button" class="seg-btn" data-channel="dev">DEV</button>
+   <button type="button" class="seg-btn" data-channel="dev">Pre-release</button>
   </div>
   <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Источники", "All sources"])}>Источники</option>{src_opts}</select>
   <select id="sort" {I18N(**{"aria-label": ["Сортировка", "Sort"]})}><option value="date" {I18N(text=["Новые", "Newest first"])}>Новые</option><option value="name" {I18N(text=["По имени", "By name"])}>По имени</option></select>
@@ -1078,7 +1101,7 @@ def failure_cards(failures, in_app=False):
         errors = list(dict.fromkeys(str(x["error"]) for x in group if x.get("error")))
         tech = (f'<details class="tech"><summary>{T("Техническая ошибка", "Technical error")}</summary><pre>{esc(chr(10).join(errors))}</pre></details>'
                 if errors else "")
-        dev = ' <span class="badge dev">DEV</span>' if e.get("channel") == "dev" else ""
+        dev = prerelease_badge(e.get("channel") or "auto")
         heading = (f"<h4>APK {esc(str(e.get('app_version') or '?'))}</h4>" if in_app else
                    f"<h2>{esc(e['label'])} <span class=\"source\">{esc(e.get('source', ''))}</span>{dev}</h2>")
         rows.append(f"""<article class="card error-card">
@@ -1185,7 +1208,7 @@ def app_report_item(a, r, failures):
     else:
         state = f'<span class="muted">{T("нет данных", "no data")}</span>'
     extras = "".join(f' <span class="source">{esc(src)}</span>' for src, _ in extra_sources(a))
-    dev = ' <span class="badge dev">DEV</span>' if a["channel"] == "dev" else ""
+    dev = prerelease_badge(a["channel"])
     notes = "".join(f'<li>{L(*behind_reason(b))}</li>' for b in behind)
 
     last = ""
@@ -1319,7 +1342,7 @@ def collect(releases):
             if any(str(a.get("name", "")).lower() in manifests for a in r.get("assets", [])):
                 h_facts, h_changes = parse_release_body(r.get("body"))
                 history.append({"name": r.get("name") or r.get("tag_name"), "url": r.get("html_url") or f"{REPO_URL}/releases/tag/{r.get('tag_name')}",
-                                "date": fmt_date(r.get("published_at")), "dev": str(r.get("tag_name", "")).startswith("dev-"),
+                                "date": fmt_date(r.get("published_at")), "dev": release_channel(r) == "dev",
                                 "patch_version": h_facts.get("Версия патчей", ""), "changes": h_changes,
                                 # Old APKs are offered without a static .apk link (see history_apk_link).
                                 "apks": [x.get("browser_download_url") or f"{REPO_URL}/releases/download/{r.get('tag_name')}/{x.get('name')}"

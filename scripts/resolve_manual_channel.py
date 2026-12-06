@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve the channel for a manual build and persist new apps as DEV entries."""
+"""Resolve the channel for a manual build and persist new apps as Pre-release entries."""
 import argparse
 import json
 import os

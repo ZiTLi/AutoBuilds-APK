@@ -18,7 +18,7 @@ on:
         required: false
         default: false
       update_manual:
-        description: "Also update the manual (DEV) builds that already have a release; they stay manual"
+        description: "Also update the manual (Pre-release) builds that already have a release; they stay manual"
         type: boolean
         required: false
         default: false
@@ -86,8 +86,8 @@ jobs:
           incremental=$(out_value "$AUTO_DIR/out" incremental)
 
           if [ "$UPDATE_MANUAL" = "true" ]; then
-            # Manual (DEV) builds that already have a release: same rules,
-            # published to their own DEV release. Their "auto": false flag in
+            # Manual (Pre-release) builds that already have a release: same rules,
+            # published as GitHub pre-releases. Their "auto": false flag in
             # patch-config.json is never changed by this run.
             DEV_DIR="$RUNNER_TEMP/plan-dev"
             mkdir -p "$DEV_DIR"
@@ -221,8 +221,8 @@ jobs:
           PREVIOUS_TOOL_VERSION: ${{ matrix.built_tool_version }}
           # Extra patches: a forced run uses the "updater" checkbox (with or
           # without the updater, for every app it rebuilds), once. A normal
-          # run builds AUTO apps without extras (the updater is still being
-          # tested), and repeats a manual (DEV) build's own extras.
+          # run builds Release apps without extras (the updater is still being
+          # tested), and repeats a manual (Pre-release) build's own extras.
           FORCE_RUN: ${{ inputs.force_full_rebuild && 'true' || 'false' }}
           UPDATER_INPUT: ${{ inputs.updater && 'true' || 'false' }}
           PUBLISHED_EXTRAS: ${{ matrix.extra_patches }}
@@ -495,7 +495,7 @@ jobs:
           for entry in "${succeeded[@]}"; do
             IFS=: read -r app source channel <<< "$entry"
             # Records the channel of the last publication only; it never
-            # turns a manual (DEV) entry into an automatic one.
+            # turns a manual (Pre-release) entry into an automatic one.
             python scripts/record_channel_publication.py --app "$app" --source "$source" --channel "$channel"
           done
 

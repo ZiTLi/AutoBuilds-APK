@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.channel import channel_for_entry, manifest_asset_name, release_matches_channel
+from src.channel import channel_for_entry, find_channel_release
 
 
 def run(args):
@@ -22,34 +22,9 @@ def run(args):
     return result.stdout
 
 
-def _find_asset_name(release, wanted):
-    """Return the release's real asset name matching `wanted`, ignoring case.
-
-    patch-config may spell a source with capitals (e.g. "Hoo") while the
-    manual pipeline publishes under the lowercased name, so an exact match
-    would miss the manifest that is actually there.
-    """
-    wanted = wanted.lower()
-    for item in release.get("assets", []):
-        name = str(item.get("name", ""))
-        if name.lower() == wanted:
-            return name
-    return None
-
-
 def find_manifest_release(releases, app, source, channel):
-    asset = manifest_asset_name(app, source, channel)
-    candidates = [
-        release for release in releases
-        if not release.get("draft")
-        and not release.get("prerelease")
-        and release_matches_channel(str(release.get("tag_name", "")), channel)
-        and _find_asset_name(release, asset)
-    ]
-    candidates.sort(key=lambda item: item.get("published_at") or "", reverse=True)
-    if not candidates:
-        return None, asset
-    return candidates[0], _find_asset_name(candidates[0], asset)
+    """Newest release of the pair in the channel and its manifest asset name."""
+    return find_channel_release(releases, app, source, channel)
 
 
 def download_manifest(repo, release, asset, destination, output_dir):

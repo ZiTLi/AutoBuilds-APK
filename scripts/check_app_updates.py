@@ -47,7 +47,7 @@ SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 sys.path.insert(0, str(REPO_ROOT))
 from src import release_floor
-from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, release_matches_channel, extract_patch_version, slug_for
+from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, find_channel_release, extract_patch_version, slug_for
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
@@ -57,7 +57,7 @@ ONLY_APP = os.environ.get("ONLY_APP", "").strip().lower()
 ONLY_SOURCE = os.environ.get("ONLY_SOURCE", "").strip().lower()
 # Plan only app/source pairs that already have a release in this channel and
 # leave the rest out, instead of falling back to a full rebuild. Used when the
-# daily run also refreshes the manual (DEV) builds: a manual pair that was
+# daily run also refreshes the manual (Pre-release) builds: a manual pair that was
 # never published is not rebuilt by it.
 SKIP_UNPUBLISHED = os.environ.get("SKIP_UNPUBLISHED", "").strip().lower() in ("true", "1", "yes")
 UNPUBLISHED_PAIRS: set[tuple[str, str]] = set()
@@ -134,7 +134,7 @@ def load_patch_config() -> List[dict]:
         if ONLY_SOURCE and source != ONLY_SOURCE:
             continue
         # Legacy entries without last_channel are treated as having last
-        # published in AUTO, matching the pre-channel configuration behavior.
+        # published as Release, matching the pre-channel configuration behavior.
         last_channel = normalize_channel(entry.get("last_channel") or "auto")
         if last_channel != CHANNEL:
             CHANNEL_MIGRATIONS.add((app, source))
@@ -769,19 +769,13 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
         source = str(item.get("source") or "").strip()
         if not app or not source:
             continue
-        asset_name = manifest_asset_name(app, source, CHANNEL)
-        candidates = [
-            rel for rel in releases
-            if not rel.get("draft") and not rel.get("prerelease")
-            and release_matches_channel(str(rel.get("tag_name", "")), CHANNEL)
-            and any(asset.get("name") == asset_name for asset in rel.get("assets", []))
-        ]
-        candidates.sort(key=lambda rel: rel.get("published_at") or "", reverse=True)
-        if not candidates:
+        # Release channel: a normal release; Pre-release: one GitHub marks as
+        # pre-release (or an older one with a "dev-" tag).
+        release, asset_name = find_channel_release(releases, app, source, CHANNEL)
+        if release is None:
             missing.append(f"{app}/{source}")
             continue
 
-        release = candidates[0]
         tag = release.get("tag_name")
         with tempfile.TemporaryDirectory(prefix="app-manifest-") as temp_dir:
             rc, _, err = run_gh_retry([
@@ -833,7 +827,7 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
 
     if missing and merged["entries"]:
         # Pairs not published in this channel yet (new, or switched by hand
-        # from DEV to AUTO) are planned as new entries; the other pairs keep
+        # from Pre-release to Release) are planned as new entries; the other pairs keep
         # their incremental state instead of a full rebuild of everything.
         logging.warning("Not published in this channel yet, planned as new: " + ", ".join(missing))
 
@@ -950,10 +944,14 @@ def _extra_patches_of(entry: Optional[dict]) -> List[str]:
 
 
 def _published_patch_version(entry: dict) -> str:
-    """Patch bundle version of the published APK, from its file name."""
+    """Patch bundle version of the published APK: recorded in the manifest
+    entry by newer publications, otherwise read from its file name."""
     apk = str(entry.get("apk") or "")
     if not apk:
         return ""
+    recorded = str(entry.get("patch_version") or "").strip()
+    if recorded:
+        return recorded
     try:
         return extract_patch_version(apk, entry["app_name"], entry["source"], CHANNEL)
     except Exception:
@@ -1124,6 +1122,9 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             # Carry the verified Package ID forward for unchanged APKs.
             "package_id": (old or {}).get("package_id", ""),
             "pending_app_version": (old or {}).get("pending_app_version", ""),
+            # Patch version of the carried APK, when the manifest recorded it.
+            **({"patch_version": old["patch_version"]}
+               if old and old.get("patch_version") and old.get("apk") == carried_apk else {}),
             "extra_patches": _extra_patches_of(old),
         }
 

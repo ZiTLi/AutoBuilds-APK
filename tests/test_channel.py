@@ -1,4 +1,4 @@
-"""Offline tests for AUTO/DEV release channel naming and compatibility."""
+"""Offline tests for Release / Pre-release channel naming and compatibility."""
 import json
 import sys
 import tempfile
@@ -11,7 +11,8 @@ from record_build import extract_version_from_filename
 import check_app_updates as planner
 
 from src.channel import (
-    apk_filename, channel_for_entry, extract_patch_version, is_auto_entry, manifest_asset_name,
+    apk_filename, build_patch_version, channel_for_entry, channel_label, extract_patch_version, find_channel_release,
+    is_auto_entry, manifest_asset_name, manifest_asset_names, normalize_channel, release_channel,
     release_matches_channel, release_tag, release_title, validate_slugs,
 )
 
@@ -34,21 +35,35 @@ def test_non_boolean_auto_is_rejected():
     raise AssertionError("string auto values must be rejected")
 
 
-def test_release_names_are_separate_but_app_version_name_stays_channel_neutral():
-    assert release_tag("youtube", "21.45.90", "1.57.0", "auto") == "youtube-v21.45.90-v1.57.0"
-    assert release_tag("youtube", "21.45.90", "1.57.0", "dev") == "dev-youtube-v21.45.90-v1.57.0"
-    assert release_title("YouTube 21.45.90 v1.57.0", "auto") == "YouTube 21.45.90 v1.57.0"
-    assert release_title("YouTube 21.45.90 v1.57.0", "dev") == "YouTube 21.45.90 v1.57.0 DEV"
-
-
-def test_apk_and_manifest_names_are_channel_specific():
-    assert apk_filename("youtube", "21.45.90", "rvx", "1.57.0", "auto") == "youtube-v21.45.90-v1.57.0.apk"
-    assert apk_filename("youtube", "21.45.90", "rvx", "1.57.0", "dev") == "youtube-v21.45.90-v1.57.0-dev.apk"
-    assert manifest_asset_name("youtube", "rvx", "auto") == "manifest-youtube.json"
-    assert manifest_asset_name("youtube", "rvx", "dev") == "manifest-dev-youtube.json"
+def test_release_and_prerelease_share_one_name():
+    # Pre-release is a GitHub flag, not a name: tag, title, APK and manifest
+    # are the same in both channels.
+    for channel in ("auto", "dev", "release", "prerelease", "Pre-release"):
+        assert release_tag("youtube", "21.45.90", "1.57.0", channel) == "youtube-v21.45.90-v1.57.0"
+        assert release_title("YouTube 21.45.90 v1.57.0", channel) == "YouTube 21.45.90 v1.57.0"
+        assert apk_filename("youtube", "21.45.90", "rvx", "1.57.0", channel) == "youtube-v21.45.90-v1.57.0.apk"
+        assert manifest_asset_name("youtube", "rvx", channel) == "manifest-youtube.json"
     # The second source of an app has its own slug from patch-config.json.
-    assert apk_filename("youtube", "21.45.90", "morphe", "1.2.0", "dev") == "youtube-morphe-v21.45.90-v1.2.0-dev.apk"
-    assert release_tag("youtube", "21.45.90", "1.2.0", "dev", "morphe") == "dev-youtube-morphe-v21.45.90-v1.2.0"
+    assert apk_filename("youtube", "21.45.90", "morphe", "1.2.0", "dev") == "youtube-morphe-v21.45.90-v1.2.0.apk"
+    assert release_tag("youtube", "21.45.90", "1.2.0", "dev", "morphe") == "youtube-morphe-v21.45.90-v1.2.0"
+
+
+def test_channel_labels_and_aliases():
+    assert channel_label("auto") == "Release"
+    assert channel_label("dev") == "Pre-release"
+    assert normalize_channel("prerelease") == "dev"
+    assert normalize_channel("release") == "auto"
+    try:
+        normalize_channel("beta")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unknown channels must be rejected")
+
+
+def test_old_prerelease_manifest_name_is_still_found():
+    assert manifest_asset_names("youtube", "rvx", "dev") == ["manifest-youtube.json", "manifest-dev-youtube.json"]
+    assert manifest_asset_names("youtube", "rvx", "auto") == ["manifest-youtube.json"]
 
 
 def test_slug_rules():
@@ -71,35 +86,72 @@ def test_slug_rules():
 
 def test_new_apk_names_parse():
     assert extract_patch_version("youtube-v21.45.90-v1.57.0.apk", "youtube", "rvx", "auto") == "1.57.0"
-    assert extract_patch_version("youtube-v21.45.90-v1.57.0-dev.apk", "youtube", "rvx", "dev") == "1.57.0"
     assert extract_version_from_filename("youtube-v21.45.90-v1.57.0-dev.apk", "youtube", "rvx") == "21.45.90"
     assert extract_version_from_filename("youtube-morphe-v21.45.90-v1.2.0.apk", "youtube", "morphe") == "21.45.90"
 
 
-def test_release_channel_tag_matching():
-    assert release_matches_channel("youtube-v1-v1", "auto")
-    assert not release_matches_channel("dev-youtube-v1-v1", "auto")
-    assert release_matches_channel("dev-youtube-v1-v1", "dev")
-    assert not release_matches_channel("youtube-v1-v1", "dev")
+def _rel(tag, prerelease=False, assets=(), published="2026-01-01T00:00:00Z", draft=False):
+    return {"tag_name": tag, "prerelease": prerelease, "draft": draft, "published_at": published,
+            "assets": [{"name": n} for n in assets]}
 
 
-def test_patch_version_parser_accepts_only_matching_channel_suffix():
-    assert extract_patch_version(
-        "youtube-v21.45.90-rvx-v1.57.0.apk", "youtube", "rvx", "auto"
-    ) == "1.57.0"
-    assert extract_patch_version(
-        "youtube-v21.45.90-rvx-v1.57.0-dev.apk", "youtube", "rvx", "dev"
-    ) == "1.57.0"
-    for filename, channel in (
-        ("youtube-v21.45.90-rvx-v1.57.0-dev.apk", "auto"),
-        ("youtube-v21.45.90-rvx-v1.57.0.apk", "dev"),
-    ):
-        try:
-            extract_patch_version(filename, "youtube", "rvx", channel)
-        except ValueError:
-            continue
-        raise AssertionError("mismatched APK channel must be rejected")
+def test_release_channel_from_github_flag_or_old_tag():
+    assert release_channel(_rel("youtube-v1-v1")) == "auto"
+    assert release_channel(_rel("youtube-v1-v1", prerelease=True)) == "dev"
+    # Published before the rename: "dev-" tag, not marked as pre-release.
+    assert release_channel(_rel("dev-youtube-v1-v1")) == "dev"
+    assert release_matches_channel(_rel("youtube-v1-v1", prerelease=True), "prerelease")
+    assert not release_matches_channel(_rel("youtube-v1-v1", prerelease=True), "auto")
 
+
+def test_find_channel_release_picks_newest_of_the_channel():
+    releases = [
+        _rel("youtube-v1-v1", assets=["manifest-youtube.json"], published="2026-01-01T00:00:00Z"),
+        _rel("dev-youtube-v2-v1", assets=["manifest-dev-youtube.json"], published="2026-02-01T00:00:00Z"),
+        _rel("youtube-v3-v1", prerelease=True, assets=["manifest-youtube.json"], published="2026-03-01T00:00:00Z"),
+        _rel("youtube-v4-v1", draft=True, assets=["manifest-youtube.json"], published="2026-04-01T00:00:00Z"),
+        _rel("updater-patch", prerelease=True, assets=["updater.mpp"], published="2026-05-01T00:00:00Z"),
+        _rel("other-v9-v9", assets=["manifest-other.json"], published="2026-06-01T00:00:00Z"),
+    ]
+    rel, asset = find_channel_release(releases, "youtube", "rvx", "dev")
+    assert (rel["tag_name"], asset) == ("youtube-v3-v1", "manifest-youtube.json")
+    rel, asset = find_channel_release(releases, "youtube", "rvx", "auto")
+    assert (rel["tag_name"], asset) == ("youtube-v1-v1", "manifest-youtube.json")
+    # Only the old-style Pre-release exists.
+    rel, asset = find_channel_release(releases[:2], "youtube", "rvx", "dev")
+    assert (rel["tag_name"], asset) == ("dev-youtube-v2-v1", "manifest-dev-youtube.json")
+    assert find_channel_release([], "youtube", "rvx", "dev") == (None, "manifest-youtube.json")
+
+
+def test_moving_a_release_between_channels_changes_only_its_flag():
+    """Same pair, other channel: the same tag; flipping the GitHub flag moves it."""
+    rel = _rel("youtube-v1-v1", assets=["manifest-youtube.json"])
+    assert find_channel_release([rel], "youtube", "rvx", "auto")[0] is rel
+    assert find_channel_release([rel], "youtube", "rvx", "dev")[0] is None
+    rel["prerelease"] = True
+    assert find_channel_release([rel], "youtube", "rvx", "dev")[0] is rel
+    assert find_channel_release([rel], "youtube", "rvx", "auto")[0] is None
+
+
+def test_patch_version_of_fresh_builds_is_literal():
+    assert build_patch_version("youtube-v21.45.90-v1.57.0.apk", "youtube", "rvx") == "1.57.0"
+    # A patch bundle may itself be a "-dev" version: never cut off.
+    assert build_patch_version("youtube-v21.45.90-v1.0.0-dev.apk", "youtube", "rvx") == "1.0.0-dev"
+    assert build_patch_version("youtube-v21.45.90-v1.2.0-dev.3.apk", "youtube", "rvx") == "1.2.0-dev.3"
+
+
+def test_patch_version_of_published_names():
+    assert extract_patch_version("youtube-v21.45.90-v1.57.0.apk", "youtube", "rvx", "auto") == "1.57.0"
+    assert extract_patch_version("youtube-v21.45.90-v1.57.0.apk", "youtube", "rvx", "dev") == "1.57.0"
+    # Old Pre-release name: the "-dev" suffix is the channel, not the version.
+    assert extract_patch_version("youtube-v21.45.90-v1.57.0-dev.apk", "youtube", "rvx", "dev") == "1.57.0"
+    assert extract_patch_version("youtube-v21.45.90-v1.0.0-dev.apk", "youtube", "rvx", "auto") == "1.0.0-dev"
+    try:
+        extract_patch_version("tiktok-v1-v2.apk", "youtube", "rvx", "auto")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("another app's APK must be rejected")
 
 
 def test_record_build_extracts_app_version_from_dev_filename():
@@ -172,3 +224,13 @@ def test_signature_names_the_release_patch_version():
     assert planner._sig_patch_version(sig) == "0.11.0-dev.7"
     assert planner._sig_patch_version("MorpheApp/morphe-cli@v2.6.3|x") == ""
     assert planner._sig_patch_version("gitlab:a/b@err:timeout") == ""
+
+
+def test_planner_prefers_the_recorded_patch_version():
+    entry = {"app_name": "youtube", "source": "rvx", "apk": "youtube-v1-v1.0.0-dev.apk"}
+    from unittest import mock
+    with mock.patch.object(planner, "CHANNEL", "dev"):
+        # Old Pre-release: the name's "-dev" is the channel suffix.
+        assert planner._published_patch_version(entry) == "1.0.0"
+        # New Pre-release of a "1.0.0-dev" patch bundle: the manifest says so.
+        assert planner._published_patch_version({**entry, "patch_version": "1.0.0-dev"}) == "1.0.0-dev"

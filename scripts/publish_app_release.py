@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from record_build import extract_package_id
 from src.app_naming import build_release_title
-from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title, extract_patch_version, release_matches_channel
+from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title, build_patch_version, find_channel_release, channel_label
 def gh(args):
     env=os.environ.copy()
     if not (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN")): raise RuntimeError("Missing GitHub token")
@@ -27,7 +27,6 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
     fetch when not provided, so standalone/manual invocations are unaffected.
     """
     other_channel = "dev" if channel == "auto" else "auto"
-    asset = manifest_asset_name(app, source, other_channel)
     if releases is None:
         releases = json.loads(gh([
             "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"
@@ -37,19 +36,12 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
         if releases and isinstance(releases[0], list)
         else releases
     )
-    candidates = [
-        release for release in releases
-        if not release.get("draft")
-        and not release.get("prerelease")
-        and release_matches_channel(str(release.get("tag_name", "")), other_channel)
-        and any(item.get("name") == asset for item in release.get("assets", []))
-    ]
-    candidates.sort(key=lambda item: item.get("published_at") or "", reverse=True)
-    if not candidates:
-        print(f"No prior {other_channel.upper()} manifest for {app}/{source}; first channel publication.")
+    release, asset = find_channel_release(releases, app, source, other_channel)
+    if release is None:
+        print(f"No prior {channel_label(other_channel)} manifest for {app}/{source}; first channel publication.")
         return
 
-    tag = candidates[0]["tag_name"]
+    tag = release["tag_name"]
     with tempfile.TemporaryDirectory(prefix="counterpart-manifest-") as temp_dir:
         gh([
             "release", "download", tag, "--repo", repo,
@@ -74,16 +66,17 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
     if ids != {package_id}:
         raise RuntimeError(
             f"Package ID continuity check failed for {app}/{source}: "
-            f"new {channel.upper()} APK={package_id}, existing {other_channel.upper()}={ids}. "
+            f"new {channel_label(channel)} APK={package_id}, existing {channel_label(other_channel)}={ids}. "
             "Refusing to publish a second Obtainium identity."
         )
-    print(f"Verified Package ID continuity across AUTO and DEV: {package_id}")
+    print(f"Verified Package ID continuity across Release and Pre-release: {package_id}")
 
 
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--app",required=True); ap.add_argument("--source",required=True)
-    ap.add_argument("--channel", choices=("auto", "dev"), default=os.environ.get("CHANNEL", "auto"))
+    ap.add_argument("--channel", default=os.environ.get("CHANNEL", "auto"),
+                    help="auto/release or dev/prerelease")
     ap.add_argument("--apks-dir",type=Path,default=Path("release-apks"))
     ap.add_argument("--records-dir",type=Path,default=Path("build_records"))
     ap.add_argument("--planner-manifest",type=Path,default=Path("new_manifest.json"))
@@ -133,17 +126,20 @@ def main():
         if not a.releases_cache.is_file():
             raise RuntimeError(f"--releases-cache file not found: {a.releases_cache}")
         releases_cache=json.loads(a.releases_cache.read_text(encoding="utf-8"))
-    verify_counterpart_package_id(repo, a.app, a.source, channel, next(iter(package_ids)), releases=releases_cache)
 
     appvers={str(r.get("resolved_version","")) for _,r in records}
     if "" in appvers or len(appvers)!=1: raise RuntimeError(f"Conflicting/missing app versions: {appvers}")
     patchvers=set()
     for apk,_ in records:
-        patchvers.add(extract_patch_version(apk.name, a.app, a.source, channel))
+        patchvers.add(build_patch_version(apk.name, a.app, a.source))
     if len(patchvers)!=1: raise RuntimeError(f"Conflicting patch versions across architectures: {patchvers}")
     appver=next(iter(appvers)); patchver=next(iter(patchvers))
     title=release_title(build_release_title(a.app, appver, patchver), channel)
     tag=release_tag(a.app, safe(appver), safe(patchver), channel, a.source)
+    # Also when this very release moves from the other channel: its manifest
+    # still holds the Package ID that Obtainium users have installed.
+    verify_counterpart_package_id(repo, a.app, a.source, channel, next(iter(package_ids)),
+                                  releases=releases_cache)
     # Preserve planner state (source signatures, configured versions and
     # version-detection metadata) in each dedicated release manifest.
     entries={}
@@ -190,6 +186,9 @@ def main():
             "apk":apk.name,
             "package_id":record["package_id"],
             "built_version":record.get("resolved_version",""),
+            # Also in the APK name; recorded because an old Pre-release name
+            # ended in "-dev" and a patch bundle may itself be "x.y.z-dev".
+            "patch_version":patchver,
             "built_at":record.get("built_at",""),
             "dates":record.get("dates",{}),
             "version_agnostic":bool(record.get("version_agnostic")),
@@ -224,17 +223,23 @@ def main():
     exists=subprocess.run(["gh","release","view",tag,"--repo",repo],capture_output=True,text=True,env={**os.environ,"GH_TOKEN":os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN","")}).returncode==0
     def generate(published_at=""):
         cmd=[sys.executable,"scripts/generate_release_notes.py","--app",a.app,"--source",a.source,
-             "--title",title,"--records",str(a.records_dir)]
+             "--title",title,"--channel",channel,"--records",str(a.records_dir)]
         if published_at:
             cmd.extend(["--published-at",published_at])
         result=subprocess.run(cmd,check=True,text=True,capture_output=True)
         return result.stdout
 
     notes=generate()
+    # Pre-release channel: a GitHub pre-release. An existing release with this
+    # tag (the same pair published before in the other channel) is moved to
+    # this channel by setting the flag explicitly.
+    prerelease=channel=="dev"
     if exists:
-        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",notes])
+        gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",notes,
+            f"--prerelease={'true' if prerelease else 'false'}"])
     else:
-        gh(["release","create",tag,"--repo",repo,"--title",title,"--notes",notes])
+        gh(["release","create",tag,"--repo",repo,"--title",title,"--notes",notes,
+            *(["--prerelease"] if prerelease else [])])
 
     # GitHub is the source of truth for the actual publication timestamp.
     release_data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","publishedAt"]))
@@ -251,12 +256,14 @@ def main():
                 gh(["release","delete-asset",tag,"--repo",repo,asset["name"]])
 
     gh(["release","upload",tag,"--repo",repo,"--clobber",*[str(p) for p,_ in records],str(manifest_path)])
-    data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","name,tagName,assets"]))
+    data=json.loads(gh(["release","view",tag,"--repo",repo,"--json","name,tagName,assets,isPrerelease"]))
     names={x["name"] for x in data.get("assets",[])}
     expected={p.name for p,_ in records}|{manifest_path.name}
     if data.get("name")!=title or data.get("tagName")!=tag or not expected.issubset(names):
         raise RuntimeError(f"Release verification failed; expected={sorted(expected)}, got={sorted(names)}")
-    print(f"Verified {title}: {tag}, {len(records)} APK(s)")
+    if bool(data.get("isPrerelease"))!=prerelease:
+        raise RuntimeError(f"Release verification failed: {tag} should be {channel_label(channel)}")
+    print(f"Verified {title} ({channel_label(channel)}): {tag}, {len(records)} APK(s)")
 if __name__=="__main__":
     try: main()
     except Exception as e: print(f"ERROR: {e}",file=sys.stderr); sys.exit(1)

@@ -105,7 +105,7 @@ def main():
     raise ValueError(f"Package ID missing/conflicting in counterpart manifest {counterpart}: {other_ids}")
    if other_ids != ids:
     raise ValueError(
-     f"Package ID changed between AUTO and DEV for {app}/{source}: "
+     f"Package ID changed between Release and Pre-release for {app}/{source}: "
      f"active={ids}, other={other_ids}. A single Obtainium installation cannot safely migrate."
     )
   appver=str(data.get("app_version","")); patchver=str(data.get("patch_version",""))
