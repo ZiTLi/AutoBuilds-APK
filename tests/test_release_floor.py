@@ -160,9 +160,20 @@ def test_tool_is_newer_only_for_the_same_tool_and_a_higher_version():
     assert newer("morphe-desktop-2.7.0-dev.1-all.jar", "morphe-desktop@2.6.3")
     assert not newer("morphe-desktop-2.6.3-all.jar", "morphe-desktop@2.6.3")
     assert not newer("morphe-desktop-2.6.2-all.jar", "morphe-desktop@2.6.3")
-    assert not newer("morphe-cli-9.0.0-all.jar", "morphe-desktop@2.6.3")
+    assert not newer("revanced-cli-9.0.0-all.jar", "morphe-desktop@2.6.3")
     assert not newer("morphe-desktop-2.6.4-all.jar", "")
     assert not newer("weird.jar", "morphe-desktop@2.6.3")
+
+
+def test_morphe_cli_and_morphe_desktop_are_one_tool():
+    # MorpheApp/morphe-cli ships morphe-desktop-*.jar; a manifest names it
+    # after the repo, a build after the jar.
+    newer = release_floor.tool_is_newer
+    assert newer("morphe-desktop-2.6.4-all.jar", "morphe-cli@2.6.3")
+    assert not newer("morphe-desktop-2.6.3-all.jar", "morphe-cli@2.6.3")
+    assert newer("morphe-cli-2.6.4-all.jar", "morphe-desktop@2.6.3")
+    assert release_floor.canonical_tool("morphe-cli@2.6.3") == "morphe-desktop@2.6.3"
+    assert release_floor.canonical_tool("revanced-cli@5.0.1") == "revanced-cli@5.0.1"
 
 
 def test_newer_tool_allows_the_published_pair_but_nothing_older():

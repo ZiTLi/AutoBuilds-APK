@@ -119,6 +119,29 @@ class ReleaseFloor:
         return f"v{self.app_version or '?'} + patches v{self.patch_version or '?'}"
 
 
+# One tool under two names: MorpheApp/morphe-cli now ships
+# morphe-desktop-<ver>-all.jar. A release manifest names the tool after the
+# repo (morphe-cli@2.6.3), a build after the jar (morphe-desktop@2.6.3); left
+# apart they never compare, so the report showed a false "not all latest" and
+# a newer tool never counted as an upgrade.
+TOOL_ALIASES = {"morphe-cli": "morphe-desktop"}
+
+
+def canonical_tool_name(name: str) -> str:
+    name = (name or "").strip().lower()
+    return TOOL_ALIASES.get(name, name)
+
+
+def canonical_tool(tool: str) -> str:
+    """'morphe-cli@2.6.3' -> 'morphe-desktop@2.6.3' (also with a space)."""
+    tool = (tool or "").strip()
+    for sep in ("@", " "):
+        if sep in tool:
+            name, ver = tool.split(sep, 1)
+            return f"{canonical_tool_name(name)}{sep}{ver}"
+    return canonical_tool_name(tool)
+
+
 _TOOL_FILE_RE = re.compile(
     r"^(?P<name>[A-Za-z][\w.-]*?)-v?(?P<ver>\d+(?:\.\d+)+(?:-(?!all\.jar$)[A-Za-z]+(?:\.\d+)*)?)"
     r"(?:-all)?\.jar$"
@@ -140,7 +163,7 @@ def tool_is_newer(tool_file: str, published: str) -> bool:
         return False
     cur_name, cur_ver = current.split("@", 1)
     pub_name, pub_ver = published.strip().split("@", 1)
-    if cur_name != pub_name.lower():
+    if canonical_tool_name(cur_name) != canonical_tool_name(pub_name):
         return False
     return compare_patch_versions(cur_ver, pub_ver.lstrip("v")) == 1
 
