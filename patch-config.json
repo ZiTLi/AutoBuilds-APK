@@ -39,7 +39,7 @@
     {
       "app_name": "rar",
       "source": "rushiranpise",
-      "auto": false,
+      "auto": true,
       "last_channel": "dev"
     },
     {
