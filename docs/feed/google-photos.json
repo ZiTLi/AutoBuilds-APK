@@ -5,16 +5,16 @@
   "source": "akash-sriram",
   "channel": "auto",
   "package_id": "app.morphe.android.apps.photos",
-  "app_version": "8.3.0.1034681970",
-  "patch_version": "1.20.0-dev.4",
-  "version_name": "8.3.0.1034681970 v1.20.0-dev.4",
-  "release_tag": "google-photos-v8.3.0.1034681970-v1.20.0-dev.4",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-photos-v8.3.0.1034681970-v1.20.0-dev.4",
+  "app_version": "8.3.0.1035852144",
+  "patch_version": "1.20.0-dev.6",
+  "version_name": "8.3.0.1035852144 v1.20.0-dev.6",
+  "release_tag": "google-photos-v8.3.0.1035852144-v1.20.0-dev.6",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-photos-v8.3.0.1035852144-v1.20.0-dev.6",
   "apks": [
     {
       "arch": "universal",
-      "name": "google-photos-v8.3.0.1034681970-v1.20.0-dev.4.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-photos-v8.3.0.1034681970-v1.20.0-dev.4/google-photos-v8.3.0.1034681970-v1.20.0-dev.4.apk"
+      "name": "google-photos-v8.3.0.1035852144-v1.20.0-dev.6.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-photos-v8.3.0.1035852144-v1.20.0-dev.6/google-photos-v8.3.0.1035852144-v1.20.0-dev.6.apk"
     }
   ]
 }
