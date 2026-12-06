@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T10:42:54Z",
+  "updated_at": "2026-12-06T10:56:12Z",
   "apps": {
     "fxfile|heval|dev": {
       "app": "fxfile",
@@ -178,10 +178,10 @@
       "source": "haigh",
       "channel": "auto",
       "status": "skipped",
-      "at": "2026-12-06T09:09:18Z",
-      "run_number": 102,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47631440450",
-      "trigger": "workflow_dispatch",
+      "at": "2026-12-06T10:55:52Z",
+      "run_number": 103,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47640920809",
+      "trigger": "schedule",
       "force": false,
       "used": {
         "app_version": "26.11.2",
@@ -228,11 +228,11 @@
       "app": "youtube-music",
       "source": "rvx",
       "channel": "auto",
-      "status": "published",
-      "at": "2026-12-06T08:02:05Z",
-      "run_number": 101,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47625581667",
-      "trigger": "workflow_dispatch",
+      "status": "skipped",
+      "at": "2026-12-06T10:55:34Z",
+      "run_number": 103,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47640920809",
+      "trigger": "schedule",
       "force": false,
       "used": {
         "app_version": "9.45.51",
@@ -246,19 +246,18 @@
       },
       "behind": [],
       "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 1.59.0 < 1.61.0"
+        "patch-source-updated"
       ]
     },
     "youtube|rvx|auto": {
       "app": "youtube",
       "source": "rvx",
       "channel": "auto",
-      "status": "published",
-      "at": "2026-12-06T08:02:55Z",
-      "run_number": 101,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47625581667",
-      "trigger": "workflow_dispatch",
+      "status": "skipped",
+      "at": "2026-12-06T10:55:32Z",
+      "run_number": 103,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47640920809",
+      "trigger": "schedule",
       "force": false,
       "used": {
         "app_version": "21.45.90",
@@ -272,8 +271,7 @@
       },
       "behind": [],
       "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 1.59.0 < 1.61.0"
+        "patch-source-updated"
       ]
     }
   }
