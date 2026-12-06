@@ -5,6 +5,7 @@ import shutil
 import time
 import logging
 import zipfile
+from functools import cmp_to_key
 from typing import List, Optional
 from github.GithubException import BadCredentialsException
 from src import gh
@@ -714,7 +715,29 @@ def list_recent_releases(user: str, repo: str, limit: int = 3) -> list[dict]:
         return []
     if not isinstance(data, list):
         data = [data]
-    data = sorted(data, key=lambda r: r.get("created_at", ""), reverse=True)
+    patch_re = re.compile(r"^v?(\d+(?:\.\d+)*)(?:[-.+]?([A-Za-z][\w.-]*))?$")
+
+    def release_order(left: dict, right: dict) -> int:
+        """Prefer semantic patch versions over mutable GitHub timestamps."""
+        def parsed(item: dict):
+            match = patch_re.match(str(item.get("tag_name") or "").strip())
+            if not match:
+                return None
+            base = tuple(int(part) for part in match.group(1).split("."))
+            pre = match.group(2) or ""
+            return base, 0 if pre else 1, tuple(int(n) for n in re.findall(r"\d+", pre))
+
+        a, b = parsed(left), parsed(right)
+        if a is not None and b is not None and a != b:
+            n = max(len(a[0]), len(b[0]))
+            aa = (a[0] + (0,) * (n - len(a[0])), a[1], a[2])
+            bb = (b[0] + (0,) * (n - len(b[0])), b[1], b[2])
+            return -((aa > bb) - (aa < bb))
+        return (str(right.get("created_at") or "") > str(left.get("created_at") or "")) - (
+            str(right.get("created_at") or "") < str(left.get("created_at") or "")
+        )
+
+    data = sorted(data, key=cmp_to_key(release_order))
     return data[:limit]
 
 

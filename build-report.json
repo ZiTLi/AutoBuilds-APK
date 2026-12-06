@@ -248,21 +248,11 @@
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "0.27.0",
+        "patch_version": "0.30.74",
         "app_version": "5.29.0.0",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [
-        {
-          "part": "patch",
-          "used": "0.30.74",
-          "newest": "0.27.0",
-          "code": "other",
-          "detail": "",
-          "failed_patches": [],
-          "error": ""
-        }
-      ],
+      "behind": [],
       "reasons": [
         "force-rebuild"
       ]
