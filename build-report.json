@@ -1,14 +1,14 @@
 {
-  "updated_at": "2026-12-06T17:39:59Z",
+  "updated_at": "2026-12-06T18:34:01Z",
   "apps": {
     "fxfile|heval|prerelease": {
       "app": "fxfile",
       "source": "heval",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-06T17:22:25Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:28:55Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -31,9 +31,9 @@
       "source": "akash-sriram",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-06T17:22:49Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:29:32Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -48,9 +48,7 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild",
-        "patch-source-updated",
-        "patches-behind-release: 1.20.0-dev.6 < 1.20.0-dev.7"
+        "force-rebuild"
       ]
     },
     "rar|rushiranpise|prerelease": {
@@ -83,9 +81,9 @@
       "source": "rushiranpise",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-06T17:21:55Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:29:06Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -108,9 +106,9 @@
       "source": "morphe",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-06T17:22:54Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:29:25Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -133,9 +131,9 @@
       "source": "2kshoka",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-06T17:22:49Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:29:06Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -150,9 +148,7 @@
       },
       "behind": [],
       "reasons": [
-        "channel-migration",
-        "force-rebuild",
-        "patch-source-updated"
+        "force-rebuild"
       ]
     },
     "telegram|rahul9999xda|prerelease": {
@@ -160,9 +156,9 @@
       "source": "rahul9999xda",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-06T17:22:22Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:28:54Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -185,9 +181,9 @@
       "source": "icysymmetra",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-06T17:26:13Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:32:40Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -210,9 +206,9 @@
       "source": "hxreborn",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-06T17:23:51Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:30:49Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -227,9 +223,7 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild",
-        "patch-source-updated",
-        "patches-behind-release: 1.98.0 < 1.99.0-dev.1"
+        "force-rebuild"
       ]
     },
     "waze|waze|prerelease": {
@@ -237,11 +231,11 @@
       "source": "waze",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-06T17:39:16Z",
-      "run_number": 42,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47680296109",
+      "at": "2026-12-06T18:29:32Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
-      "force": false,
+      "force": true,
       "used": {
         "app_version": "5.29.0.0",
         "patch_version": "0.30.74",
@@ -252,16 +246,19 @@
         "app_version": "5.29.0.0",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": []
+      "behind": [],
+      "reasons": [
+        "force-rebuild"
+      ]
     },
     "wps-office|haigh|release": {
       "app": "wps-office",
       "source": "haigh",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-06T17:24:10Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:30:26Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -284,9 +281,9 @@
       "source": "piko-dev",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-06T17:23:12Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:30:23Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -301,8 +298,7 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild",
-        "patch-source-updated"
+        "force-rebuild"
       ]
     },
     "youtube-music|rvx|release": {
@@ -310,9 +306,9 @@
       "source": "rvx",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-06T17:22:36Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:29:22Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -327,8 +323,7 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild",
-        "patch-source-updated"
+        "force-rebuild"
       ]
     },
     "youtube|rvx|release": {
@@ -336,9 +331,9 @@
       "source": "rvx",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-06T17:23:13Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T18:29:46Z",
+      "run_number": 108,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47685336239",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -353,8 +348,7 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild",
-        "patch-source-updated"
+        "force-rebuild"
       ]
     }
   }
