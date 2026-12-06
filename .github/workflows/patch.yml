@@ -8,17 +8,17 @@ on:
   workflow_dispatch:
     inputs:
       force_full_rebuild:
-        description: "Force: rebuild and publish every app, even with the same app and patch versions as its current release"
+        description: "Force: rebuild and publish every Release app"
         type: boolean
         required: false
         default: false
       updater:
-        description: "With force_full_rebuild only: add the in-app updater to every rebuilt app (unticked: build them without it). Ignored otherwise"
+        description: "Force: rebuild and publish every Release app + add the in-app updater (unticked: build them without it)"
         type: boolean
         required: false
         default: false
       update_manual:
-        description: "Also update the manual (Pre-release) builds that already have a release; they stay manual"
+        description: "Update all (Pre-release)"
         type: boolean
         required: false
         default: false
