@@ -8,13 +8,13 @@
   "app_version": "2026.12.03-release",
   "patch_version": "1.6.0",
   "version_name": "2026.12.03-release v1.6.0",
-  "release_tag": "dev-soundcloud-v2026.12.03-release-v1.6.0",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/dev-soundcloud-v2026.12.03-release-v1.6.0",
+  "release_tag": "soundcloud-v2026.12.03-release-v1.6.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/soundcloud-v2026.12.03-release-v1.6.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "soundcloud-v2026.12.03-release-v1.6.0-dev.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/dev-soundcloud-v2026.12.03-release-v1.6.0/soundcloud-v2026.12.03-release-v1.6.0-dev.apk"
+      "name": "soundcloud-v2026.12.03-release-v1.6.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/soundcloud-v2026.12.03-release-v1.6.0/soundcloud-v2026.12.03-release-v1.6.0.apk"
     }
   ]
 }

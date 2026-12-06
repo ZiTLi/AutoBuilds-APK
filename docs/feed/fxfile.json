@@ -8,13 +8,13 @@
   "app_version": "9.1.0.8",
   "patch_version": "3.4.0-dev.1",
   "version_name": "9.1.0.8 v3.4.0-dev.1",
-  "release_tag": "dev-fxfile-v9.1.0.8-v3.4.0-dev.1",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/dev-fxfile-v9.1.0.8-v3.4.0-dev.1",
+  "release_tag": "fxfile-v9.1.0.8-v3.4.0-dev.1",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/fxfile-v9.1.0.8-v3.4.0-dev.1",
   "apks": [
     {
       "arch": "universal",
-      "name": "fxfile-v9.1.0.8-v3.4.0-dev.1-dev.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/dev-fxfile-v9.1.0.8-v3.4.0-dev.1/fxfile-v9.1.0.8-v3.4.0-dev.1-dev.apk"
+      "name": "fxfile-v9.1.0.8-v3.4.0-dev.1.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/fxfile-v9.1.0.8-v3.4.0-dev.1/fxfile-v9.1.0.8-v3.4.0-dev.1.apk"
     }
   ]
 }
