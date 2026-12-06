@@ -58,7 +58,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--border);backgr
 
 .bulk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 14px}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px;min-width:0}
 .app-card{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 .app-card[hidden]{display:none}
 .app-card.picked{border-color:var(--accent)}

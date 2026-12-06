@@ -1377,11 +1377,16 @@ def collect(releases):
         m = meta_for(meta, app, source)
         label = get_app_label(app)
         category = m.get("category") or "Другое"
+        # Navigation apps added through external patch sources should not fall
+        # into the generic Other bucket when their metadata entry is absent.
+        if app in ("waze", "osmand"):
+            category = "Навигаторы"
         desc = m.get("description") or ""
         apps.append({
             "slug": slug, "page_url": page_url, "entry": entry, "app": app, "source": source,
             "label": label, "title": f"{label} ({source})", "meta": m,
-            "category": category, "category_en": categories_en.get(category, category),
+            "category": category,
+            "category_en": "Navigation" if category == "Навигаторы" else categories_en.get(category, category),
             # Description in both languages: description / description_en from
             # site/meta.json, the missing one machine translated in translate_apps().
             "desc_src": desc,
