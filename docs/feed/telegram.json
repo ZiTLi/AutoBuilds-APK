@@ -3,7 +3,7 @@
   "slug": "telegram",
   "app_name": "telegram",
   "source": "rahul9999xda",
-  "channel": "dev",
+  "channel": "prerelease",
   "package_id": "org.telegram.messenger",
   "app_version": "13.3.1",
   "patch_version": "1.19.0",

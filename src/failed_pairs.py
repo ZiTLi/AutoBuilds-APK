@@ -24,6 +24,8 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from src.channel import channel_id
+
 MEMORY_FILE = Path("failed-pairs.json")
 NEW_DIR = Path("failed_pairs")
 MAX_AGE_DAYS = 60
@@ -32,7 +34,18 @@ _memory: dict | None = None
 
 
 def _key(app: str, source: str, channel: str) -> str:
-    return f"{app.lower()}|{source.lower()}|{channel.lower()}"
+    return f"{app.lower()}|{source.lower()}|{channel_id(channel)}"
+
+
+def _normalize_keys(data: dict) -> dict:
+    """Keys written with the old channel names ("auto", "dev") use the new ones."""
+    result: dict = {}
+    for key, items in data.items():
+        parts = str(key).split("|")
+        if len(parts) == 3:
+            key = _key(*parts)
+        result.setdefault(key, []).extend(items if isinstance(items, list) else [])
+    return result
 
 
 def _active() -> bool:
@@ -47,7 +60,7 @@ def is_active() -> bool:
 def load(path: Path = MEMORY_FILE) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
+        return _normalize_keys(data) if isinstance(data, dict) else {}
     except FileNotFoundError:
         return {}
     except Exception as e:
@@ -69,6 +82,8 @@ def is_failed(app: str, source: str, channel: str, app_version: str, patch_versi
         return False
     if _memory is None:
         _memory = load()
+    else:
+        _memory = _normalize_keys(_memory)
     for item in _memory.get(_key(app, source, channel), []):
         if (str(item.get("app_version")) == app_version
                 and str(item.get("patch_version")) == patch_version

@@ -54,7 +54,7 @@ class NeverPublishedEntriesTest(unittest.TestCase):
     """Registered manual-only pairs (no last_channel) have no release yet."""
 
     CONFIG = {"patch_list": [
-        {"app_name": "youtube", "source": "rvx", "auto": True, "last_channel": "auto"},
+        {"app_name": "youtube", "source": "rvx", "auto": True, "last_channel": "release"},
         {"app_name": "spotify", "source": "revanced", "auto": False},
     ]}
 
@@ -100,7 +100,7 @@ class NeverPublishedEntriesTest(unittest.TestCase):
             (tmp / "app-manifests").mkdir()
             (tmp / "patch-config.json").write_text(json.dumps(self.CONFIG))
             (tmp / "app-manifests" / "youtube__rvx.json").write_text(json.dumps({
-                "app_name": "youtube", "source": "rvx", "channel": "auto",
+                "app_name": "youtube", "source": "rvx", "channel": "release",
                 "app_version": "20.1.0", "patch_version": "1.0.0",
                 "release_tag": "youtube-v20.1.0-v1.0.0",
                 "entries": {"youtube|rvx|universal": {
@@ -126,7 +126,7 @@ class MixedCaseSourceTest(unittest.TestCase):
 
     def test_download_finds_lowercase_asset_and_saves_lowercase_file(self):
         config = {"patch_list": [
-            {"app_name": "cake", "source": "Hoo", "auto": False, "last_channel": "dev"}]}
+            {"app_name": "cake", "source": "Hoo", "auto": False, "last_channel": "prerelease"}]}
         releases = [{"tag_name": "dev-cake-v1-v1", "published_at": "2026-01-01T00:00:00Z",
                      "assets": [{"name": "manifest-dev-cake.json"}]}]
         saved = []
@@ -165,9 +165,10 @@ class PublishStepSelectionTest(unittest.TestCase):
 
     def test_no_jq_alternative_operator_on_auto_flag(self):
         self.assertNotIn(".auto // true", self.text)
-        # The matrix fallback selects AUTO entries; the publish step publishes
-        # exactly what was planned (AUTO, plus DEV with update_manual).
-        self.assertEqual(self.text.count("select(.auto != false)"), 1)
+        # The matrix fallback selects Release entries (new "channel" field or
+        # the old "auto" flag); the publish step publishes exactly what was
+        # planned (Release, plus Pre-release with update_manual).
+        self.assertEqual(self.text.count('if .auto == false then "prerelease" else "release" end'), 1)
         self.assertIn("<<< \"$PLANNED_MATRIX\")", self.text)
 
     def test_apk_glob_is_scoped_to_app_and_source(self):

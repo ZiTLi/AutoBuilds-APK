@@ -3,7 +3,7 @@
   "slug": "rar",
   "app_name": "rar",
   "source": "rushiranpise",
-  "channel": "auto",
+  "channel": "release",
   "package_id": "com.rarlab.rar",
   "app_version": "7.23.build134",
   "patch_version": "1.23.1",

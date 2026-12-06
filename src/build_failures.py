@@ -31,6 +31,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from src.channel import channel_id
+
 JOURNAL_FILE = Path("build-failures.json")
 NEW_DIR = Path("build_failures")
 MAX_AGE_DAYS = 60
@@ -120,7 +122,7 @@ def record(app: str, source: str, kind: str, *, channel: str = "",
     entry = {
         "app": app,
         "source": source,
-        "channel": channel or os.environ.get("CHANNEL", "auto") or "auto",
+        "channel": channel_id(channel or os.environ.get("CHANNEL") or "release"),
         "app_version": app_version or None,
         "patch_version": patch_version if patch_version and patch_version != "unknown" else None,
         "kind": kind if kind in KINDS else "other",
@@ -168,13 +170,21 @@ def _identity(item: dict) -> tuple:
             item.get("run_url") or item.get("at"))
 
 
+def _new_key(key: str) -> str:
+    """"<app>|<source>|<channel>" with the channel's new name."""
+    parts = str(key).split("|")
+    if len(parts) == 3:
+        parts[2] = channel_id(parts[2])
+    return "|".join(parts)
+
+
 def merge(journal: list, new: list, reasons: dict | None = None,
           now: datetime | None = None, max_age_days: int = MAX_AGE_DAYS,
           max_entries: int = MAX_ENTRIES) -> list:
     """New entries (with the planner's reasons) on top; old and extra ones dropped."""
     now = now or datetime.now(timezone.utc)
     cutoff = now - timedelta(days=max_age_days)
-    reasons = reasons or {}
+    reasons = {_new_key(k): v for k, v in (reasons or {}).items()}
     seen: set = set()
     result: list = []
     tagged = [(item, True) for item in new] + [(item, False) for item in journal]
@@ -182,7 +192,8 @@ def merge(journal: list, new: list, reasons: dict | None = None,
         if not isinstance(item, dict) or not item.get("app") or not item.get("at"):
             continue
         item = dict(item)
-        key = f"{item['app']}|{item.get('source', '')}|{item.get('channel') or 'auto'}"
+        item["channel"] = channel_id(item.get("channel") or "release")
+        key = f"{item['app']}|{item.get('source', '')}|{item['channel']}"
         if is_new and "reasons" not in item and key in reasons:
             item["reasons"] = list(reasons[key])
         ident = _identity(item)
@@ -206,7 +217,7 @@ def _cli_main(argv: list[str]) -> int:
     parser.add_argument("kind", choices=sorted(KINDS))
     parser.add_argument("--app", required=True)
     parser.add_argument("--source", required=True)
-    parser.add_argument("--channel", default="auto")
+    parser.add_argument("--channel", default="release")
     parser.add_argument("--error", default="")
     parser.add_argument("--out-dir", default=str(NEW_DIR))
     args = parser.parse_args(argv)

@@ -3,7 +3,7 @@
   "slug": "viber",
   "app_name": "viber",
   "source": "hxreborn",
-  "channel": "dev",
+  "channel": "prerelease",
   "package_id": "com.viber.voip",
   "app_version": "29.6.0.0",
   "patch_version": "1.98.0",

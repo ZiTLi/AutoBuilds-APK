@@ -277,8 +277,8 @@ def main():
     ap.add_argument("--app", required=True)
     ap.add_argument("--source", required=True)
     ap.add_argument("--title", required=True)
-    # auto/release or dev/prerelease; defaults to $CHANNEL. Old titles ending
-    # in " DEV" still mean Pre-release when neither is given.
+    # release or prerelease; defaults to $CHANNEL. Old titles ending in
+    # " DEV" still mean Pre-release when neither is given.
     ap.add_argument("--channel", default=os.environ.get("CHANNEL", ""))
     ap.add_argument("--records", type=Path, required=True)
     ap.add_argument("--published-at", default="")
@@ -334,7 +334,7 @@ def main():
         f"- Релиз приложения: {app_release_display}",
         f"- Версия патчей: {patch_version}",
         f"- Источник: {a.source}",
-        f"- Канал: {channel_label(a.channel or ('dev' if a.title.endswith(' DEV') else 'auto'))}",
+        f"- Канал: {channel_label(a.channel or ('prerelease' if a.title.endswith(' DEV') else 'release'))}",
         f"- Архитектуры: {', '.join(arches)}",
         f"- Компиляция: {compiled} (Киев)",
         f"- Публикация релиза сборки: {kyiv(published_at)} (Киев)" if published_at else "- Публикация релиза сборки: Не указана",

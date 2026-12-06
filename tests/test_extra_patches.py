@@ -46,7 +46,7 @@ class SelectionArgsTest(unittest.TestCase):
                             .read_text(encoding="utf-8"))[0]
         args = extra_patches._selection_args(
             header, "no-such-app", "updater",
-            {"app": "youtube", "source": "rvx", "slug": "youtube", "arch": "arm64-v8a", "channel": "auto"},
+            {"app": "youtube", "source": "rvx", "slug": "youtube", "arch": "arm64-v8a", "channel": "release"},
         )
         self.assertEqual(args[:2], ["-e", "AutoBuilds updater"])
         self.assertIn("-OupdateUrl=https://zitli.github.io/AutoBuilds-APK/feed/youtube.json", args)

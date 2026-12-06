@@ -46,7 +46,7 @@ def test_bundle_fetch_error_is_an_unreliable_signature():
 
 
 def test_updater_feed_url_is_lowercase():
-    values = extra_patches.option_values("cake", "Hoo", "universal", "dev")
+    values = extra_patches.option_values("cake", "Hoo", "universal", "prerelease")
     url = extra_patches._fill("https://x/feed/{app}-{source}.json", values)
     assert url == "https://x/feed/cake-hoo.json"
 
@@ -65,7 +65,7 @@ def test_manual_build_accepts_names_from_patch_config(name):
 
 def _releases(*pairs):
     return [[{"tag_name": f"{app}-v1-v1", "published_at": "2026-12-01",
-              "assets": [{"name": planner.manifest_asset_name(app, src, "auto")}]}
+              "assets": [{"name": planner.manifest_asset_name(app, src, "release")}]}
              for app, src in pairs]]
 
 
@@ -79,14 +79,14 @@ def _fake_gh(releases, broken=()):
         app = tag.split("-v")[0]
         src = asset.removesuffix(".json").rsplit("-", 1)[-1]
         (out_dir / asset).write_text(json.dumps({
-            "app_name": app, "source": src, "channel": "auto",
+            "app_name": app, "source": src, "channel": "release",
             "entries": {f"{app}|{src}|universal": {"apk": f"{app}.apk"}}}))
         return 0, "", ""
     return run
 
 
 def _config(*pairs):
-    return [{"app_name": a, "source": s, "auto": True, "last_channel": "auto"} for a, s in pairs]
+    return [{"app_name": a, "source": s, "auto": True, "last_channel": "release"} for a, s in pairs]
 
 
 def test_pair_not_published_in_channel_is_planned_as_new(monkeypatch):

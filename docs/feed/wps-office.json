@@ -3,7 +3,7 @@
   "slug": "wps-office",
   "app_name": "wps-office",
   "source": "haigh",
-  "channel": "auto",
+  "channel": "release",
   "package_id": "cn.wps.moffice_eng",
   "app_version": "26.11.2",
   "patch_version": "1.3.1",

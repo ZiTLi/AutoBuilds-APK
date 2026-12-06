@@ -1,10 +1,10 @@
 {
   "updated_at": "2026-12-06T12:04:07Z",
   "apps": {
-    "fxfile|heval|dev": {
+    "fxfile|heval|prerelease": {
       "app": "fxfile",
       "source": "heval",
-      "channel": "dev",
+      "channel": "prerelease",
       "status": "published",
       "at": "2026-12-06T10:42:14Z",
       "run_number": 38,
@@ -23,10 +23,10 @@
       },
       "behind": []
     },
-    "google-photos|akash-sriram|auto": {
+    "google-photos|akash-sriram|release": {
       "app": "google-photos",
       "source": "akash-sriram",
-      "channel": "auto",
+      "channel": "release",
       "status": "published",
       "at": "2026-12-06T08:02:54Z",
       "run_number": 101,
@@ -49,10 +49,35 @@
         "patches-behind-release: 1.20.0-dev.4 < 1.20.0-dev.6"
       ]
     },
-    "rar|rushiranpise|auto": {
+    "rar|rushiranpise|prerelease": {
       "app": "rar",
       "source": "rushiranpise",
-      "channel": "auto",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-05T12:39:25Z",
+      "run_number": 96,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47520678464",
+      "trigger": "workflow_dispatch",
+      "force": true,
+      "used": {
+        "app_version": "7.23.build134",
+        "patch_version": "1.23.1",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "1.23.1",
+        "app_version": "7.23.build134",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": [],
+      "reasons": [
+        "force-rebuild"
+      ]
+    },
+    "rar|rushiranpise|release": {
+      "app": "rar",
+      "source": "rushiranpise",
+      "channel": "release",
       "status": "published",
       "at": "2026-12-06T12:02:57Z",
       "run_number": 104,
@@ -75,35 +100,10 @@
         "new-entry"
       ]
     },
-    "rar|rushiranpise|dev": {
-      "app": "rar",
-      "source": "rushiranpise",
-      "channel": "dev",
-      "status": "published",
-      "at": "2026-12-05T12:39:25Z",
-      "run_number": 96,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47520678464",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "7.23.build134",
-        "patch_version": "1.23.1",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.23.1",
-        "app_version": "7.23.build134",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
-      ]
-    },
-    "reddit|morphe|auto": {
+    "reddit|morphe|release": {
       "app": "reddit",
       "source": "morphe",
-      "channel": "auto",
+      "channel": "release",
       "status": "published",
       "at": "2026-12-06T12:03:33Z",
       "run_number": 104,
@@ -126,10 +126,10 @@
         "patches-behind-release: 2.6.0-dev.1 < 2.6.0-dev.2"
       ]
     },
-    "soundcloud|2kshoka|dev": {
+    "soundcloud|2kshoka|prerelease": {
       "app": "soundcloud",
       "source": "2kshoka",
-      "channel": "dev",
+      "channel": "prerelease",
       "status": "skipped",
       "at": "2026-12-06T12:02:42Z",
       "run_number": 104,
@@ -150,10 +150,10 @@
         "channel-migration"
       ]
     },
-    "telegram|rahul9999xda|dev": {
+    "telegram|rahul9999xda|prerelease": {
       "app": "telegram",
       "source": "rahul9999xda",
-      "channel": "dev",
+      "channel": "prerelease",
       "status": "published",
       "at": "2026-12-06T07:54:30Z",
       "run_number": 37,
@@ -172,10 +172,10 @@
       },
       "behind": []
     },
-    "tiktok|icysymmetra|auto": {
+    "tiktok|icysymmetra|release": {
       "app": "tiktok",
       "source": "icysymmetra",
-      "channel": "auto",
+      "channel": "release",
       "status": "published",
       "at": "2026-12-05T14:04:03Z",
       "run_number": 100,
@@ -197,10 +197,10 @@
         "patches-behind-release: 0.11.0-dev.6 < 0.11.0-dev.7"
       ]
     },
-    "viber|hxreborn|dev": {
+    "viber|hxreborn|prerelease": {
       "app": "viber",
       "source": "hxreborn",
-      "channel": "dev",
+      "channel": "prerelease",
       "status": "published",
       "at": "2026-12-06T09:11:13Z",
       "run_number": 102,
@@ -223,10 +223,10 @@
         "patches-behind-release: 1.98.0-dev.5 < 1.98.0"
       ]
     },
-    "wps-office|haigh|auto": {
+    "wps-office|haigh|release": {
       "app": "wps-office",
       "source": "haigh",
-      "channel": "auto",
+      "channel": "release",
       "status": "skipped",
       "at": "2026-12-06T12:03:01Z",
       "run_number": 104,
@@ -248,10 +248,10 @@
         "patch-source-updated"
       ]
     },
-    "x-new|piko-dev|dev": {
+    "x-new|piko-dev|prerelease": {
       "app": "x-new",
       "source": "piko-dev",
-      "channel": "dev",
+      "channel": "prerelease",
       "status": "published",
       "at": "2026-12-06T08:03:31Z",
       "run_number": 101,
@@ -274,10 +274,10 @@
         "patches-behind-release: 3.12.0-dev.8 < 3.12.0-dev.9"
       ]
     },
-    "youtube-music|rvx|auto": {
+    "youtube-music|rvx|release": {
       "app": "youtube-music",
       "source": "rvx",
-      "channel": "auto",
+      "channel": "release",
       "status": "skipped",
       "at": "2026-12-06T12:02:38Z",
       "run_number": 104,
@@ -299,10 +299,10 @@
         "patch-source-updated"
       ]
     },
-    "youtube|rvx|auto": {
+    "youtube|rvx|release": {
       "app": "youtube",
       "source": "rvx",
-      "channel": "auto",
+      "channel": "release",
       "status": "skipped",
       "at": "2026-12-06T12:02:26Z",
       "run_number": 104,

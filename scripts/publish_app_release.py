@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from record_build import extract_package_id
 from src.app_naming import build_release_title
-from src.channel import normalize_channel, manifest_asset_name, release_tag, release_title, build_patch_version, find_channel_release, channel_label
+from src.channel import normalize_channel, other_channel, manifest_asset_name, release_tag, release_title, build_patch_version, find_channel_release, channel_label
 def gh(args):
     env=os.environ.copy()
     if not (env.get("GH_TOKEN") or env.get("GITHUB_TOKEN")): raise RuntimeError("Missing GitHub token")
@@ -26,7 +26,7 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
     when this is called repeatedly in the same job. Falls back to a live
     fetch when not provided, so standalone/manual invocations are unaffected.
     """
-    other_channel = "dev" if channel == "auto" else "auto"
+    other = other_channel(channel)
     if releases is None:
         releases = json.loads(gh([
             "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"
@@ -36,9 +36,9 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
         if releases and isinstance(releases[0], list)
         else releases
     )
-    release, asset = find_channel_release(releases, app, source, other_channel)
+    release, asset = find_channel_release(releases, app, source, other)
     if release is None:
-        print(f"No prior {channel_label(other_channel)} manifest for {app}/{source}; first channel publication.")
+        print(f"No prior {channel_label(other)} manifest for {app}/{source}; first channel publication.")
         return
 
     tag = release["tag_name"]
@@ -54,7 +54,7 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
 
     if (str(manifest.get("app_name", "")).lower() != app.lower()
             or not str(manifest.get("source", "")).strip()
-            or str(manifest.get("channel") or "auto").lower() != other_channel):
+            or normalize_channel(str(manifest.get("channel") or "release")) != other):
         raise RuntimeError(f"Counterpart manifest metadata mismatch: {asset} from {tag}")
     entries = manifest.get("entries", {})
     ids = {
@@ -66,7 +66,7 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
     if ids != {package_id}:
         raise RuntimeError(
             f"Package ID continuity check failed for {app}/{source}: "
-            f"new {channel_label(channel)} APK={package_id}, existing {channel_label(other_channel)}={ids}. "
+            f"new {channel_label(channel)} APK={package_id}, existing {channel_label(other)}={ids}. "
             "Refusing to publish a second Obtainium identity."
         )
     print(f"Verified Package ID continuity across Release and Pre-release: {package_id}")
@@ -75,8 +75,8 @@ def verify_counterpart_package_id(repo, app, source, channel, package_id, releas
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--app",required=True); ap.add_argument("--source",required=True)
-    ap.add_argument("--channel", default=os.environ.get("CHANNEL", "auto"),
-                    help="auto/release or dev/prerelease")
+    ap.add_argument("--channel", default=os.environ.get("CHANNEL") or "release",
+                    help="release or prerelease")
     ap.add_argument("--apks-dir",type=Path,default=Path("release-apks"))
     ap.add_argument("--records-dir",type=Path,default=Path("build_records"))
     ap.add_argument("--planner-manifest",type=Path,default=Path("new_manifest.json"))
@@ -233,7 +233,7 @@ def main():
     # Pre-release channel: a GitHub pre-release. An existing release with this
     # tag (the same pair published before in the other channel) is moved to
     # this channel by setting the flag explicitly.
-    prerelease=channel=="dev"
+    prerelease=channel=="prerelease"
     if exists:
         gh(["release","edit",tag,"--repo",repo,"--title",title,"--notes",notes,
             f"--prerelease={'true' if prerelease else 'false'}"])

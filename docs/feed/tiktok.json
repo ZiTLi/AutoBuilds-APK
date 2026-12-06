@@ -3,7 +3,7 @@
   "slug": "tiktok",
   "app_name": "tiktok",
   "source": "icysymmetra",
-  "channel": "auto",
+  "channel": "release",
   "package_id": "com.zhiliaoapp.musically",
   "app_version": "47.4.3",
   "patch_version": "0.11.0-dev.7",

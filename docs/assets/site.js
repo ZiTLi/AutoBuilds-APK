@@ -29,7 +29,11 @@
   var params = new URLSearchParams(location.search);
   if (params.get('q')) q.value = params.get('q');
   if (params.get('source')) source.value = params.get('source');
-  if (params.get('channel')) state.channel = params.get('channel');
+  if (params.get('channel')) {
+    // Links saved before the rename say channel=auto / channel=dev.
+    var legacy = { auto: 'release', dev: 'prerelease' };
+    state.channel = legacy[params.get('channel')] || params.get('channel');
+  }
   if (params.get('category')) state.category = params.get('category');
   if (params.get('sort')) sort.value = params.get('sort');
 

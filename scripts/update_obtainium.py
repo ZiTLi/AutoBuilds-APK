@@ -12,7 +12,7 @@ import json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
-from src.channel import channel_for_entry, entry_slug, validate_slugs
+from src.channel import channel_for_entry, entry_slug, normalize_channel, other_channel, validate_slugs
 from src.app_naming import get_app_label
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"; STATUS_OUTPUT=ROOT/"obtainium-status.json"
 FEED_DIR=ROOT/"docs"/"feed"
@@ -85,19 +85,20 @@ def main():
   # After a change of patch source the release still carries the old one until
   # the first build with the new source is published.
   published_source=str(data.get("source") or source).lower()
-  manifest_channel=str(data.get("channel") or "auto").lower()
-  if manifest_channel not in {"auto","dev"}: raise ValueError(f"Invalid manifest channel in {path}: {manifest_channel}")
+  # Older manifests say "auto" / "dev"; the feed carries the new names.
+  try: manifest_channel=normalize_channel(str(data.get("channel") or "release"))
+  except ValueError: raise ValueError(f"Invalid manifest channel in {path}: {data.get('channel')}") from None
   if manifest_channel != channel: print(f"Using previous {manifest_channel} manifest while {channel} channel is awaiting its first release: {app}/{source}",file=sys.stderr)
   if not isinstance(entries,dict) or not entries: raise ValueError(f"Manifest has no entries: {path}")
   ids={str(v.get("package_id","")).strip() for v in entries.values()}
   if "" in ids or len(ids)!=1: raise ValueError(f"Package ID missing/conflicting in {path}: {ids}")
-  other_channel="dev" if channel=="auto" else "auto"
-  counterpart=find_manifest(f"{app}__{source}__{other_channel}.json")
+  other=other_channel(channel)
+  counterpart=find_manifest(f"{app}__{source}__{other}.json")
   if counterpart.is_file():
    other_data=json.loads(counterpart.read_text(encoding="utf-8"))
    if (str(other_data.get("app_name","")).lower()!=app
        or not str(other_data.get("source","")).strip()
-       or str(other_data.get("channel") or "auto").lower()!=other_channel):
+       or normalize_channel(str(other_data.get("channel") or "release"))!=other):
     raise ValueError(f"Counterpart manifest metadata mismatch: {counterpart}")
    other_entries=other_data.get("entries",{})
    other_ids={str(v.get("package_id","")).strip() for v in other_entries.values()}

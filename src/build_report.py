@@ -28,6 +28,8 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.channel import channel_id
+
 REPORT_FILE = Path("build-report.json")
 NEW_DIR = Path("build_report")
 
@@ -138,7 +140,7 @@ def finish(app: str, source: str, status: str, out_dir: Path | None = None) -> d
     entry = {
         "app": app,
         "source": source,
-        "channel": os.environ.get("CHANNEL", "auto") or "auto",
+        "channel": channel_id(os.environ.get("CHANNEL") or "release"),
         "status": status,
         "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         **_run_fields(),
@@ -168,19 +170,33 @@ def load(path: Path = REPORT_FILE) -> dict:
 
 
 def key_of(entry: dict) -> str:
-    return f"{entry.get('app')}|{entry.get('source')}|{entry.get('channel') or 'auto'}"
+    return f"{entry.get('app')}|{entry.get('source')}|{channel_id(entry.get('channel') or 'release')}"
+
+
+def _new_key(key: str) -> str:
+    """"<app>|<source>|<channel>" with the channel's new name."""
+    parts = str(key).split("|")
+    if len(parts) == 3:
+        parts[2] = channel_id(parts[2])
+    return "|".join(parts)
 
 
 def merge(report: dict, new: list, reasons: dict | None = None,
           publish_failed: set | None = None, now: str | None = None) -> dict:
     """Replace the entries of the apps built in this run, keep the others."""
-    apps = dict((report or {}).get("apps") or {})
-    reasons = reasons or {}
-    publish_failed = publish_failed or set()
+    # Entries written with the old channel names ("auto", "dev") get the new ones.
+    apps = {}
+    for old in ((report or {}).get("apps") or {}).values():
+        if isinstance(old, dict):
+            old = {**old, "channel": channel_id(old.get("channel") or "release")}
+            apps[key_of(old)] = old
+    reasons = {_new_key(k): v for k, v in (reasons or {}).items()}
+    publish_failed = {_new_key(k) for k in (publish_failed or set())}
     for entry in new:
         if not isinstance(entry, dict) or not entry.get("app") or not entry.get("source"):
             continue
         entry = dict(entry)
+        entry["channel"] = channel_id(entry.get("channel") or "release")
         key = key_of(entry)
         if key in reasons:
             entry["reasons"] = list(reasons[key])

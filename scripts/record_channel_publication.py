@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--app", required=True)
     parser.add_argument("--source", required=True)
-    parser.add_argument("--channel", choices=("auto", "dev"), required=True)
+    parser.add_argument("--channel", required=True, help="release or prerelease")
     args = parser.parse_args()
     channel = normalize_channel(args.channel)
 

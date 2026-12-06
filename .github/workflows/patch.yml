@@ -78,21 +78,21 @@ jobs:
           FINAL_OUTPUT="$GITHUB_OUTPUT"
           out_value() { grep -m1 "^$2=" "$1" | cut -d= -f2- || true; }
 
-          AUTO_DIR="$RUNNER_TEMP/plan-auto"
+          AUTO_DIR="$RUNNER_TEMP/plan-release"
           mkdir -p "$AUTO_DIR"
-          CHANNEL=auto GITHUB_OUTPUT="$AUTO_DIR/out" python scripts/check_app_updates.py
+          CHANNEL=release GITHUB_OUTPUT="$AUTO_DIR/out" python scripts/check_app_updates.py
           total=$(out_value "$AUTO_DIR/out" total_count)
           carry=$(out_value "$AUTO_DIR/out" carry_count)
           incremental=$(out_value "$AUTO_DIR/out" incremental)
 
           if [ "$UPDATE_MANUAL" = "true" ]; then
             # Manual (Pre-release) builds that already have a release: same rules,
-            # published as GitHub pre-releases. Their "auto": false flag in
-            # patch-config.json is never changed by this run.
-            DEV_DIR="$RUNNER_TEMP/plan-dev"
+            # published as GitHub pre-releases. Their "channel": "prerelease"
+            # in patch-config.json is never changed by this run.
+            DEV_DIR="$RUNNER_TEMP/plan-prerelease"
             mkdir -p "$DEV_DIR"
             for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$AUTO_DIR/$f"; done
-            CHANNEL=dev SKIP_UNPUBLISHED=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
+            CHANNEL=prerelease SKIP_UNPUBLISHED=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
             for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$DEV_DIR/$f"; done
             jq -c -s 'add' "$AUTO_DIR/build_matrix.json" "$DEV_DIR/build_matrix.json" > build_matrix.json
             jq -c -s 'add' "$AUTO_DIR/carry_over.json" "$DEV_DIR/carry_over.json" > carry_over.json
@@ -135,9 +135,9 @@ jobs:
           MATRIX='${{ steps.check.outputs.build_matrix }}'
           if [ -z "$MATRIX" ] || [ "$MATRIX" = "null" ]; then
             echo "Empty matrix from check; falling back to full patch-config.json"
-            # Use `!= false`, not jq's `//` default operator: `//` also replaces
-            # false, so manual-only entries ("auto": false) would be selected.
-            MATRIX=$(jq -c '[.patch_list[] | select(.auto != false) | . + {channel:"auto"}]' patch-config.json)
+            # Release entries only: "channel": "release", or the old field
+            # "auto" not set to false (jq's `//` would also replace false).
+            MATRIX=$(jq -c '[.patch_list[] | select(((.channel // (if .auto == false then "prerelease" else "release" end)) | ascii_downcase) as $c | $c == "release" or $c == "auto") | . + {channel:"release"}]' patch-config.json)
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Matrix: $MATRIX" | head -c 1000
@@ -211,7 +211,7 @@ jobs:
           APP_NAME: ${{ matrix.app_name }}
           SOURCE: ${{ matrix.source }}
           ARCH: ${{ matrix.arch }}
-          CHANNEL: ${{ matrix.channel || 'auto' }}
+          CHANNEL: ${{ matrix.channel || 'release' }}
           # Release floor (src/release_floor.py): never older than the
           # published app + patch pair; the same pair only when forced or
           # when the build tool is newer than the published build's.
@@ -234,7 +234,7 @@ jobs:
 
           if [ "$FORCE_RUN" = "true" ]; then
             extras=$([ "$UPDATER_INPUT" = "true" ] && echo updater || echo "")
-          elif [ "$CHANNEL" = "dev" ]; then
+          elif [ "$CHANNEL" = "prerelease" ] || [ "$CHANNEL" = "dev" ]; then
             extras="$PUBLISHED_EXTRAS"
           else
             extras=""
@@ -439,7 +439,7 @@ jobs:
           while IFS= read -r item; do
             app=$(jq -r '.app_name' <<< "$item")
             source=$(jq -r '.source' <<< "$item")
-            channel=$(jq -r '.channel // "auto"' <<< "$item")
+            channel=$(jq -r '.channel // "release"' <<< "$item")
             # Match this pair's own filename layout (<slug>-v<ver>-v<patch>.apk,
             # see src/channel.py apk_filename) rather than "<app>-*", which also
             # matches another app sharing the prefix (youtube vs youtube-music).

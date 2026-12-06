@@ -47,11 +47,11 @@ SOURCES_DIR = REPO_ROOT / "sources"
 APPS_DIR = REPO_ROOT / "apps"
 sys.path.insert(0, str(REPO_ROOT))
 from src import release_floor
-from src.channel import normalize_channel, is_auto_entry, manifest_asset_name, find_channel_release, extract_patch_version, slug_for
+from src.channel import normalize_channel, channel_for_entry, manifest_asset_name, find_channel_release, extract_patch_version, slug_for
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 FORCE_FULL = os.environ.get("FORCE_FULL_REBUILD", "false").lower() in ("true", "1", "yes")
-CHANNEL = normalize_channel(os.environ.get("CHANNEL", "auto"))
+CHANNEL = normalize_channel(os.environ.get("CHANNEL") or "release")
 CHANNEL_MIGRATIONS: set[tuple[str, str]] = set()
 ONLY_APP = os.environ.get("ONLY_APP", "").strip().lower()
 ONLY_SOURCE = os.environ.get("ONLY_SOURCE", "").strip().lower()
@@ -125,7 +125,7 @@ def load_patch_config() -> List[dict]:
     CHANNEL_MIGRATIONS.clear()
     selected = []
     for entry in entries:
-        if ("auto" if is_auto_entry(entry) else "dev") != CHANNEL:
+        if channel_for_entry(entry) != CHANNEL:
             continue
         app = str(entry.get("app_name", "")).lower()
         source = str(entry.get("source", "")).lower()
@@ -135,7 +135,7 @@ def load_patch_config() -> List[dict]:
             continue
         # Legacy entries without last_channel are treated as having last
         # published as Release, matching the pre-channel configuration behavior.
-        last_channel = normalize_channel(entry.get("last_channel") or "auto")
+        last_channel = normalize_channel(entry.get("last_channel") or "release")
         if last_channel != CHANNEL:
             CHANNEL_MIGRATIONS.add((app, source))
         selected.append(entry)
@@ -793,7 +793,8 @@ def fetch_dedicated_release_state() -> Tuple[Optional[dict], List[str]]:
                 if str(data.get("app_name", "")).lower() != app.lower():
                     raise ValueError("manifest app does not match patch-config")
                 published_source = str(data.get("source", "")).lower()
-                manifest_channel = str(data.get("channel") or "auto").lower()
+                # Older manifests say "auto" / "dev".
+                manifest_channel = normalize_channel(str(data.get("channel") or "release"))
                 if manifest_channel != CHANNEL:
                     raise ValueError(
                         f"manifest channel {manifest_channel!r} does not match active channel {CHANNEL!r}"
@@ -940,7 +941,7 @@ def _extra_patches_of(entry: Optional[dict]) -> List[str]:
         return []
     if "extra_patches" in entry:
         return [str(x) for x in (entry.get("extra_patches") or []) if str(x).strip()]
-    return list(LEGACY_DEV_EXTRA_PATCHES) if CHANNEL == "dev" else []
+    return list(LEGACY_DEV_EXTRA_PATCHES) if CHANNEL == "prerelease" else []
 
 
 def _published_patch_version(entry: dict) -> str:

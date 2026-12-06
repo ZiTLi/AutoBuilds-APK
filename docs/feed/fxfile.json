@@ -3,7 +3,7 @@
   "slug": "fxfile",
   "app_name": "fxfile",
   "source": "heval",
-  "channel": "dev",
+  "channel": "prerelease",
   "package_id": "nextapp.fx",
   "app_version": "9.1.0.8",
   "patch_version": "3.4.0-dev.1",

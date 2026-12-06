@@ -3,7 +3,7 @@
   "slug": "youtube-music",
   "app_name": "youtube-music",
   "source": "rvx",
-  "channel": "auto",
+  "channel": "release",
   "package_id": "anddea.youtube.music",
   "app_version": "9.45.51",
   "patch_version": "1.61.0",

@@ -80,7 +80,10 @@ def _load_channel():
     return mod
 
 
-release_channel = _load_channel().release_channel
+_channel = _load_channel()
+release_channel = _channel.release_channel
+# Stored channel names; older data says "auto" / "dev".
+channel_id = _channel.channel_id
 
 REPO = "ZiTLi/AutoBuilds-APK"
 REPO_URL = f"https://github.com/{REPO}"
@@ -88,7 +91,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "14"
+ASSET_VERSION = "15"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -701,14 +704,14 @@ def repeat_note(same_patches, older):
 
 def channel_badge(channel: str) -> str:
     """Badge of a publication channel: "Release" or "Pre-release"."""
-    if channel == "dev":
+    if channel_id(channel) == "prerelease":
         return '<span class="badge prerelease">Pre-release</span>'
     return '<span class="badge release">Release</span>'
 
 
 def prerelease_badge(channel: str) -> str:
     """" Pre-release" badge after a name; nothing for the Release channel."""
-    return " " + channel_badge("dev") if channel == "dev" else ""
+    return " " + channel_badge("prerelease") if channel_id(channel) == "prerelease" else ""
 
 
 def app_page(app):
@@ -804,7 +807,7 @@ def app_page(app):
                 note = f'<p class="muted">{T("Описания изменений нет.", "No changelog.")}</p>'
             rows.append(
                 f'<li><details><summary><span class="h-name">{esc(h["name"])}</span>'
-                f'<span class="muted">{esc(h["date"])}</span>{prerelease_badge("dev" if h["dev"] else "auto")}</summary>'
+                f'<span class="muted">{esc(h["date"])}</span>{prerelease_badge(h["channel"])}</summary>'
                 f'{note}<p class="h-link">{"".join(history_apk_link(u, len(h.get("apks") or []) > 1, h["url"]) for u in h.get("apks") or [])}'
                 f'<a class="btn btn-sm" href="{esc(h["url"])}" rel="noopener">{T("Страница релиза", "Release page")}</a></p>'
                 f'</details></li>')
@@ -883,8 +886,8 @@ def index_page(apps, categories, categories_en=None, failures=None):
  <div class="filters">
   <div class="seg" role="group" {I18N(**{"aria-label": ["Канал", "Channel"]})}>
    <button type="button" class="seg-btn active" data-channel="">{T("Все", "All")}</button>
-   <button type="button" class="seg-btn" data-channel="auto">{T("Release")}</button>
-   <button type="button" class="seg-btn" data-channel="dev">Pre-release</button>
+   <button type="button" class="seg-btn" data-channel="release">Release</button>
+   <button type="button" class="seg-btn" data-channel="prerelease">Pre-release</button>
   </div>
   <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Источники", "All sources"])}>Источники</option>{src_opts}</select>
   <select id="sort" {I18N(**{"aria-label": ["Сортировка", "Sort"]})}><option value="date" {I18N(text=["Новые", "Newest first"])}>Новые</option><option value="name" {I18N(text=["По имени", "By name"])}>По имени</option></select>
@@ -958,6 +961,7 @@ def load_failures(apps):
                                 "app_version": i.get("app_version"), "patch_version": i.get("patch_version"),
                                 "error": i.get("reason", ""), "at": i.get("failed_at", ""), "remembered": True})
     for e in entries:
+        e["channel"] = channel_id(e.get("channel") or "release")
         e["label"] = labels.get((e["app"], e.get("source", "")), get_app_label(e["app"]))
         if not e.get("failed_patches"):
             e["failed_patches"] = re.findall(r"Failed:\s*([^;\n]+?)\s*(?=;|$|Failed:)", str(e.get("error") or ""))
@@ -1101,7 +1105,7 @@ def failure_cards(failures, in_app=False):
         errors = list(dict.fromkeys(str(x["error"]) for x in group if x.get("error")))
         tech = (f'<details class="tech"><summary>{T("Техническая ошибка", "Technical error")}</summary><pre>{esc(chr(10).join(errors))}</pre></details>'
                 if errors else "")
-        dev = prerelease_badge(e.get("channel") or "auto")
+        dev = prerelease_badge(e.get("channel") or "release")
         heading = (f"<h4>APK {esc(str(e.get('app_version') or '?'))}</h4>" if in_app else
                    f"<h2>{esc(e['label'])} <span class=\"source\">{esc(e.get('source', ''))}</span>{dev}</h2>")
         rows.append(f"""<article class="card error-card">
@@ -1159,7 +1163,16 @@ def behind_reason(b):
 def load_report():
     data = load_json(ROOT / "build-report.json", {}) if (ROOT / "build-report.json").is_file() else {}
     apps = data.get("apps") if isinstance(data, dict) else None
-    return apps if isinstance(apps, dict) else {}
+    if not isinstance(apps, dict):
+        return {}
+    # Keys "<app>|<source>|<channel>" written with the old channel names.
+    result = {}
+    for key, value in apps.items():
+        parts = str(key).split("|")
+        if len(parts) == 3:
+            parts[2] = channel_id(parts[2])
+        result["|".join(parts)] = value
+    return result
 
 
 def _ver(used, newest):
@@ -1342,7 +1355,7 @@ def collect(releases):
             if any(str(a.get("name", "")).lower() in manifests for a in r.get("assets", [])):
                 h_facts, h_changes = parse_release_body(r.get("body"))
                 history.append({"name": r.get("name") or r.get("tag_name"), "url": r.get("html_url") or f"{REPO_URL}/releases/tag/{r.get('tag_name')}",
-                                "date": fmt_date(r.get("published_at")), "dev": release_channel(r) == "dev",
+                                "date": fmt_date(r.get("published_at")), "channel": release_channel(r),
                                 "patch_version": h_facts.get("Версия патчей", ""), "changes": h_changes,
                                 # Old APKs are offered without a static .apk link (see history_apk_link).
                                 "apks": [x.get("browser_download_url") or f"{REPO_URL}/releases/download/{r.get('tag_name')}/{x.get('name')}"
@@ -1363,7 +1376,7 @@ def collect(releases):
             "desc_ru": (desc if lang_of(desc) == "ru" else "") if desc else f"Пропатченная сборка {label} с патчами {source}.",
             "desc_en": m.get("description_en") or ((desc if lang_of(desc) == "en" else "") if desc
                                                    else f"Patched {label} build with {source} patches."),
-            "channel": feed.get("channel") or st.get("channel") or "auto",
+            "channel": channel_id(feed.get("channel") or st.get("channel") or "release"),
             "package_id": feed.get("package_id") or entry["id"],
             "app_version": feed.get("app_version", ""), "patch_version": feed.get("patch_version", ""),
             "release_tag": feed.get("release_tag", ""), "release_url": feed.get("release_url", ""),

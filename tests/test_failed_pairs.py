@@ -20,39 +20,39 @@ def test_record_and_lookup_only_under_auto_policy(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     _reset()
     with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
-        failed_pairs.record("reddit", "morphe", "auto", "2026.48.0", "2.5.0", "fingerprint")
-        failed_pairs.record("reddit", "morphe", "auto", "2026.48.0", "2.5.0", "again")
+        failed_pairs.record("reddit", "morphe", "release", "2026.48.0", "2.5.0", "fingerprint")
+        failed_pairs.record("reddit", "morphe", "release", "2026.48.0", "2.5.0", "again")
     new = json.loads((tmp_path / "failed_pairs" / "reddit__morphe.json").read_text())
-    assert len(new["reddit|morphe|auto"]) == 1
+    assert len(new["reddit|morphe|release"]) == 1
 
     (tmp_path / "failed-pairs.json").write_text(json.dumps(new))
     _reset()
     with mock.patch.dict(os.environ, {"RELEASE_POLICY": "auto"}):
-        assert failed_pairs.is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.0")
-        assert not failed_pairs.is_failed("reddit", "morphe", "auto", "2026.49.0", "2.5.0")
-        assert not failed_pairs.is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.1")
-        assert not failed_pairs.is_failed("reddit", "morphe", "dev", "2026.48.0", "2.5.0")
+        assert failed_pairs.is_failed("reddit", "morphe", "release", "2026.48.0", "2.5.0")
+        assert not failed_pairs.is_failed("reddit", "morphe", "release", "2026.49.0", "2.5.0")
+        assert not failed_pairs.is_failed("reddit", "morphe", "release", "2026.48.0", "2.5.1")
+        assert not failed_pairs.is_failed("reddit", "morphe", "prerelease", "2026.48.0", "2.5.0")
     _reset()
     # A forced run and the manual workflow try everything again.
     for policy in ("force", ""):
         with mock.patch.dict(os.environ, {"RELEASE_POLICY": policy}):
-            assert not failed_pairs.is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.0")
-            failed_pairs.record("x", "y", "auto", "1", "2", "r")
+            assert not failed_pairs.is_failed("reddit", "morphe", "release", "2026.48.0", "2.5.0")
+            failed_pairs.record("x", "y", "release", "1", "2", "r")
     assert not (tmp_path / "failed_pairs" / "x__y.json").exists()
 
 
 def test_merge_dedupes_and_expires_old_entries():
     now = datetime(2026, 12, 5, tzinfo=timezone.utc)
-    memory = {"a|s|auto": [
+    memory = {"a|s|release": [
         {"app_version": "1", "patch_version": "1", "failed_at": "2026-09-01T00:00:00Z"},
         {"app_version": "2", "patch_version": "1", "failed_at": "2026-12-01T00:00:00Z"},
     ]}
-    new = {"a|s|auto": [
+    new = {"a|s|release": [
         {"app_version": "2", "patch_version": "1", "failed_at": "2026-12-05T00:00:00Z"},
         {"app_version": "3", "patch_version": "1", "failed_at": "2026-12-05T00:00:00Z"},
     ]}
     merged = failed_pairs.merge(memory, new, now=now)
-    assert [i["app_version"] for i in merged["a|s|auto"]] == ["2", "3"]
+    assert [i["app_version"] for i in merged["a|s|release"]] == ["2", "3"]
 
 
 def test_releases_below_the_published_patch_are_dropped_before_download():
@@ -100,27 +100,27 @@ def test_newer_tool_gets_a_new_attempt(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("RELEASE_POLICY", "auto")
     monkeypatch.setattr(failed_pairs, "_memory", {
-        "reddit|morphe|auto": [
+        "reddit|morphe|release": [
             {"app_version": "2026.48.0", "patch_version": "2.5.0",
              "tool": "morphe-desktop@2.6.3", "reason": "x", "failed_at": "2026-12-05T00:00:00Z"},
             {"app_version": "2026.47.0", "patch_version": "2.5.0",
              "reason": "legacy", "failed_at": "2026-12-05T00:00:00Z"},
         ]})
     is_failed = failed_pairs.is_failed
-    assert is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.0", "morphe-desktop@2.6.3")
-    assert not is_failed("reddit", "morphe", "auto", "2026.48.0", "2.5.0", "morphe-desktop@2.6.4")
+    assert is_failed("reddit", "morphe", "release", "2026.48.0", "2.5.0", "morphe-desktop@2.6.3")
+    assert not is_failed("reddit", "morphe", "release", "2026.48.0", "2.5.0", "morphe-desktop@2.6.4")
     # An entry without a tool blocks the pair for any tool.
-    assert is_failed("reddit", "morphe", "auto", "2026.47.0", "2.5.0", "morphe-desktop@2.6.4")
+    assert is_failed("reddit", "morphe", "release", "2026.47.0", "2.5.0", "morphe-desktop@2.6.4")
 
 
 def test_record_stores_the_tool_and_merge_keeps_both_tools(tmp_path, monkeypatch):
     monkeypatch.setenv("RELEASE_POLICY", "auto")
-    failed_pairs.record("reddit", "morphe", "auto", "1", "2", "r", out_dir=tmp_path,
+    failed_pairs.record("reddit", "morphe", "release", "1", "2", "r", out_dir=tmp_path,
                         tool="morphe-desktop@2.6.3")
-    failed_pairs.record("reddit", "morphe", "auto", "1", "2", "r", out_dir=tmp_path,
+    failed_pairs.record("reddit", "morphe", "release", "1", "2", "r", out_dir=tmp_path,
                         tool="morphe-desktop@2.6.4")
     data = failed_pairs.load(tmp_path / "reddit__morphe.json")
-    assert [i["tool"] for i in data["reddit|morphe|auto"]] == [
+    assert [i["tool"] for i in data["reddit|morphe|release"]] == [
         "morphe-desktop@2.6.3", "morphe-desktop@2.6.4"]
     merged = failed_pairs.merge(data, data)
-    assert len(merged["reddit|morphe|auto"]) == 2
+    assert len(merged["reddit|morphe|release"]) == 2

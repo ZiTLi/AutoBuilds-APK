@@ -1,16 +1,20 @@
 """Shared channel rules for Release and Pre-release APK publications.
 
-Two channels, stored internally (patch-config "last_channel", manifests, the
-feed JSON read by the in-app updater) as "auto" and "dev":
+Two channels, stored as "release" and "prerelease" (patch-config "channel" and
+"last_channel", manifests, the feed JSON read by the in-app updater, build
+journals):
 
-* "auto" -> Release: a normal GitHub release;
-* "dev"  -> Pre-release: a GitHub release marked as pre-release.
+* "release"    -> a normal GitHub release;
+* "prerelease" -> a GitHub release marked as pre-release.
+
+The old values "auto" and "dev" (and patch-config's "auto": true/false) are
+still read, since published manifests and installed apps carry them.
 
 Both channels use the same public names: tag <slug>-v<app>-v<patches>, APK
 <slug>-v<app>-v<patches>.apk, manifest manifest-<slug>.json, title without a
-channel suffix. Releases published before this rule carry the old Pre-release
-names (tag dev-..., APK ...-dev.apk, manifest-dev-<slug>.json) and are still
-recognised as Pre-release.
+channel suffix. Releases published before the rename carry the old
+Pre-release names (tag dev-..., APK ...-dev.apk, manifest-dev-<slug>.json) and
+are still recognised as Pre-release.
 """
 from __future__ import annotations
 
@@ -91,20 +95,41 @@ def validate_slugs(entries: list[dict]) -> None:
         owners[slug] = pair
 
 
+RELEASE = "release"
+PRERELEASE = "prerelease"
+CHANNELS = (RELEASE, PRERELEASE)
 _CHANNEL_ALIASES = {
-    "auto": "auto", "release": "auto",
-    "dev": "dev", "prerelease": "dev", "pre-release": "dev",
+    "release": RELEASE, "auto": RELEASE,
+    "prerelease": PRERELEASE, "pre-release": PRERELEASE, "dev": PRERELEASE,
 }
-_CHANNEL_LABELS = {"auto": "Release", "dev": "Pre-release"}
+_CHANNEL_LABELS = {RELEASE: "Release", PRERELEASE: "Pre-release"}
 LEGACY_PRERELEASE_TAG_PREFIX = "dev-"
 
 
 def normalize_channel(value: str | None) -> str:
-    """Internal channel id: "auto" (Release) or "dev" (Pre-release)."""
-    channel = _CHANNEL_ALIASES.get((value or "auto").strip().lower())
+    """Channel id: "release" or "prerelease" (old "auto"/"dev" accepted)."""
+    channel = _CHANNEL_ALIASES.get((value or RELEASE).strip().lower())
     if channel is None:
         raise ValueError(f"Unsupported release channel: {value!r}")
     return channel
+
+
+def channel_id(value: str | None) -> str:
+    """normalize_channel() for stored data: an unknown value is kept as is
+    instead of failing (journals must never break a build)."""
+    try:
+        return normalize_channel(value)
+    except ValueError:
+        return str(value).strip().lower()
+
+
+def env_channel() -> str:
+    """Channel of this build job ($CHANNEL, release by default)."""
+    return normalize_channel(os.environ.get("CHANNEL") or RELEASE)
+
+
+def other_channel(channel: str | None) -> str:
+    return RELEASE if normalize_channel(channel) == PRERELEASE else PRERELEASE
 
 
 def channel_label(channel: str | None) -> str:
@@ -113,21 +138,31 @@ def channel_label(channel: str | None) -> str:
 
 
 def is_prerelease_channel(channel: str | None) -> bool:
-    return normalize_channel(channel) == "dev"
-
-
-def is_auto_entry(entry: dict) -> bool:
-    # Backward compatibility: entries created before the channel field are Release.
-    value = entry.get("auto", True)
-    if not isinstance(value, bool):
-        raise ValueError(
-            f"patch-config auto must be boolean for {entry.get('app_name')}/{entry.get('source')}"
-        )
-    return value
+    return normalize_channel(channel) == PRERELEASE
 
 
 def channel_for_entry(entry: dict) -> str:
-    return "auto" if is_auto_entry(entry) else "dev"
+    """Channel of a patch-config entry: its "channel", or the old "auto"
+    flag (true: release, false: prerelease); release when neither is set."""
+    value = entry.get("channel")
+    if value is not None:
+        try:
+            return normalize_channel(str(value))
+        except ValueError:
+            raise ValueError(
+                f"patch-config channel must be release or prerelease for "
+                f"{entry.get('app_name')}/{entry.get('source')}: {value!r}") from None
+    auto = entry.get("auto", True)
+    if not isinstance(auto, bool):
+        raise ValueError(
+            f"patch-config auto must be boolean for {entry.get('app_name')}/{entry.get('source')}"
+        )
+    return RELEASE if auto else PRERELEASE
+
+
+def is_auto_entry(entry: dict) -> bool:
+    """True for a Release entry (built by the daily run)."""
+    return channel_for_entry(entry) == RELEASE
 
 
 def manifest_asset_name(app: str, source: str, channel: str) -> str:
@@ -140,7 +175,7 @@ def manifest_asset_names(app: str, source: str, channel: str) -> list[str]:
     """Manifest names that identify a release of this pair in this channel:
     the current name, plus the old Pre-release name for releases made before."""
     names = [manifest_asset_name(app, source, channel)]
-    if normalize_channel(channel) == "dev":
+    if normalize_channel(channel) == PRERELEASE:
         names.append(f"manifest-dev-{slug_for(app, source)}.json")
     return names
 
@@ -182,12 +217,12 @@ def split_apk_name(apk_name: str, app: str, source: str) -> tuple[str, str, bool
 
 
 def release_channel(release: dict) -> str:
-    """Channel of a GitHub release: "dev" (Pre-release) when GitHub marks it as
-    a pre-release or its tag has the old "dev-" prefix, otherwise "auto"."""
+    """Channel of a GitHub release: "prerelease" when GitHub marks it as a
+    pre-release or its tag has the old "dev-" prefix, otherwise "release"."""
     tag = str(release.get("tag_name") or "")
     if release.get("prerelease") or tag.startswith(LEGACY_PRERELEASE_TAG_PREFIX):
-        return "dev"
-    return "auto"
+        return PRERELEASE
+    return RELEASE
 
 
 def release_matches_channel(release: dict, channel: str) -> bool:
@@ -259,7 +294,7 @@ def extract_patch_version(apk_name: str, app: str, source: str, channel: str) ->
     entry's own "patch_version", which new publications record."""
     channel = normalize_channel(channel)
     patch_version = build_patch_version(apk_name, app, source)
-    if channel == "dev" and patch_version.endswith("-dev"):
+    if channel == PRERELEASE and patch_version.endswith("-dev"):
         patch_version = patch_version[:-4]
     if not patch_version:
         raise ValueError(f"Empty patch version in APK filename: {apk_name}")

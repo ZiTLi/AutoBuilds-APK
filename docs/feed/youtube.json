@@ -3,7 +3,7 @@
   "slug": "youtube",
   "app_name": "youtube",
   "source": "rvx",
-  "channel": "auto",
+  "channel": "release",
   "package_id": "anddea.youtube",
   "app_version": "21.45.90",
   "patch_version": "1.61.0",

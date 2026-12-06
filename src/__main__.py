@@ -19,7 +19,7 @@ from src import (
     build_failures,
     build_report,
 )
-from src.channel import apk_filename, normalize_channel
+from src.channel import apk_filename, env_channel
 
 
 class _PatchReleaseExhausted(Exception):
@@ -361,7 +361,7 @@ def _run_build_once(
             failed_patches=names, error=parsed or error,
         )
         build_failures.record(
-            app_name, source, kind, channel=normalize_channel(getenv("CHANNEL", "auto")),
+            app_name, source, kind, channel=env_channel(),
             app_version=version, patch_version=bundle_version, failed_patches=names,
             error=parsed or error, remembered=remembered,
         )
@@ -405,7 +405,7 @@ def _run_build_once(
     build_report.note_newest(app_version=newest_app, patch_version=bundle_version,
                              tool=current_tool)
 
-    channel_name = normalize_channel(getenv("CHANNEL", "auto"))
+    channel_name = env_channel()
     if floor:
         known_bad = [v for v in candidates
                      if failed_pairs.is_failed(app_name, source, channel_name, v, bundle_version,
@@ -811,7 +811,7 @@ def _run_build_once(
         # otherwise (the daily automatic build never requests any).
         applied_extras = extra_patches.apply_extra_patches(
             output_apk, app_name, source, arch,
-            normalize_channel(getenv("CHANNEL", "auto")),
+            env_channel(),
         )
         _record_extra_patches(applied_extras or [])
 
@@ -828,7 +828,7 @@ def _run_build_once(
         # Use one filename convention for every patch source. Keep the app
         # version first (before the source and patch version), matching the
         # established Anddea-style naming convention.
-        channel = normalize_channel(getenv("CHANNEL", "auto"))
+        channel = env_channel()
         signed_apk = Path(
             apk_filename(app_name, version, source, patch_version, channel)
         )

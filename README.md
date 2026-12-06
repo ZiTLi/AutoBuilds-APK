@@ -57,7 +57,7 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 | `updater` | Только с `force_full_rebuild`: разово встроить апдейтер во все пересобранные приложения. |
 | `update_manual` | Заодно обновить Pre-release-сборки, у которых уже есть релиз; их доп. патчи (апдейтер) сохраняются. |
 
-**Каналы.** Канал меняется только полем `"auto"` в `patch-config.json` (`true` — Release, `false` — Pre-release). `last_channel` обновляется сам (внутри хранится как `auto` / `dev`) и при смене канала вызывает пересборку. Pre-release — это обычный релиз GitHub с отметкой «Pre-release»: тег, название, имя APK и манифеста те же, что у Release (`rar-v7.23.build134-v1.23.1`, `rar-v7.23.build134-v1.23.1.apk`, `manifest-rar.json`). При смене канала с теми же версиями публикуется тот же релиз, меняется только отметка. Старые релизы с тегом `dev-…` и `-dev` в имени APK по-прежнему считаются Pre-release. Package ID тот же, переимпорт в Obtainium не нужен. Новая пара, опубликованная вручную, сама добавляется в конфиг с `"auto": false`.
+**Каналы.** Канал меняется только полем `"channel"` в `patch-config.json` (`"release"` — Release, `"prerelease"` — Pre-release; старое поле `"auto": true/false` тоже понимается). `last_channel` обновляется сам и при смене канала вызывает пересборку. Pre-release — это обычный релиз GitHub с отметкой «Pre-release»: тег, название, имя APK и манифеста те же, что у Release (`rar-v7.23.build134-v1.23.1`, `rar-v7.23.build134-v1.23.1.apk`, `manifest-rar.json`). При смене канала с теми же версиями публикуется тот же релиз, меняется только отметка. Старые релизы с тегом `dev-…` и `-dev` в имени APK по-прежнему считаются Pre-release. Package ID тот же, переимпорт в Obtainium не нужен. Новая пара, опубликованная вручную, сама добавляется в конфиг с `"channel": "prerelease"`. Старые значения `auto` / `dev` в манифестах, журналах и отчётах читаются как `release` / `prerelease`.
 
 **Changelog.** Описание релиза и «Что нового» берутся из последнего релиза репозитория патчей — с GitHub, Codeberg или GitLab. Репозитории инструментов (роль `tool`, `*-cli`, `*-desktop`, `*-manager`) пропускаются; нужный можно задать ролью `patch_changelog`. `"tag": ""` — новейший релиз включая пре-релизы, `"latest"` — только стабильный. Если changelog разбит по приложениям, остаётся раздел нужного приложения и общие разделы.
 
@@ -136,7 +136,7 @@ pip install pytest && python -m pytest tests   # тесты
 |---|---|
 | `APP_NAME`, `SOURCE` | Пара из `patch-config.json` (обязательно) |
 | `ARCH` | По умолчанию из `arch-config.json`, иначе `universal` |
-| `CHANNEL` | `auto` — Release (по умолчанию) или `dev` — Pre-release (`release` / `prerelease` тоже понимаются) |
+| `CHANNEL` | `release` — Release (по умолчанию) или `prerelease` — Pre-release (старые `auto` / `dev` тоже понимаются) |
 | `GITHUB_TOKEN` | Чтобы не упираться в лимиты GitHub API |
 | `ANDROID_HOME` | Путь к Android SDK |
 | `FLARESOLVERR_URL` | FlareSolverr для сайтов за Cloudflare (необязательно) |

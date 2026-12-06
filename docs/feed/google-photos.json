@@ -3,7 +3,7 @@
   "slug": "google-photos",
   "app_name": "google-photos",
   "source": "akash-sriram",
-  "channel": "auto",
+  "channel": "release",
   "package_id": "app.morphe.android.apps.photos",
   "app_version": "8.3.0.1035852144",
   "patch_version": "1.20.0-dev.6",

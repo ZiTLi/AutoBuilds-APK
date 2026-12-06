@@ -387,7 +387,7 @@ final class UpdateScreen {
                 : pre ? (night ? "#F2CC60" : "#7D4E00") : (night ? "#7EE2A8" : "#116329"));
         int badgeBg = Color.parseColor(old ? (night ? "#5C1A16" : "#FFEBE9")
                 : pre ? (night ? "#4D3B0A" : "#FFF8C5") : (night ? "#123D27" : "#DAFBE1"));
-        TextView badge = text(c, pre ? updater.text("Предрелиз", "Pre-release") : updater.text("Стабильная", "Stable"),
+        TextView badge = text(c, pre ? "Pre-release" : "Release",
                 13, badgeFg, true);
         badge.setPadding(dp(12), dp(4), dp(12), dp(4));
         badge.setBackground(rounded(badgeBg, dp(14)));
@@ -550,9 +550,16 @@ final class UpdateScreen {
         return r.appVersion;
     }
 
+    /**
+     * The channel the feed names: "release" / "prerelease" (older feeds: "auto" / "dev").
+     * Only a feed without a channel falls back to the version text.
+     */
     private boolean isPrerelease(String installed) {
-        String channel = builtFor == null ? "" : builtFor.channel.toLowerCase();
-        if (channel.equals("dev") || channel.contains("pre") || channel.contains("beta")) return true;
+        String channel = builtFor == null ? "" : builtFor.channel.trim().toLowerCase();
+        if (channel.equals("prerelease") || channel.equals("pre-release") || channel.equals("dev")
+                || channel.contains("beta")) return true;
+        if (channel.equals("release") || channel.equals("auto")) return false;
+        if (channel.contains("pre")) return true;
         String v = installed.toLowerCase();
         return v.contains("dev") || v.contains("beta") || v.contains("alpha") || v.contains("-rc");
     }

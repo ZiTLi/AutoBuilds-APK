@@ -139,32 +139,32 @@ def test_first_prerelease_uses_release_names_and_the_github_flag(github):
     assert rel["name"].endswith(" 7.23.build134 v1.23.1") and "DEV" not in rel["name"]
     assert {a["name"] for a in rel["assets"]} == {"rar-v7.23.build134-v1.23.1.apk", "manifest-rar.json"}
     m = manifest(github, "rar-v7.23.build134-v1.23.1")
-    assert m["channel"] == "dev" and m["entries"]["rar|rushiranpise|universal"]["patch_version"] == "1.23.1"
-    assert ["notes", "dev"] in github.calls
+    assert m["channel"] == "prerelease" and m["entries"]["rar|rushiranpise|universal"]["patch_version"] == "1.23.1"
+    assert ["notes", "prerelease"] in github.calls
 
 
 def test_release_to_prerelease_and_back_moves_the_same_release(github):
-    publish(github, "auto", "7.23", "1.23.1")
+    publish(github, "release", "7.23", "1.23.1")
     tag = "rar-v7.23-v1.23.1"
     assert github.releases[tag]["prerelease"] is False
-    publish(github, "dev", "7.23", "1.23.1")          # switched to Pre-release, same versions
+    publish(github, "prerelease", "7.23", "1.23.1")          # switched to Pre-release, same versions
     assert list(github.releases) == [tag]              # no second release
     assert github.releases[tag]["prerelease"] is True
-    assert manifest(github, tag)["channel"] == "dev"
+    assert manifest(github, tag)["channel"] == "prerelease"
     releases = list(github.releases.values())
-    assert find_channel_release(releases, "rar", "rushiranpise", "dev")[0]["tag_name"] == tag
-    assert find_channel_release(releases, "rar", "rushiranpise", "auto")[0] is None
-    publish(github, "auto", "7.23", "1.23.1")          # and back
+    assert find_channel_release(releases, "rar", "rushiranpise", "prerelease")[0]["tag_name"] == tag
+    assert find_channel_release(releases, "rar", "rushiranpise", "release")[0] is None
+    publish(github, "release", "7.23", "1.23.1")          # and back
     assert github.releases[tag]["prerelease"] is False
-    assert manifest(github, tag)["channel"] == "auto"
+    assert manifest(github, tag)["channel"] == "release"
 
 
 def test_newer_version_in_the_other_channel_keeps_the_old_release(github):
-    publish(github, "auto", "7.22", "1.23.0")
-    publish(github, "dev", "7.23", "1.23.1")
+    publish(github, "release", "7.22", "1.23.0")
+    publish(github, "prerelease", "7.23", "1.23.1")
     releases = list(github.releases.values())
-    assert find_channel_release(releases, "rar", "rushiranpise", "auto")[0]["tag_name"] == "rar-v7.22-v1.23.0"
-    assert find_channel_release(releases, "rar", "rushiranpise", "dev")[0]["tag_name"] == "rar-v7.23-v1.23.1"
+    assert find_channel_release(releases, "rar", "rushiranpise", "release")[0]["tag_name"] == "rar-v7.22-v1.23.0"
+    assert find_channel_release(releases, "rar", "rushiranpise", "prerelease")[0]["tag_name"] == "rar-v7.23-v1.23.1"
 
 
 def test_old_dev_release_counts_as_prerelease_and_guards_the_package(github):
@@ -172,14 +172,14 @@ def test_old_dev_release_counts_as_prerelease_and_guards_the_package(github):
                       "entries": {"k": {"package_id": PKG}}}).encode()
     github.add("dev-rar-v7.23.build134-v1.23.1", False,
                {"manifest-dev-rar.json": old, "rar-v7.23.build134-v1.23.1-dev.apk": b"apk"})
-    publish(github, "auto", "7.24", "1.24.0")          # verified against the old Pre-release
+    publish(github, "release", "7.24", "1.24.0")          # verified against the old Pre-release
     assert any(c[:2] == ["release", "download"] and "manifest-dev-rar.json" in c for c in github.calls)
     with pytest.raises(RuntimeError, match="Package ID continuity"):
-        publish(github, "auto", "7.25", "1.24.0", package="com.other")
+        publish(github, "release", "7.25", "1.24.0", package="com.other")
 
 
 def test_moving_a_release_with_another_package_is_refused(github):
-    publish(github, "auto", "7.23", "1.23.1")
+    publish(github, "release", "7.23", "1.23.1")
     with pytest.raises(RuntimeError, match="Package ID continuity"):
-        publish(github, "dev", "7.23", "1.23.1", package="com.other")
+        publish(github, "prerelease", "7.23", "1.23.1", package="com.other")
     assert github.releases["rar-v7.23-v1.23.1"]["prerelease"] is False   # untouched

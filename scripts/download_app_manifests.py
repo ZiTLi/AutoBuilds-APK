@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.channel import channel_for_entry, find_channel_release
+from src.channel import channel_for_entry, find_channel_release, other_channel
 
 
 def run(args):
@@ -66,13 +66,13 @@ def main():
         app = str(item["app_name"]).strip().lower()
         source = str(item["source"]).strip().lower()
         active_channel = channel_for_entry(item)
-        other_channel = "dev" if active_channel == "auto" else "auto"
+        other = other_channel(active_channel)
 
         active_release, active_asset = find_manifest_release(
             releases, app, source, active_channel
         )
         other_release, other_asset = find_manifest_release(
-            releases, app, source, other_channel
+            releases, app, source, other
         )
 
         # A channel toggle may precede its first publication. Reuse the previous
@@ -80,7 +80,7 @@ def main():
         selected_channel = active_channel
         selected_release, selected_asset = active_release, active_asset
         if selected_release is None:
-            selected_channel = other_channel
+            selected_channel = other
             selected_release, selected_asset = other_release, other_asset
         if selected_release is None:
             if not item.get("last_channel"):
@@ -89,7 +89,7 @@ def main():
                 # copy so update_obtainium.py skips it too.
                 print(f"{app}/{source}: never published; skipping")
                 (output_dir / f"{app}__{source}.json").unlink(missing_ok=True)
-                (output_dir / f"{app}__{source}__{other_channel}.json").unlink(missing_ok=True)
+                (output_dir / f"{app}__{source}__{other}.json").unlink(missing_ok=True)
                 continue
             raise RuntimeError(
                 f"No dedicated release manifest found for {app}/{source} in either channel"
@@ -106,8 +106,8 @@ def main():
 
         # When both channels have been published, keep the other manifest beside
         # the active one so the generator can enforce one Package ID across them.
-        counterpart_path = output_dir / f"{app}__{source}__{other_channel}.json"
-        if other_release is not None and selected_channel != other_channel:
+        counterpart_path = output_dir / f"{app}__{source}__{other}.json"
+        if other_release is not None and selected_channel != other:
             download_manifest(repo, other_release, other_asset, counterpart_path, output_dir)
         else:
             counterpart_path.unlink(missing_ok=True)

@@ -11,7 +11,7 @@ from src import build_report as br  # noqa: E402
 
 ENV = {"RELEASE_POLICY": "auto", "GITHUB_RUN_NUMBER": "91", "GITHUB_RUN_ID": "9",
        "GITHUB_REPOSITORY": "ZiTLi/AutoBuilds-APK", "GITHUB_EVENT_NAME": "schedule",
-       "CHANNEL": "auto", "PREVIOUS_BUILT_VERSION": "2026.48.0",
+       "CHANNEL": "release", "PREVIOUS_BUILT_VERSION": "2026.48.0",
        "PREVIOUS_PATCH_VERSION": "2.4.0", "PREVIOUS_TOOL_VERSION": "morphe-desktop@2.6.3"}
 
 
@@ -74,19 +74,19 @@ def test_manual_build_writes_its_entry(tmp_path):
         br.reset()
         br.note_used("29.6.0.0", "1.98.0-dev.3", "morphe-desktop@2.6.3")
         entry = br.finish("viber", "hxreborn", "published", out_dir=tmp_path)
-    assert entry["channel"] == "dev" and entry["used"]["app_version"] == "29.6.0.0"
+    assert entry["channel"] == "prerelease" and entry["used"]["app_version"] == "29.6.0.0"
     assert (tmp_path / "viber__hxreborn.json").is_file()
 
 
 def test_merge_replaces_built_apps_keeps_others_and_marks_publish_failures():
     report = {"updated_at": "x", "apps": {
-        "a|s|auto": {"app": "a", "source": "s", "channel": "auto", "status": "skipped"},
-        "b|s|auto": {"app": "b", "source": "s", "channel": "auto", "status": "published"}}}
-    new = [{"app": "a", "source": "s", "channel": "auto", "status": "published",
+        "a|s|release": {"app": "a", "source": "s", "channel": "release", "status": "skipped"},
+        "b|s|release": {"app": "b", "source": "s", "channel": "release", "status": "published"}}}
+    new = [{"app": "a", "source": "s", "channel": "release", "status": "published",
             "used": {"app_version": "2"}, "behind": []}]
-    merged = br.merge(report, new, {"a|s|auto": ["patch-source-updated"]},
-                      publish_failed={"a|s|auto"}, now="t")
-    assert merged["apps"]["b|s|auto"]["status"] == "published"
-    a = merged["apps"]["a|s|auto"]
+    merged = br.merge(report, new, {"a|s|release": ["patch-source-updated"]},
+                      publish_failed={"a|s|release"}, now="t")
+    assert merged["apps"]["b|s|release"]["status"] == "published"
+    a = merged["apps"]["a|s|release"]
     assert a["status"] == "failed" and a["reasons"] == ["patch-source-updated"]
     assert br.merge(merged, []) == merged

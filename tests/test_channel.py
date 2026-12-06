@@ -12,27 +12,35 @@ import check_app_updates as planner
 
 from src.channel import (
     apk_filename, build_patch_version, channel_for_entry, channel_label, extract_patch_version, find_channel_release,
-    is_auto_entry, manifest_asset_name, manifest_asset_names, normalize_channel, release_channel,
+    channel_id, is_auto_entry, manifest_asset_name, manifest_asset_names, normalize_channel,
+    other_channel, release_channel,
     release_matches_channel, release_tag, release_title, validate_slugs,
 )
 
 
-def test_legacy_config_defaults_to_auto():
-    assert is_auto_entry({"app_name": "youtube", "source": "rvx"}) is True
-    assert channel_for_entry({"app_name": "youtube", "source": "rvx"}) == "auto"
+def test_config_channel_field_and_old_auto_flag():
+    assert channel_for_entry({"app_name": "youtube", "source": "rvx", "channel": "release"}) == "release"
+    assert channel_for_entry({"app_name": "youtube", "source": "rvx", "channel": "prerelease"}) == "prerelease"
+    # Old field: "auto": true / false; missing -> Release.
+    assert channel_for_entry({"app_name": "youtube", "source": "rvx"}) == "release"
+    assert channel_for_entry({"app_name": "youtube", "source": "rvx", "auto": True}) == "release"
+    assert channel_for_entry({"app_name": "youtube", "source": "rvx", "auto": False}) == "prerelease"
+    assert is_auto_entry({"app_name": "youtube", "source": "rvx", "channel": "release"}) is True
+    for bad in ({"auto": "false"}, {"channel": "beta"}):
+        try:
+            channel_for_entry({"app_name": "youtube", "source": "rvx", **bad})
+        except ValueError:
+            continue
+        raise AssertionError(f"must be rejected: {bad}")
 
 
-def test_false_config_selects_dev_and_true_selects_auto():
-    assert channel_for_entry({"app_name": "youtube", "source": "rvx", "auto": False}) == "dev"
-    assert channel_for_entry({"app_name": "youtube", "source": "rvx", "auto": True}) == "auto"
-
-
-def test_non_boolean_auto_is_rejected():
-    try:
-        is_auto_entry({"app_name": "youtube", "source": "rvx", "auto": "false"})
-    except ValueError:
-        return
-    raise AssertionError("string auto values must be rejected")
+def test_repository_config_uses_the_new_field():
+    import json
+    from pathlib import Path
+    entries = json.loads((Path(__file__).resolve().parents[1] / "patch-config.json").read_text())["patch_list"]
+    for entry in entries:
+        assert "auto" not in entry and entry["channel"] in ("release", "prerelease"), entry
+        assert entry.get("last_channel", "release") in ("release", "prerelease"), entry
 
 
 def test_release_and_prerelease_share_one_name():
@@ -48,11 +56,16 @@ def test_release_and_prerelease_share_one_name():
     assert release_tag("youtube", "21.45.90", "1.2.0", "dev", "morphe") == "youtube-morphe-v21.45.90-v1.2.0"
 
 
-def test_channel_labels_and_aliases():
-    assert channel_label("auto") == "Release"
-    assert channel_label("dev") == "Pre-release"
-    assert normalize_channel("prerelease") == "dev"
-    assert normalize_channel("release") == "auto"
+def test_channel_labels_and_old_names():
+    assert channel_label("release") == "Release"
+    assert channel_label("prerelease") == "Pre-release"
+    # Published manifests, feeds and journals may still say "auto" / "dev".
+    assert normalize_channel("auto") == "release"
+    assert normalize_channel("dev") == "prerelease"
+    assert normalize_channel("Pre-release") == "prerelease"
+    assert normalize_channel(None) == "release"
+    assert other_channel("dev") == "release" and other_channel("release") == "prerelease"
+    assert channel_id("beta") == "beta"
     try:
         normalize_channel("beta")
     except ValueError:
@@ -96,10 +109,10 @@ def _rel(tag, prerelease=False, assets=(), published="2026-01-01T00:00:00Z", dra
 
 
 def test_release_channel_from_github_flag_or_old_tag():
-    assert release_channel(_rel("youtube-v1-v1")) == "auto"
-    assert release_channel(_rel("youtube-v1-v1", prerelease=True)) == "dev"
+    assert release_channel(_rel("youtube-v1-v1")) == "release"
+    assert release_channel(_rel("youtube-v1-v1", prerelease=True)) == "prerelease"
     # Published before the rename: "dev-" tag, not marked as pre-release.
-    assert release_channel(_rel("dev-youtube-v1-v1")) == "dev"
+    assert release_channel(_rel("dev-youtube-v1-v1")) == "prerelease"
     assert release_matches_channel(_rel("youtube-v1-v1", prerelease=True), "prerelease")
     assert not release_matches_channel(_rel("youtube-v1-v1", prerelease=True), "auto")
 
@@ -182,7 +195,7 @@ def test_last_published_channel_change_requests_rebuild():
                 }]
             }), encoding="utf-8")
             planner.PATCH_CONFIG = config_path
-            planner.CHANNEL = "dev"
+            planner.CHANNEL = "prerelease"
             planner.ONLY_APP = ""
             planner.ONLY_SOURCE = ""
             selected = planner.load_patch_config()

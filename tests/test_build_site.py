@@ -14,10 +14,10 @@ import build_site  # noqa: E402
 
 FIXTURE_APPS = [
     # app, source, channel, app version, patch version, package id
-    ("youtube", "rvx", "auto", "21.45.90", "1.57.0", "app.rvx.android.youtube"),
-    ("youtube", "morphe", "dev", "21.45.90", "1.2.0-dev.3", "app.morphe.android.youtube"),
-    ("wps-office", "haigh", "auto", "26.11.2", "1.0.4", "cn.wps.moffice_eng"),
-    ("x-new", "piko-dev", "dev", "12.46.1-prod.01", "3.1.0", "com.twitter.android"),
+    ("youtube", "rvx", "release", "21.45.90", "1.57.0", "app.rvx.android.youtube"),
+    ("youtube", "morphe", "prerelease", "21.45.90", "1.2.0-dev.3", "app.morphe.android.youtube"),
+    ("wps-office", "haigh", "release", "26.11.2", "1.0.4", "cn.wps.moffice_eng"),
+    ("x-new", "piko-dev", "prerelease", "12.46.1-prod.01", "3.1.0", "com.twitter.android"),
 ]
 
 
@@ -73,7 +73,7 @@ def fake_releases(root):
         manifest = manifest_asset_name(feed["app_name"], feed["source"], feed["channel"])
         releases.append({
             "tag_name": feed["release_tag"], "name": "x", "published_at": "2026-12-01T10:00:00Z",
-            "prerelease": feed["channel"] == "dev",
+            "prerelease": feed["channel"] == "prerelease",
             "html_url": feed["release_url"],
             "assets": [{"name": a["name"], "size": 1234567} for a in feed["apks"]] + [{"name": manifest, "size": 1}],
             "body": "## Сборка\n- Канал: AUTO\n\n## Изменения патчей\n## Fixes\n- **Bold** <script>x</script>\n"
@@ -113,7 +113,7 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(urls, ["wps-office.html", "x-new.html", "youtube-morphe.html", "youtube.html"])
         feed = json.loads((self.root / "docs" / "feed" / "youtube-morphe.json").read_text(encoding="utf-8"))
         # Pre-release: the same names as a Release; only the GitHub flag differs.
-        self.assertEqual(feed["channel"], "dev")
+        self.assertEqual(feed["channel"], "prerelease")
         self.assertEqual(feed["apks"][0]["name"], "youtube-morphe-v21.45.90-v1.2.0-dev.3.apk")
         self.assertEqual(feed["release_tag"], "youtube-morphe-v21.45.90-v1.2.0-dev.3")
 
@@ -152,7 +152,7 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn(f'<p class="meta">{badge_rel} APK', rel)
         self.assertRegex(rel, r"(Канал|Channel)</span></dt><dd>" + re.escape(badge_rel) + "</dd>")
         index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('data-channel="dev">Pre-release</button>', index)
+        self.assertIn('data-channel="prerelease">Pre-release</button>', index)
         for text in (pre, rel, index):
             self.assertNotIn(">DEV<", text)
             self.assertNotIn("DEV (", text)
@@ -245,13 +245,13 @@ class BuildSiteTest(unittest.TestCase):
         self.assertNotIn("Наши патчи</span></dt>", page)
 
     def test_health_ignores_failures_older_than_the_last_good_build(self):
-        a = {"app": "x", "source": "s", "channel": "auto", "published_at": "2026-12-06T08:00:00Z"}
-        old = [{"app": "x", "source": "s", "channel": "auto", "at": "2026-12-05T10:00:00Z"}]
-        new = [{"app": "x", "source": "s", "channel": "auto", "at": "2026-12-06T09:00:00Z"}]
-        ok = {"x|s|auto": {"status": "skipped", "at": "2026-12-06T08:30:00Z", "behind": []}}
+        a = {"app": "x", "source": "s", "channel": "release", "published_at": "2026-12-06T08:00:00Z"}
+        old = [{"app": "x", "source": "s", "channel": "release", "at": "2026-12-05T10:00:00Z"}]
+        new = [{"app": "x", "source": "s", "channel": "release", "at": "2026-12-06T09:00:00Z"}]
+        ok = {"x|s|release": {"status": "skipped", "at": "2026-12-06T08:30:00Z", "behind": []}}
         self.assertEqual(build_site.app_health(a, ok, old), "ok")
         self.assertEqual(build_site.app_health(a, ok, new), "bad")
-        behind = {"x|s|auto": {"status": "skipped", "at": "2026-12-06T08:30:00Z", "behind": [{"part": "app"}]}}
+        behind = {"x|s|release": {"status": "skipped", "at": "2026-12-06T08:30:00Z", "behind": [{"part": "app"}]}}
         self.assertEqual(build_site.app_health(a, behind, []), "bad")
         self.assertIn("Все сборки в порядке", build_site.errors_banner([dict(a, label="X", health="ok")]))
         banner = build_site.errors_banner([dict(a, label="X", health="bad")])

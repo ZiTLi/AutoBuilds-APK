@@ -116,7 +116,7 @@ def test_legacy_manifest_without_package_id_triggers_rebuild():
 
 def test_matrix_entry_carries_published_version():
     build, _, _ = _plan(_entry(built="1.0"), store_latest="1.0", current_sig="sig-2")
-    assert build == [{"app_name": "app", "source": "src", "channel": "auto",
+    assert build == [{"app_name": "app", "source": "src", "channel": "release",
                       "built_version": "1.0", "built_patch_version": "",
                       "built_tool_version": "", "extra_patches": ""}]
 
@@ -131,9 +131,9 @@ def test_matrix_entry_carries_published_patch_version_and_extras():
 
 def test_legacy_dev_manifest_keeps_the_updater():
     entry = _entry(apk="app-v1.0-src-v2.5.0-dev.apk", built="1.0")
-    with mock.patch.object(planner, "CHANNEL", "dev"):
+    with mock.patch.object(planner, "CHANNEL", "prerelease"):
         build, _, _ = _plan(entry, store_latest="1.0", current_sig="sig-2")
-    assert build[0]["channel"] == "dev"
+    assert build[0]["channel"] == "prerelease"
     assert build[0]["built_patch_version"] == "2.5.0"
     assert build[0]["extra_patches"] == "updater"
 

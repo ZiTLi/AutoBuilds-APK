@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import utils
+from src.channel import PRERELEASE, channel_for_entry
 
 CONFIG = Path("patch-config.json")
 
@@ -41,13 +42,9 @@ def main():
 
     changed = False
     if matches:
-        item = matches[0]
-        auto = item.get("auto", True)
-        if not isinstance(auto, bool):
-            raise ValueError(f"auto must be boolean for {app}/{source}")
-        channel = "auto" if auto else "dev"
+        channel = channel_for_entry(matches[0])
     else:
-        new = {"app_name": app, "source": source, "auto": False}
+        new = {"app_name": app, "source": source, "channel": PRERELEASE}
         # The public name (Obtainium page, file names) must be unique: a second
         # source of an app already built gets "<app>-<source>".
         from src.channel import entry_slug
@@ -55,7 +52,7 @@ def main():
         if entry_slug(new) in taken:
             new["slug"] = f"{app}-{source}"
         entries.append(new)
-        channel = "dev"
+        channel = PRERELEASE
         changed = True
 
     if changed:
