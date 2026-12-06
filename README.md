@@ -34,7 +34,25 @@
 | YouTube Music | `rvx` | TikTok | `icysymmetra` |
 | Google Photos | `akash-sriram` | WPS Office | `haigh` |
 
-Ещё около сотни пар «приложение:источник» — в канале **DEV**, собираются вручную. Полный список — [`patch-config.json`](patch-config.json), архитектуры (`arm64-v8a`, `armeabi-v7a`, `universal`) — [`arch-config.json`](arch-config.json).
+Вручную (канал **DEV**, 28 пар, workflow **Manual Patch and Update**):
+
+| Приложение | Патчи | Приложение | Патчи |
+|---|---|---|---|
+| YouTube | `morphe` | YouTube Music | `morphe` |
+| Instagram | `piko` | X | `piko-dev` |
+| Threads | `chiggi`, `hushthreads` | Facebook | `hushfacebook` |
+| Messenger | `hushmessenger` | Pinterest | `hushpinterest` |
+| Discord | `venus` | Telegram | `rahul9999xda` |
+| Viber | `hxreborn` | Truecaller | `heval`, `loki` |
+| Twitch | `seythegamer` | SoundCloud | `2kshoka` |
+| Prime Video | `semicoloncolonel` | Google Maps | `bearinmindcat` |
+| Google News | `waylo` | Podcast | `waylo` |
+| Proton VPN | `hxreborn` | Lightroom | `mightymich` |
+| Nova Launcher | `dropped` | RAR | `rushiranpise` |
+| Dialer | `taknok` | FX File Explorer | `heval` |
+| Windy | `fakh` | XRecorder | `rimixyz` |
+
+Полный список — [`patch-config.json`](patch-config.json), архитектуры (`arm64-v8a`, `armeabi-v7a`, `universal`) — [`arch-config.json`](arch-config.json).
 
 ## ⚙️ Как работает автосборка
 
@@ -81,6 +99,8 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 | Архитектуры | `arch-config.json` |
 | Описание, категория, иконка на сайте | [`site/meta.json`](site/meta.json) (ключ `app` или `app-source`; `icon` перекрывает Google Play) |
 
+**Выпадающий список ручной сборки** строится из `patch-config.json`: после правки конфига запустите `python scripts/generate_manual_targets.py` (меняет только блок `GENERATED TARGETS` в `manual-patch.yml`).
+
 **Новое приложение:** добавьте `sources/<source>.json` (если нужно) и `apps/<платформа>/<app>.json`, затем запустите **Manual Patch and Update** с `custom_target` = `app:source`. После публикации пара сама попадает в `patch-config.json` (канал DEV), на сайт и в список Obtainium. **Удалить приложение:** workflow **Remove App**.
 
 **Автообновление внутри приложения:** галочка `updater` в ручной сборке вторым проходом встраивает универсальный патч из [`updater-patch/`](updater-patch/README.md) — бейдж версии на экране и экран «О сборке» с установкой обновления из релизов. Подробности — в его README.
@@ -90,7 +110,7 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 | Workflow | Запуск | Назначение |
 |---|---|---|
 | **Auto Build and Release Morphe** (`patch.yml`) | ежедневно 04:47 Киев, вручную | Сборка канала AUTO, релизы, фиды Obtainium |
-| **Manual Patch and Update** (`manual-patch.yml`) | вручную | Любая пара `app:source`, выбор версии и архитектуры, без ограничений автосборки |
+| **Manual Patch and Update** (`manual-patch.yml`) | вручную | Пара из выпадающего списка или любая через `custom_target`, выбор версии и архитектуры, без ограничений автосборки |
 | **Deploy site and Obtainium feeds** (`deploy-pages.yml`) | push, после сборок | Сборка сайта и публикация на GitHub Pages |
 | **Updater Patch** (`updater-patch.yml`) | изменения в `updater-patch/` | Сборка патча, тест на эмуляторах Android 8/11/15, релиз `updater-patch` |
 | **Validate Build Channels** (`validate-channels.yml`) | push, PR | Проверка скриптов и тесты |
