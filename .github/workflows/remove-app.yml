@@ -100,5 +100,32 @@ jobs:
           bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
 
       - name: Redeploy site
-        # A push made with GITHUB_TOKEN does not start other workflows.
-        run: gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}"
+        # A push made with GITHUB_TOKEN does not start other workflows, so the
+        # deploy is dispatched here. It is waited for and dispatched again on
+        # failure: a transient Pages error must not leave the removed app's
+        # pages on the site.
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            before=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-pages.yml \
+              --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+            gh workflow run deploy-pages.yml --repo "$GITHUB_REPOSITORY" --ref "${GITHUB_REF_NAME}"
+            run_id=""
+            for _ in $(seq 1 12); do
+              sleep 5
+              latest=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-pages.yml \
+                --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+              if [ "$latest" != "$before" ]; then run_id=$latest; break; fi
+            done
+            if [ -z "$run_id" ]; then
+              echo "Attempt $attempt: deploy run did not appear"
+            elif gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status --interval 10; then
+              echo "Site redeployed (run $run_id)"
+              exit 0
+            else
+              echo "Attempt $attempt: deploy run $run_id failed"
+            fi
+            sleep 15
+          done
+          echo "::error::Site redeploy failed after 3 attempts"
+          exit 1
