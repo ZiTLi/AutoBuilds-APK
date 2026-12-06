@@ -139,7 +139,7 @@
     }
     var total = downloadQueue.length;
     var u = downloadQueue.shift();
-    bulkDl.textContent = 'Downloading... (' + (total - downloadQueue.length) + '/' + total + ')';
+    bulkDl.textContent = tr('Downloading...', 'Downloading...') + ' (' + (total - downloadQueue.length) + '/' + total + ')';
     var a = document.createElement('a');
     a.href = u; a.rel = 'noopener'; a.style.display = 'none';
     document.body.appendChild(a); a.click(); a.remove();
