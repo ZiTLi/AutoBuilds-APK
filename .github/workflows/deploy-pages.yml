@@ -76,16 +76,7 @@ jobs:
         # pages. The script checks every app page keeps exactly the feed's APK
         # link(s) for Obtainium. If it fails, the committed minimal feed pages
         # are deployed as before with a plain index.
-        run: |
-          if ! python3 scripts/build_site.py; then
-            echo "::warning::Site build failed; deploying the minimal feed pages with a plain index"
-            git checkout -- docs/feed
-            {
-              echo '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoBuilds</title></head><body><h1>AutoBuilds</h1><ul>'
-              for f in docs/feed/*.html; do n=$(basename "$f" .html); echo "<li><a href=\"feed/$n.html\">$n</a></li>"; done
-              echo '</ul></body></html>'
-            } > docs/index.html
-          fi
+        run: python3 scripts/build_site.py
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
