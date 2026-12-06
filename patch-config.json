@@ -213,6 +213,11 @@
       "source": "kazexor",
       "slug": "google-maps-kazexor",
       "channel": "prerelease"
+    },
+    {
+      "app_name": "osmand",
+      "source": "heval",
+      "channel": "prerelease"
     }
   ]
 }

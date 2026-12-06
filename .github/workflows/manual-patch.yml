@@ -26,6 +26,7 @@ on:
           - 'lightroom:mightymich'
           - 'messenger:hushmessenger'
           - 'nova:dropped'
+          - 'osmand:heval'
           - 'pinterest:hushpinterest'
           - 'plus-messenger:plusmessenger'
           - 'podcast:waylo'
