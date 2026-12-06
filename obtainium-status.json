@@ -56,6 +56,14 @@
     "display_name": "Rar"
   },
   {
+    "id": "org.telegram.messenger",
+    "slug": "telegram",
+    "app_name": "telegram",
+    "source": "rahul9999xda",
+    "channel": "dev",
+    "display_name": "Telegram"
+  },
+  {
     "id": "com.twitter.android",
     "slug": "x-new",
     "app_name": "x-new",

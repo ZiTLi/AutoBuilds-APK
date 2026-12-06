@@ -227,7 +227,8 @@
     {
       "app_name": "telegram",
       "source": "rahul9999xda",
-      "auto": false
+      "auto": false,
+      "last_channel": "dev"
     },
     {
       "app_name": "park4night",

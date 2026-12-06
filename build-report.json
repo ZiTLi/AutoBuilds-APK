@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T14:05:22Z",
+  "updated_at": "2026-12-06T07:55:07Z",
   "apps": {
     "google-photos|akash-sriram|auto": {
       "app": "google-photos",
@@ -84,6 +84,28 @@
       "reasons": [
         "newer-compatible-version-pending: 2026.49.0"
       ]
+    },
+    "telegram|rahul9999xda|dev": {
+      "app": "telegram",
+      "source": "rahul9999xda",
+      "channel": "dev",
+      "status": "published",
+      "at": "2026-12-06T07:54:30Z",
+      "run_number": 37,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47625034502",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "13.3.1",
+        "patch_version": "1.19.0",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "1.19.0",
+        "app_version": "13.3.1",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": []
     },
     "tiktok|icysymmetra|auto": {
       "app": "tiktok",
