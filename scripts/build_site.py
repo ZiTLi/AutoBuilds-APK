@@ -91,7 +91,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "15"
+ASSET_VERSION = "16"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -606,8 +606,9 @@ def check_obtainium_links(page_html, page_url, feed_apks, settings):
 
 # ------------------------------------------------------------------ templates
 
-def head(title, description, depth, title_en=None, description_en=None):
+def head(title, description, depth, title_en=None, description_en=None, canonical_url=None):
     prefix = "../" * depth
+    canonical = canonical_url or SITE_URL
     return f"""<!doctype html>
 <html lang="ru" data-title-ru="{esc(title)}" data-title-en="{esc(title_en or title)}">
 <head>
@@ -616,6 +617,12 @@ def head(title, description, depth, title_en=None, description_en=None):
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0d1117">
 <meta name="description" content="{esc(description)}">
+<link rel="canonical" href="{esc(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{esc(canonical)}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta name="twitter:card" content="summary">
 <title>{esc(title)}</title>
 <link rel="stylesheet" href="{prefix}assets/site.css?v={ASSET_VERSION}">
 <script>
@@ -814,7 +821,8 @@ def app_page(app):
         history = (f'<section class="card"><details><summary><h2>{T("История версий", "Version history")}</h2>'
                    f'<span class="muted">{len(app["history"])}</span></summary>'
                    f'<ul class="history">{"".join(rows)}</ul></details></section>')
-    return (head(f"{title} — AutoBuilds", desc_ru, 1, description_en=desc_en) + "<body>\n" + topbar(1, back=True) + f"""<main class="wrap app-page">
+    return (head(f"{title} — AutoBuilds", desc_ru, 1, description_en=desc_en,
+                 canonical_url=app["page_url"]) + "<body>\n" + topbar(1, back=True) + f"""<main class="wrap app-page">
 <section class="hero">
  {avatar(app['label'], icon_src(app, 1))}
  <div class="hero-text">
@@ -873,7 +881,8 @@ def index_page(apps, categories, categories_en=None, failures=None):
     return (head("AutoBuilds — пропатченные приложения для Android",
                  "Каталог пропатченных APK: скачивание и импорт в Obtainium.", 0,
                  title_en="AutoBuilds — patched Android apps",
-                 description_en="Catalog of patched APKs: download or import into Obtainium.")
+                 description_en="Catalog of patched APKs: download or import into Obtainium.",
+                 canonical_url=SITE_URL)
             + "<body>\n" + topbar(0) + f"""<main class="wrap">
 <section class="intro">
  <h1>{T("Пропатченные приложения", "Patched apps")}</h1>
@@ -1274,7 +1283,8 @@ def errors_page(failures, apps=(), report=None):
     other_html = (f'<section class="report-section"><details><summary><h2>{T("Приложения не из каталога", "Apps not in the catalog")}</h2>'
                   f'<span class="muted">{len(other)}</span></summary>{"".join(other)}</details></section>') if other else ""
     return (head("Отчёт о сборках — AutoBuilds", "Что опубликовано, что новее и почему сборки не удались.", 0,
-                 title_en="Build report — AutoBuilds", description_en="What is published, what is newer and why builds failed.")
+                 title_en="Build report — AutoBuilds", description_en="What is published, what is newer and why builds failed.",
+                 canonical_url=SITE_URL + "errors.html")
             + "<body>\n" + topbar(0, back=True) + f"""<main class="wrap app-page">
 <section class="intro">
  <h1>{T("Отчёт о сборках", "Build report")}</h1>
@@ -1472,6 +1482,12 @@ def build(out_dir, releases, icons=False):
         written += 1
     (out_dir / "errors.html").write_text(errors_page(failures, apps, report), encoding="utf-8")
     (out_dir / "index.html").write_text(index_page(apps, categories, meta_all.get("_categories_en"), failures), encoding="utf-8")
+    (out_dir / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
+    sitemap_urls = [SITE_URL, SITE_URL + "errors.html"] + [a["page_url"] for a in apps]
+    sitemap = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+    sitemap += "".join(f"  <url><loc>{esc(url)}</loc></url>\n" for url in sitemap_urls)
+    (out_dir / "sitemap.xml").write_text(sitemap + "</urlset>\n", encoding="utf-8")
     print(f"Site: {len(apps)} apps in catalog, {written} app pages written, {kept} kept minimal")
     return apps
 
