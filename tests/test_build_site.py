@@ -208,10 +208,26 @@ class BuildSiteTest(unittest.TestCase):
             {"name": "Hide ads", "description": "", "on": True, "skipped": False}])
         page = build_site.app_page(app)
         self.assertIn("включено 2", page)
-        self.assertIn('<ul class="patches ours detailed"><li><b>AutoBuilds updater</b>', page)
+        # Our patch is the first enabled patch, not a group of its own.
+        self.assertIn('<ul class="patches on detailed"><li class="ours"><b>AutoBuilds updater</b>', page)
+        self.assertNotIn("Наши патчи", page)
         self.assertIn("<br>1.6.0</dd>", page)
         self.assertIn('<br><a href="https://github.com/ZiTLi/AutoBuilds-APK/tree/main/updater-patch" rel="noopener">ZiTLi/updater-patch</a></dd>', page)
         self.assertNotIn("Наши патчи</span></dt>", page)
+
+    def test_health_ignores_failures_older_than_the_last_good_build(self):
+        a = {"app": "x", "source": "s", "channel": "auto", "published_at": "2026-12-06T08:00:00Z"}
+        old = [{"app": "x", "source": "s", "channel": "auto", "at": "2026-12-05T10:00:00Z"}]
+        new = [{"app": "x", "source": "s", "channel": "auto", "at": "2026-12-06T09:00:00Z"}]
+        ok = {"x|s|auto": {"status": "skipped", "at": "2026-12-06T08:30:00Z", "behind": []}}
+        self.assertEqual(build_site.app_health(a, ok, old), "ok")
+        self.assertEqual(build_site.app_health(a, ok, new), "bad")
+        behind = {"x|s|auto": {"status": "skipped", "at": "2026-12-06T08:30:00Z", "behind": [{"part": "app"}]}}
+        self.assertEqual(build_site.app_health(a, behind, []), "bad")
+        self.assertIn("Все сборки в порядке", build_site.errors_banner([dict(a, label="X", health="ok")]))
+        banner = build_site.errors_banner([dict(a, label="X", health="bad")])
+        self.assertIn("Проблемы со сборкой", banner)
+        self.assertIn(": 1</b>", banner)
 
     def test_app_page_lists_skipped_patches(self):
         apps = build_site.collect(fake_releases(self.root))

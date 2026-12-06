@@ -1,15 +1,15 @@
 :root{
   --bg:#0d1117;--surface:#161b22;--surface-2:#1c232c;--border:#30363d;--text:#e6edf3;--muted:#8b949e;
-  --accent:#238636;--accent-hover:#2ea043;--link:#58a6ff;--dev:#d29922;--release:#3fb950;--radius:14px;
+  --accent:#238636;--accent-hover:#2ea043;--link:#58a6ff;--dev:#d29922;--release:#3fb950;--bad:#f85149;--radius:14px;
   color-scheme:dark;
 }
 /* Theme: system by default; the sun/moon button stores an explicit choice in data-theme. */
 @media (prefers-color-scheme:light){
   :root:not([data-theme=dark]){--bg:#f6f8fa;--surface:#fff;--surface-2:#f0f3f6;--border:#d0d7de;--text:#1f2328;--muted:#59636e;
-    --accent:#1f883d;--accent-hover:#1a7f37;--link:#0969da;--dev:#9a6700;--release:#1a7f37;color-scheme:light}
+    --accent:#1f883d;--accent-hover:#1a7f37;--link:#0969da;--dev:#9a6700;--release:#1a7f37;--bad:#cf222e;color-scheme:light}
 }
 :root[data-theme=light]{--bg:#f6f8fa;--surface:#fff;--surface-2:#f0f3f6;--border:#d0d7de;--text:#1f2328;--muted:#59636e;
-    --accent:#1f883d;--accent-hover:#1a7f37;--link:#0969da;--dev:#9a6700;--release:#1a7f37;color-scheme:light}
+    --accent:#1f883d;--accent-hover:#1a7f37;--link:#0969da;--dev:#9a6700;--release:#1a7f37;--bad:#cf222e;color-scheme:light}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -173,3 +173,11 @@ details[open]>summary::after{content:"▴"}
 .behind{color:var(--dev);white-space:nowrap}
 .behind-list{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
 .report-card{padding:12px 16px}.report-line{margin:6px 0 0;font-size:14px;color:var(--muted)}.report-section .card{margin-bottom:10px}
+.state.bad{color:var(--bad)}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.card-head h2{margin:0}
+.report-link{font-size:14px;font-weight:600;text-decoration:none}.report-link.ok{color:var(--release)}.report-link.bad{color:var(--bad)}.report-link.none{color:var(--link)}
+details.report-card>summary{align-items:flex-start}.report-sum{flex:1;min-width:0}
+details.report-card h4{margin:16px 0 6px;font-size:15px}
+.build-list{margin:0;padding-left:18px;font-size:14px}.build-list li{margin:3px 0}
+.error-card h4{margin:0;font-size:15px}
+details.report-card .error-card{background:var(--surface-2);border:0;margin:8px 0}
