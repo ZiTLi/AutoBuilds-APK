@@ -1,0 +1,9 @@
+{
+  "org": "osmand",
+  "name": "maps-navigation-osmand",
+  "type": "APK",
+  "arch": "universal",
+  "dpi": "nodpi",
+  "package": "net.osmand",
+  "version": ""
+}
