@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T10:56:12Z",
+  "updated_at": "2026-12-06T12:04:07Z",
   "apps": {
     "fxfile|heval|dev": {
       "app": "fxfile",
@@ -49,6 +49,32 @@
         "patches-behind-release: 1.20.0-dev.4 < 1.20.0-dev.6"
       ]
     },
+    "rar|rushiranpise|auto": {
+      "app": "rar",
+      "source": "rushiranpise",
+      "channel": "auto",
+      "status": "published",
+      "at": "2026-12-06T12:02:57Z",
+      "run_number": 104,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47646898287",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "7.23.build134",
+        "patch_version": "1.23.1",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "1.23.1",
+        "app_version": "7.23.build134",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": [],
+      "reasons": [
+        "channel-migration",
+        "new-entry"
+      ]
+    },
     "rar|rushiranpise|dev": {
       "app": "rar",
       "source": "rushiranpise",
@@ -79,25 +105,49 @@
       "source": "morphe",
       "channel": "auto",
       "status": "published",
-      "at": "2026-12-06T08:02:40Z",
-      "run_number": 101,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47625581667",
+      "at": "2026-12-06T12:03:33Z",
+      "run_number": 104,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47646898287",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "2026.49.0",
-        "patch_version": "2.6.0-dev.1",
+        "patch_version": "2.6.0-dev.2",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "2.6.0-dev.1",
+        "patch_version": "2.6.0-dev.2",
         "app_version": "2026.49.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
         "patch-source-updated",
-        "newer-compatible-version-pending: 2026.49.0"
+        "patches-behind-release: 2.6.0-dev.1 < 2.6.0-dev.2"
+      ]
+    },
+    "soundcloud|2kshoka|dev": {
+      "app": "soundcloud",
+      "source": "2kshoka",
+      "channel": "dev",
+      "status": "skipped",
+      "at": "2026-12-06T12:02:42Z",
+      "run_number": 104,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47646898287",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "2026.12.03-release",
+        "patch_version": "1.6.0"
+      },
+      "newest": {
+        "patch_version": "1.6.0",
+        "app_version": "2026.12.03-release",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": [],
+      "reasons": [
+        "channel-migration"
       ]
     },
     "telegram|rahul9999xda|dev": {
@@ -178,10 +228,10 @@
       "source": "haigh",
       "channel": "auto",
       "status": "skipped",
-      "at": "2026-12-06T10:55:52Z",
-      "run_number": 103,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47640920809",
-      "trigger": "schedule",
+      "at": "2026-12-06T12:03:01Z",
+      "run_number": 104,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47646898287",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "26.11.2",
@@ -229,10 +279,10 @@
       "source": "rvx",
       "channel": "auto",
       "status": "skipped",
-      "at": "2026-12-06T10:55:34Z",
-      "run_number": 103,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47640920809",
-      "trigger": "schedule",
+      "at": "2026-12-06T12:02:38Z",
+      "run_number": 104,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47646898287",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "9.45.51",
@@ -254,10 +304,10 @@
       "source": "rvx",
       "channel": "auto",
       "status": "skipped",
-      "at": "2026-12-06T10:55:32Z",
-      "run_number": 103,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47640920809",
-      "trigger": "schedule",
+      "at": "2026-12-06T12:02:26Z",
+      "run_number": 104,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47646898287",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "21.45.90",

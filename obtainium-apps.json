@@ -49,6 +49,13 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)rar-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])rar-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
+    "id": "com.soundcloud.android",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/soundcloud.html",
+    "author": "ZiTLi",
+    "name": "Soundcloud",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)soundcloud-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])soundcloud-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
     "id": "org.telegram.messenger",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/telegram.html",
     "author": "ZiTLi",

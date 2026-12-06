@@ -52,8 +52,16 @@
     "slug": "rar",
     "app_name": "rar",
     "source": "rushiranpise",
-    "channel": "dev",
+    "channel": "auto",
     "display_name": "Rar"
+  },
+  {
+    "id": "com.soundcloud.android",
+    "slug": "soundcloud",
+    "app_name": "soundcloud",
+    "source": "2kshoka",
+    "channel": "dev",
+    "display_name": "Soundcloud"
   },
   {
     "id": "org.telegram.messenger",
