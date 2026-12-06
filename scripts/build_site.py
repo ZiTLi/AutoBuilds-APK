@@ -783,8 +783,8 @@ def index_page(apps, categories, categories_en=None, failures=None):
    <button type="button" class="seg-btn" data-channel="auto">{T("Release")}</button>
    <button type="button" class="seg-btn" data-channel="dev">DEV</button>
   </div>
-  <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Все источники", "All sources"])}>Все источники</option>{src_opts}</select>
-  <select id="sort" {I18N(**{"aria-label": ["Сортировка", "Sort"]})}><option value="date" {I18N(text=["Сначала новые", "Newest first"])}>Сначала новые</option><option value="name" {I18N(text=["По названию", "By name"])}>По названию</option></select>
+  <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Источники", "All sources"])}>Источники</option>{src_opts}</select>
+  <select id="sort" {I18N(**{"aria-label": ["Сортировка", "Sort"]})}><option value="date" {I18N(text=["Новые", "Newest first"])}>Новые</option><option value="name" {I18N(text=["По имени", "By name"])}>По имени</option></select>
  </div>
  <div class="chips" role="group" {I18N(**{"aria-label": ["Категория", "Category"]})}><button type="button" class="chip active" data-category="" aria-pressed="true">{T("Все категории", "All categories")}</button>{cat_chips}</div>
 </section>
@@ -910,14 +910,15 @@ def errors_banner(failures):
     week = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     recent = [g[0] for g in group_failures(failures) if str(g[0].get("at") or "") >= week]
     if not recent:
-        return (f'<a class="errors-banner ok" href="errors.html">✓ {T("Ошибок компиляции за неделю нет", "No build errors this week")}'
+        return (f'<a class="errors-banner ok" href="errors.html">✓ {T("Ошибок сборки за неделю нет", "No build errors this week")}'
                 f' <span class="muted">· {T("отчёт о сборках", "build report")}</span></a>')
     last = recent[0]
     apps = sorted({e["label"] for e in recent})
-    return (f'<a class="errors-banner" href="errors.html"><b>⚠ {T("Ошибки компиляции", "Build errors")}: {len(recent)}</b>'
+    day = fmt_date(last.get("at"))  # RU shows the bare date: «последняя» pushed the line to two rows
+    return (f'<a class="errors-banner" href="errors.html"><b>⚠ {T("Ошибки сборки", "Build errors")}: {len(recent)}</b>'
             f' <span class="muted">{T("за 7 дней", "in 7 days")} · {esc(", ".join(apps))} · '
-            f'{T("последняя", "latest")} {esc(fmt_date(last.get("at")))}</span>'
-            f' <span class="more">{T("Подробнее", "Details")} →</span></a>')
+            f'{T(day, "latest " + day)}</span>'
+            f' <span class="more">{T("Ещё", "Details")} →</span></a>')
 
 
 def fmt_datetime(iso):
