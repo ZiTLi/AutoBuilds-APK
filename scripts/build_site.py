@@ -258,11 +258,29 @@ def extra_patch_items(extras):
         except (OSError, ValueError):
             header = {}
         descriptions = header.get("descriptions") or {}
+        site = header.get("site") or {}
         for name in e.get("patches") or [e["source"]]:
             ru, en = (list(descriptions.get(name) or []) + ["", ""])[:2]
             items.append({"name": str(name), "version": str(e.get("version") or ""), "source": e["source"],
-                          "description_ru": ru, "description_en": en or ru})
+                          "description_ru": ru, "description_en": en or ru,
+                          "repo_label": str(site.get("label") or e["source"]), "repo_url": str(site.get("url") or "")})
     return items
+
+
+def extra_values(app, field):
+    """One value per extra patch source of the app (not per patch): its bundle
+    version, or its repo as a link ("site" in sources/<extra>.json)."""
+    out, seen = [], set()
+    for x in app.get("extras") or []:
+        if x["source"] in seen:
+            continue
+        seen.add(x["source"])
+        if field == "version" and x["version"]:
+            out.append(x["version"])
+        elif field == "repo" and x.get("repo_label"):
+            out.append(f'<a href="{esc(x["repo_url"])}" rel="noopener">{esc(x["repo_label"])}</a>'
+                       if x.get("repo_url") else esc(x["repo_label"]))
+    return out
 
 
 def patch_details(data, pkg, on_names, off_names, applied=None):
@@ -680,12 +698,14 @@ def app_page(app):
         f'{"<span class=" + chr(34) + "btn-note" + chr(34) + "> · " + T(a["size"], a.get("size_en")) + "</span>" if a.get("size") else ""}</a>'
         for a in app["apks"])
     facts = [(("Версия приложения", "App version"), esc(app["app_version"])),
-             (("Версия патчей", "Patch version"), esc(app["patch_version"])),
+             # Our patches applied on top (the updater) follow the source's on a line of their own.
+             (("Версия патчей", "Patch version"), "<br>".join(
+                 [esc(app["patch_version"])] + [esc(v) for v in extra_values(app, "version")])),
              (("Пакет", "Package"), f'<code>{esc(app["package_id"])}</code>'),
-             (("Патчи", "Patches"), (f'<a href="https://github.com/{esc(app["patch_repo"])}" rel="noopener">{esc(app["patch_repo"])}</a>'
-                                     if app["patch_repo"] else esc(app["source"]))),
-             (("Наши патчи", "Our patches"), ", ".join(
-                 esc(x["name"]) + (f' {esc(x["version"])}' if x["version"] else "") for x in app.get("extras") or [])),
+             (("Патчи", "Patches"), "<br>".join(
+                 [f'<a href="https://github.com/{esc(app["patch_repo"])}" rel="noopener">{esc(app["patch_repo"])}</a>'
+                  if app["patch_repo"] else esc(app["source"])] + extra_values(app, "repo"))),
+
              (("Архитектура", "Architecture"), ", ".join(esc(a["arch"]) for a in app["apks"])),
              (("Размер", "Size"), " / ".join(T(a["size"], a.get("size_en")) for a in app["apks"] if a.get("size"))),
              (("Опубликовано", "Published"), esc(app["date"])),

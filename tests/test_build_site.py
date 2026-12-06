@@ -209,7 +209,9 @@ class BuildSiteTest(unittest.TestCase):
         page = build_site.app_page(app)
         self.assertIn("включено 2", page)
         self.assertIn('<ul class="patches ours detailed"><li><b>AutoBuilds updater</b>', page)
-        self.assertIn("AutoBuilds updater 1.6.0</dd>", page)
+        self.assertIn("<br>1.6.0</dd>", page)
+        self.assertIn('<br><a href="https://github.com/ZiTLi/AutoBuilds-APK/tree/main/updater-patch" rel="noopener">ZiTLi/updater-patch</a></dd>', page)
+        self.assertNotIn("Наши патчи</span></dt>", page)
 
     def test_app_page_lists_skipped_patches(self):
         apps = build_site.collect(fake_releases(self.root))

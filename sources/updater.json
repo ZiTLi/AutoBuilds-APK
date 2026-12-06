@@ -15,6 +15,10 @@
         "Наш патч AutoBuilds: показывает версию сборки и экран обновления, когда вышла новая сборка, и обновляет приложение прямо из него.",
         "Our AutoBuilds patch: shows the build version and an update screen when a newer build is published, and updates the app in place."
       ]
+    },
+    "site": {
+      "label": "ZiTLi/updater-patch",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/tree/main/updater-patch"
     }
   },
   {
