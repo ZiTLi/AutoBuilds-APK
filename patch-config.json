@@ -184,6 +184,34 @@
       "source": "loki",
       "slug": "truecaller-loki",
       "channel": "prerelease"
+    },
+    {
+      "app_name": "plus-messenger",
+      "source": "plusmessenger",
+      "channel": "prerelease"
+    },
+    {
+      "app_name": "instagram",
+      "source": "hushgram",
+      "slug": "instagram-hushgram",
+      "channel": "prerelease"
+    },
+    {
+      "app_name": "tiktok",
+      "source": "hushfeed",
+      "slug": "tiktok-hushfeed",
+      "channel": "prerelease"
+    },
+    {
+      "app_name": "waze",
+      "source": "waze",
+      "channel": "prerelease"
+    },
+    {
+      "app_name": "google-maps",
+      "source": "kazexor",
+      "slug": "google-maps-kazexor",
+      "channel": "prerelease"
     }
   ]
 }
