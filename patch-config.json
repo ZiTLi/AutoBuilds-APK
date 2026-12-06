@@ -170,7 +170,8 @@
     {
       "app_name": "fxfile",
       "source": "heval",
-      "auto": false
+      "auto": false,
+      "last_channel": "dev"
     },
     {
       "app_name": "threads",

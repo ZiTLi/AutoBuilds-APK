@@ -68,5 +68,12 @@
     "author": "ZiTLi",
     "name": "Viber",
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)viber-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])viber-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
+    "id": "nextapp.fx",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/fxfile.html",
+    "author": "ZiTLi",
+    "name": "Fxfile",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)fxfile-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])fxfile-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]

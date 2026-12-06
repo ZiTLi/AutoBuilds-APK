@@ -78,5 +78,13 @@
     "source": "hxreborn",
     "channel": "dev",
     "display_name": "Viber"
+  },
+  {
+    "id": "nextapp.fx",
+    "slug": "fxfile",
+    "app_name": "fxfile",
+    "source": "heval",
+    "channel": "dev",
+    "display_name": "Fxfile"
   }
 ]
