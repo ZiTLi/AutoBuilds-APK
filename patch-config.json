@@ -67,7 +67,8 @@
     {
       "app_name": "soundcloud",
       "source": "2kshoka",
-      "channel": "prerelease"
+      "channel": "prerelease",
+      "last_channel": "prerelease"
     },
     {
       "app_name": "lightroom",
