@@ -52,6 +52,18 @@ def _app_slug_candidates(config: dict) -> list[str]:
     return list(dict.fromkeys(slug for slug in candidates if slug))
 
 
+def _adopt_browser_user_agent(user_agent):
+    """Send the solving browser's User-Agent with the synced cookies.
+
+    Cloudflare binds cf_clearance to the User-Agent that earned it. The pages
+    came through FlareSolverr/trawl, but the APK itself (download.php) is
+    fetched by the shared curl_cffi session, which kept its own impersonated
+    User-Agent, so APKMirror answered 403 on the final download.
+    """
+    if user_agent and session.headers.get("User-Agent") != user_agent:
+        session.headers["User-Agent"] = user_agent
+
+
 def _cf_get(url, **kwargs):
     """Fetch with Cloudflare handling via the CI browser service.
 
@@ -75,6 +87,7 @@ def _cf_get(url, **kwargs):
         if rendered:
             for name, value in rendered.cookies.items():
                 session.cookies.set(name, value, domain=".apkmirror.com")
+            _adopt_browser_user_agent(getattr(rendered, "user_agent", None))
             logging.info("APKMirror page obtained through the CI browser service")
             return rendered
         return None
@@ -105,6 +118,7 @@ def _cf_get(url, **kwargs):
         cookies = result.get("cookies") or {}
         for name, value in cookies.items():
             session.cookies.set(name, value, domain=".apkmirror.com")
+        _adopt_browser_user_agent(result.get("user_agent"))
         logging.info("APKMirror page obtained through FlareSolverr")
         return flaresolverr.FlareSolverrResponse(
             url=result.get("url") or url,
