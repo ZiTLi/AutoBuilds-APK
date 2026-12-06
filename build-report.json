@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T08:04:30Z",
+  "updated_at": "2026-12-06T09:11:56Z",
   "apps": {
     "google-photos|akash-sriram|auto": {
       "app": "google-photos",
@@ -130,25 +130,25 @@
       "source": "hxreborn",
       "channel": "dev",
       "status": "published",
-      "at": "2026-12-06T08:03:06Z",
-      "run_number": 101,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47625581667",
+      "at": "2026-12-06T09:11:13Z",
+      "run_number": 102,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47631440450",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "29.6.0.0",
-        "patch_version": "1.98.0-dev.5",
+        "patch_version": "1.98.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "1.98.0-dev.5",
+        "patch_version": "1.98.0",
         "app_version": "29.6.0.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
         "patch-source-updated",
-        "patches-behind-release: 1.98.0-dev.3 < 1.98.0-dev.5"
+        "patches-behind-release: 1.98.0-dev.5 < 1.98.0"
       ]
     },
     "wps-office|haigh|auto": {
@@ -156,32 +156,22 @@
       "source": "haigh",
       "channel": "auto",
       "status": "skipped",
-      "at": "2026-12-06T08:01:41Z",
-      "run_number": 101,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47625581667",
+      "at": "2026-12-06T09:09:18Z",
+      "run_number": 102,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47631440450",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "26.11.2",
         "patch_version": "1.3.1",
-        "cli": "morphe-cli 2.6.3"
+        "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
         "patch_version": "1.3.1",
         "app_version": "26.11.2",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [
-        {
-          "part": "cli",
-          "used": "morphe-cli 2.6.3",
-          "newest": "morphe-desktop 2.6.3",
-          "code": "floor",
-          "detail": "not newer than the published v26.11.2 + patches v1.3.1",
-          "failed_patches": [],
-          "error": ""
-        }
-      ],
+      "behind": [],
       "reasons": [
         "patch-source-updated"
       ]
