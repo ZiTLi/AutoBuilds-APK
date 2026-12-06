@@ -623,6 +623,8 @@ def head(title, description, depth, title_en=None, description_en=None, canonica
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta name="twitter:card" content="summary">
+<link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="{prefix}manifest.webmanifest">
 <title>{esc(title)}</title>
 <link rel="stylesheet" href="{prefix}assets/site.css?v={ASSET_VERSION}">
 <script>

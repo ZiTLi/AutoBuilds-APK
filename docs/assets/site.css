@@ -18,7 +18,10 @@ code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgrou
 .wrap{width:min(100%,1120px);margin:0 auto;padding:0 18px}
 .muted{color:var(--muted);font-size:13px}
 
-.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.topbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
+@supports (backdrop-filter:blur(8px)){
+  .topbar{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
+}
 .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:12px}
 .brand{font-weight:750;font-size:18px;color:var(--text)}
 .back{color:var(--text);font-weight:600}
@@ -55,7 +58,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--border);backgr
 
 .bulk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 14px}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
 .app-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 .app-card[hidden]{display:none}
 .app-card.picked{border-color:var(--accent)}
@@ -79,11 +82,13 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--border);backgr
 .bulk .btn-download-all:disabled{opacity:.5;cursor:default}
 button.btn{font:inherit;cursor:pointer}
 .avatar{flex:none;display:inline-grid;place-items:center;width:48px;height:48px;border-radius:12px;color:#fff;font-weight:750;font-size:22px;object-fit:cover}
-.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:8px;font-weight:650;border:1px solid var(--border);color:var(--muted);vertical-align:1px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650;border:1px solid var(--border);color:var(--muted);vertical-align:1px}
 .badge.dev,.badge.prerelease{border-color:var(--dev);color:var(--dev)}
 .badge.release{border-color:var(--release);color:var(--release)}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:10px;font-weight:650;font-size:15px;line-height:1.3;text-align:center;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:10px;font-weight:650;font-size:15px;line-height:1.3;text-align:center;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
+.seg-btn,.chip,.lang-toggle,.theme-toggle{min-height:44px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .btn:hover{text-decoration:none;filter:brightness(1.1)}
 /* Primary action: download on a computer, import on Android. */
 .is-desktop .btn-download,.is-android .btn-import,.bulk .btn-import{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -146,11 +151,10 @@ details[open]>summary::after{content:"▴"}
   .topbar nav a:first-child{display:none}
   .topbar nav{gap:12px}
   .grid{grid-template-columns:1fr;gap:8px}
-  .intro{padding:16px 0 0}.intro h1{font-size:23px;margin:0}.intro p{display:none}
+  .intro{padding:16px 0 0}.intro h1{font-size:23px;margin:0}.intro p{display:block;font-size:14px}
   .filters{gap:8px}.filters select{flex:1}
   .toolbar{gap:8px;padding:12px 0 4px}#q{padding:10px 12px}
   .seg-btn{padding:7px 11px}
-  .card-desc{display:none}
   .actions .btn{flex:1 1 0;padding:11px 10px;font-size:15px}
   .btn-note{display:none}
   .hero{padding:18px 0 10px}.hero .avatar{width:60px;height:60px;font-size:28px}

@@ -18,6 +18,9 @@
   var bulkDl = document.getElementById('bulk-download');
   var selAll = document.getElementById('select-all');
   var bulkBar = document.getElementById('bulk');
+  var downloadQueue = [];
+  var downloadBusy = false;
+  var downloadTimer = 0;
   // Direct APK link of a card (apps with one APK); others open their page.
   function apkUrl(c) {
     var a = c.querySelector('.btn-download');
@@ -58,7 +61,7 @@
     bulk.href = list.length ? 'obtainium://apps/' + encodeURIComponent(JSON.stringify(list)) : '#';
     if (list.length) bulk.removeAttribute('aria-disabled'); else bulk.setAttribute('aria-disabled', 'true');
     var dl = sel.filter(function (c) { return apkUrl(c); });
-    bulkDl.disabled = !dl.length;
+    bulkDl.disabled = downloadBusy ? false : !dl.length;
     bulkDl.textContent = tr('Скачать выбранное', 'Download selected') + (dl.length ? ' (' + dl.length + ')' : '');
     var shown = cards.filter(function (c) { return !c.hidden; });
     var allOn = shown.length && shown.every(function (c) { return c.querySelector('input').checked; });
@@ -128,14 +131,32 @@
   });
   // Browsers allow one download per click, so the APKs start one by one;
   // the browser may ask once to allow several downloads from this site.
+  function downloadNext() {
+    if (!downloadQueue.length) {
+      downloadBusy = false;
+      updateBulk(cards.filter(function (c) { return !c.hidden; }));
+      return;
+    }
+    var total = downloadQueue.length;
+    var u = downloadQueue.shift();
+    bulkDl.textContent = 'Downloading... (' + (total - downloadQueue.length) + '/' + total + ')';
+    var a = document.createElement('a');
+    a.href = u; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    downloadTimer = setTimeout(downloadNext, 1800);
+  }
   bulkDl.addEventListener('click', function () {
-    picked().map(apkUrl).filter(Boolean).forEach(function (u, i) {
-      setTimeout(function () {
-        var a = document.createElement('a');
-        a.href = u; a.rel = 'noopener'; a.style.display = 'none';
-        document.body.appendChild(a); a.click(); a.remove();
-      }, i * 1200);
-    });
+    if (downloadBusy) {
+      clearTimeout(downloadTimer);
+      downloadQueue = [];
+      downloadBusy = false;
+      updateBulk(cards.filter(function (c) { return !c.hidden; }));
+      return;
+    }
+    downloadQueue = picked().map(apkUrl).filter(Boolean);
+    if (!downloadQueue.length) return;
+    downloadBusy = true;
+    downloadNext();
   });
   if (location.hash === '#help') document.getElementById('help').open = true;
   grid.addEventListener('change', function () {
