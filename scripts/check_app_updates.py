@@ -1031,7 +1031,7 @@ def _published_tool_version(entry: dict) -> str:
         head = part.split("|", 1)[0].split("@")
         if len(head) < 2 or "/" not in head[0]:
             continue
-        name = head[0].rsplit("/", 1)[1].lower()
+        name = release_floor.canonical_tool_name(head[0].rsplit("/", 1)[1])
         version = head[1].lstrip("vV")
         if name and version and version[0].isdigit():
             return f"{name}@{version}"

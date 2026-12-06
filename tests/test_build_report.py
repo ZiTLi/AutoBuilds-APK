@@ -50,6 +50,18 @@ def test_skipped_uses_the_published_pair_and_flags_an_older_tool(tmp_path):
     assert row["part"] == "cli" and row["code"] == "pair-remembered"
 
 
+def test_morphe_cli_release_is_not_behind_the_same_morphe_desktop(tmp_path):
+    # WPS Office: the manifest names the tool after its repo (morphe-cli),
+    # the check after the jar (morphe-desktop); same 2.6.3, so not behind.
+    env = dict(ENV, PREVIOUS_TOOL_VERSION="morphe-cli@2.6.3")
+    with mock.patch.dict(os.environ, env):
+        br.note_newest(app_version="2026.48.0", patch_version="2.4.0",
+                       tool="morphe-desktop@2.6.3")
+        entry = br.finish("wps-office", "haigh", "skipped", out_dir=tmp_path)
+    assert entry["used"]["cli"] == "morphe-desktop 2.6.3"
+    assert entry["behind"] == []
+
+
 def test_report_needs_policy_or_build_report_flag(tmp_path):
     with mock.patch.dict(os.environ, {"RELEASE_POLICY": "", "BUILD_REPORT": ""}):
         assert br.finish("reddit", "morphe", "published", out_dir=tmp_path) is None

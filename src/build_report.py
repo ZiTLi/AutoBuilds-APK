@@ -49,8 +49,10 @@ def _active() -> bool:
 
 
 def _cli_text(tool: str) -> str:
-    """'morphe-desktop@2.6.3' -> 'morphe-desktop 2.6.3'."""
-    return (tool or "").replace("@", " ") or ""
+    """'morphe-desktop@2.6.3' -> 'morphe-desktop 2.6.3' (morphe-cli is the same tool)."""
+    from src.release_floor import canonical_tool
+
+    return canonical_tool(tool).replace("@", " ") or ""
 
 
 def _clean_version(version: str | None) -> str:
