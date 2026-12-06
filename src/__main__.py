@@ -240,200 +240,209 @@ def _record_applied_patches(cli_output: str | None) -> None:
         logging.warning(f"Could not record applied patches in build_meta.json: {e}")
 
 
-# Mirrors in the order they are asked for an APK. Looked up by name on every
-# build (not bound at import time) so tests can patch the downloader module.
-_DOWNLOAD_METHOD_NAMES = (
-    "download_apkmirror",
-    "download_apkpure",
-    "download_aptoide",
-    "download_uptodown",
-    "download_apkfab",
-    "download_androidapksbox",
-    "download_github",
-    "download_codeberg",
-    "download_apkcombo",
-)
+def _run_build_once(
+    app_name: str,
+    source: str,
+    arch: str = "universal",
+    patch_release: dict | None = None,
+) -> str | None:
+    """Build APK for specific architecture, against one specific patch
+    release (the source's own resolved tag when patch_release is None, or a
+    specific older release chosen by run_build()'s fallback chain)."""
+    build_started_at = downloader.local_now()
+    download_files, name = downloader.download_required(source, patch_release=patch_release)
 
-# Native library folders removed from the patched APK per target ABI.
-_STRIP_PATTERNS = {
-    "arm64-v8a": ["lib/x86/*", "lib/x86_64/*", "lib/armeabi-v7a/*"],
-    "armeabi-v7a": ["lib/x86/*", "lib/x86_64/*", "lib/arm64-v8a/*"],
-}
-_DEFAULT_STRIP_PATTERNS = ["lib/x86/*", "lib/x86_64/*"]
-
-# Apps whose patched build must stop Google Play from replacing it.
-_DISABLE_PLAY_UPDATES = ("tiktok", "twitter", "x-new")
-
-_BUNDLE_SUFFIXES = (".apkm", ".xapk", ".apks", ".zip")
-
-_KEYSTORE_ARGS = [
-    "--ks", "keystore/public.jks",
-    "--ks-pass", "pass:public",
-    "--key-pass", "pass:public",
-    "--ks-key-alias", "public",
-]
-
-
-def _download_methods() -> list:
-    return [getattr(downloader, name) for name in _DOWNLOAD_METHOD_NAMES]
-
-
-def _current_channel() -> str:
-    return normalize_channel(getenv("CHANNEL", "auto"))
-
-
-def _detect_morphe(download_files: list[Path], source: str) -> bool:
-    """True for a Morphe source, False for ReVanced: by CLI name, then by
-    patch file extension, then by the source name."""
+    # Log downloaded files for debugging
+    logging.info(f"📦 Downloaded {len(download_files)} files for {source}:")
     for file in download_files:
-        name = file.name.lower()
-        if "morphe-cli" in name:
-            return True
-        if "revanced-cli" in name:
-            return False
+        logging.info(f"  - {file.name} ({file.stat().st_size} bytes)")
+
+    # DETECT SOURCE TYPE BASED ON DOWNLOADED FILES
+    is_morphe = False
+    is_revanced = False
+
+    # Check file contents to determine source type
     for file in download_files:
-        if file.suffix == ".mpp":
-            return True
-        if file.suffix in (".rvp", ".jar") and "patches" in file.name.lower():
-            return False
-    return "morphe" in source.lower() or "custom" in source.lower()
+        if "morphe-cli" in file.name.lower():
+            is_morphe = True
+            break
+        elif "revanced-cli" in file.name.lower():
+            is_revanced = True
+            break
 
+    # If not detected by CLI name, check patch file extension
+    if not is_morphe and not is_revanced:
+        for file in download_files:
+            if file.suffix == ".mpp":
+                is_morphe = True
+                break
+            elif file.suffix in [".rvp", ".jar"] and "patches" in file.name.lower():
+                is_revanced = True
+                break
 
-def _find_tools(download_files: list[Path], is_morphe: bool) -> tuple[Path | None, Path | None]:
-    """The patch CLI and the patch bundle among the downloaded files."""
-    find = utils.find_file
+    # If still not detected, fallback to source name
+    if not is_morphe and not is_revanced:
+        is_morphe = "morphe" in source.lower() or "custom" in source.lower()
+        is_revanced = not is_morphe  # Default to ReVanced if not Morphe
+
+    logging.info(f"🔍 Detected: {'Morphe' if is_morphe else 'ReVanced'} source type")
+
+    # FIND FILES BASED ON DETECTED TYPE
     if is_morphe:
-        cli = (find(download_files, contains="morphe-cli", suffix=".jar", exclude=["dev"])
-               or find(download_files, contains="morphe", suffix=".jar")
-               or find(download_files, suffix=".jar"))
-        patches = (find(download_files, contains="patches", suffix=".mpp")
-                   or find(download_files, suffix=".mpp"))
+        # Find Morphe files - prefer non-dev version
+        cli = utils.find_file(download_files, contains="morphe-cli", suffix=".jar", exclude=["dev"])
+        if not cli:
+            # Fallback to any Morphe CLI
+            cli = utils.find_file(download_files, contains="morphe", suffix=".jar")
+        
+        if not cli:
+            cli = utils.find_file(download_files, suffix=".jar")
+        patches = utils.find_file(download_files, contains="patches", suffix=".mpp")
+        if not patches:
+            # Fallback to any .mpp file
+            patches = utils.find_file(download_files, suffix=".mpp")
     else:
-        cli = find(download_files, contains="revanced-cli", suffix=".jar")
-        patches = (find(download_files, contains="patches", suffix=".rvp")
-                   or find(download_files, contains="patches", suffix=".jar"))
-    return cli, patches
+        # Find ReVanced files
+        cli = utils.find_file(download_files, contains="revanced-cli", suffix=".jar")
+        patches = utils.find_file(download_files, contains="patches", suffix=".rvp")
+        
+        if not patches:
+            # Try .jar extension for patches
+            patches = utils.find_file(download_files, contains="patches", suffix=".jar")
 
+    # Validate tools
+    if not cli:
+        logging.error(f"❌ CLI not found for source: {source}")
+        logging.error(f"Available files: {[f.name for f in download_files]}")
+        return None
+    if not patches:
+        logging.error(f"❌ Patches not found for source: {source}")
+        logging.error(f"Available files: {[f.name for f in download_files]}")
+        return None
 
-class _Build:
-    """One build attempt of an app against one patch release: the tools, the
-    release floor and the bookkeeping shared by every step."""
+    patches = newest_patch_file(download_files, patches)
+    logging.info(f"✅ Using CLI: {cli.name}")
+    build_failures.set_cli(cli.name)
+    logging.info(f"✅ Using patches: {patches.name}")
 
-    def __init__(self, app_name: str, source: str, arch: str, cli: Path, patches: Path,
-                 is_morphe: bool, floor):
-        self.app_name = app_name
-        self.source = source
-        self.arch = arch
-        self.cli = cli
-        self.patches = patches
-        self.is_morphe = is_morphe
-        self.floor = floor
-        self.bundle_version = utils.extract_patch_bundle_version(Path(patches).name)
-        self.current_tool = release_floor.tool_file_version(cli.name)
-        self.channel = _current_channel()
-        self.download_methods = _download_methods()
+    # Release floor (automatic builds only): never go below the published
+    # patch release, never below the published app version, and never the
+    # same pair again unless forced.
+    floor = release_floor.current_floor()
+    if floor:
+        floor = floor.with_tool(cli.name)
+        if floor.tool_upgraded:
+            logging.info(
+                f"Build tool {cli.name} is newer than the published build's "
+                f"({getenv('PREVIOUS_TOOL_VERSION', '')}): the published pair may be "
+                f"published again"
+            )
+    bundle_version = utils.extract_patch_bundle_version(Path(patches).name)
+    current_tool = release_floor.tool_file_version(cli.name)
 
-    # -- bookkeeping ---------------------------------------------------------
-
-    def remember_failed_pair(self, version: str, reason: str) -> bool:
+    def _remember_failed_pair(version: str, reason: str) -> bool:
         # The published pair already patched once (with an older tool); a
         # failure with a newer tool must not block it for later tool updates.
-        floor = self.floor
         if (floor and floor.app_version == version
-                and release_floor.compare_patch_versions(self.bundle_version,
-                                                         floor.patch_version) == 0):
+                and release_floor.compare_patch_versions(bundle_version, floor.patch_version) == 0):
             logging.info(f"Not remembering the published pair {version} + patches "
-                         f"v{self.bundle_version} as failed")
+                         f"v{bundle_version} as failed")
             return False
-        failed_pairs.record(self.app_name, self.source, self.channel, version,
-                            self.bundle_version, reason, tool=self.current_tool)
+        failed_pairs.record(app_name, source, channel_name, version, bundle_version, reason,
+                            tool=current_tool)
         return failed_pairs.is_active()
 
-    def journal(self, kind: str, version: str, output: str | None = None, error: str = "",
-                remembered: bool = False) -> None:
+    def _journal(kind: str, version: str, output: str | None = None, error: str = "",
+                 remembered: bool = False) -> None:
         names, parsed = build_failures.parse_patch_output(output) if output else ([], "")
         build_report.note(
-            version, self.bundle_version,
+            version, bundle_version,
             {"patch": "patch-failed", "download": "download-failed"}.get(kind, "other"),
             failed_patches=names, error=parsed or error,
         )
         build_failures.record(
-            self.app_name, self.source, kind, channel=self.channel,
-            app_version=version, patch_version=self.bundle_version, failed_patches=names,
+            app_name, source, kind, channel=normalize_channel(getenv("CHANNEL", "auto")),
+            app_version=version, patch_version=bundle_version, failed_patches=names,
             error=parsed or error, remembered=remembered,
         )
-
-    def all_mirrors_rejected(self, compat_errors: list[Exception]) -> bool:
-        return bool(compat_errors) and len(compat_errors) == len(self.download_methods)
-
-    # -- candidate versions --------------------------------------------------
-
-    def candidate_versions(self) -> list[str]:
-        """Patch-compatible app versions to try, newest first, after the release floor.
-
-        Resolved ONCE, so every mirror gets a turn at the newest version
-        before any mirror gets a second turn at an older one. Each mirror
-        resolving (and separately exhausting) its own full version list meant
-        a single mirror rejecting every request (e.g. APKMirror answering
-        HTTP 403 on everything) was retried against every candidate version
-        before the build ever reached a mirror that might have had the file.
-        """
-        platform_names = [m.__name__.replace("download_", "") for m in self.download_methods]
-        candidates, version_mode = downloader.get_candidate_versions(
-            self.app_name, str(self.cli), str(self.patches), platform_names
+    if floor and not floor.patch_allowed(bundle_version):
+        raise _NothingNewToPublish(
+            f"patches v{bundle_version} are older than the published "
+            f"{floor.describe()}"
         )
-        downloader.set_version_mode(version_mode)
-        newest_app = ""
-        for v in candidates:
-            if not newest_app or (release_floor.compare_app_versions(v, newest_app) or 0) > 0:
-                newest_app = v
-        build_report.note_newest(app_version=newest_app, patch_version=self.bundle_version,
-                                 tool=self.current_tool)
-        if self.floor:
-            candidates = self._apply_floor(candidates)
-        return list(candidates)
 
-    def _apply_floor(self, candidates: list[str]) -> list[str]:
-        floor, bundle, tool = self.floor, self.bundle_version, self.current_tool
+    download_methods = [
+        downloader.download_apkmirror,
+        downloader.download_apkpure,
+        downloader.download_aptoide,
+        downloader.download_uptodown,
+        downloader.download_apkfab,
+        downloader.download_androidapksbox,
+        downloader.download_github,
+        downloader.download_codeberg,
+        downloader.download_apkcombo,
+    ]
+
+    # Resolve the candidate app version list ONCE, so every mirror gets a
+    # turn at the newest version before any mirror gets a second turn at an
+    # older one. Each mirror resolving (and separately exhausting) its own
+    # full version list meant a single mirror rejecting every request (e.g.
+    # APKMirror answering HTTP 403 on everything) was retried against every
+    # candidate version before the build ever reached a mirror that might
+    # actually have had the file.
+    platform_names = [m.__name__.replace("download_", "") for m in download_methods]
+    try:
+        candidates, version_mode = downloader.get_candidate_versions(
+            app_name, str(cli), str(patches), platform_names
+        )
+    except downloader.UnknownPatchCompatibilityError:
+        raise
+    downloader.set_version_mode(version_mode)
+    newest_app = ""
+    for v in candidates:
+        if not newest_app or (release_floor.compare_app_versions(v, newest_app) or 0) > 0:
+            newest_app = v
+    build_report.note_newest(app_version=newest_app, patch_version=bundle_version,
+                             tool=current_tool)
+
+    channel_name = normalize_channel(getenv("CHANNEL", "auto"))
+    if floor:
         known_bad = [v for v in candidates
-                     if failed_pairs.is_failed(self.app_name, self.source, self.channel,
-                                               v, bundle, tool)]
+                     if failed_pairs.is_failed(app_name, source, channel_name, v, bundle_version,
+                                            current_tool)]
         if known_bad:
             logging.info(
-                f"Not trying {', '.join(known_bad)} with patches v{bundle}: "
-                f"this pair already failed to patch with {tool or 'this tool'} "
+                f"Not trying {', '.join(known_bad)} with patches v{bundle_version}: "
+                f"this pair already failed to patch with {current_tool or 'this tool'} "
                 f"(failed-pairs.json)"
             )
         for v in known_bad:
-            build_report.note(v, bundle, "pair-remembered",
-                              detail=f"already failed with {tool or 'this tool'}")
+            build_report.note(v, bundle_version, "pair-remembered",
+                              detail=f"already failed with {current_tool or 'this tool'}")
         candidates = [v for v in candidates if v not in known_bad]
-        allowed = [v for v in candidates if floor.pair_allowed(v, bundle)]
+        allowed = [v for v in candidates if floor.pair_allowed(v, bundle_version)]
         dropped = [v for v in candidates if v not in allowed]
         for v in dropped:
-            build_report.note(v, bundle, "floor",
+            build_report.note(v, bundle_version, "floor",
                               detail=f"not newer than the published {floor.describe()}")
         if dropped:
             logging.info(
-                f"Not trying {', '.join(dropped)} with patches v{bundle}: "
+                f"Not trying {', '.join(dropped)} with patches v{bundle_version}: "
                 f"not newer than the published {floor.describe()}"
                 + ("" if floor.force or floor.tool_upgraded
                    else " (same pair is published only when forced or with a newer build tool)")
             )
         if not allowed:
             raise _NothingNewToPublish(
-                f"patches v{bundle} support nothing newer than the "
+                f"patches v{bundle_version} support nothing newer than the "
                 f"published {floor.describe()}"
             )
-        return allowed
+        candidates = allowed
 
-    # -- downloading ---------------------------------------------------------
-
-    def download_version(self, ver: str) -> tuple[Path | None, object | None, list[Exception]]:
+    def _download_version(ver: str) -> tuple[Path | None, object | None, list[Exception]]:
         """Try every mirror for exactly one app version. Returns the usable
         APK and the method that produced it, or (None, None, compat_errors)
         if no mirror had a usable copy of this version."""
-        app_name, arch = self.app_name, self.arch
         compat_errors: list[Exception] = []
         # A download of the right version name but another build (versionCode)
         # than the patches declare: kept only in case no mirror has the declared one.
@@ -443,10 +452,9 @@ class _Build:
         if cached is not None:
             downloader.set_apk_metadata(cached_meta)
             return cached, "cache", compat_errors
-        for method in self.download_methods:
+        for method in download_methods:
             try:
-                apk_path, got_ver, _ = method(app_name, str(self.cli), str(self.patches), arch,
-                                              override_version=ver)
+                apk_path, got_ver, _ = method(app_name, str(cli), str(patches), arch, override_version=ver)
             except downloader.UnknownPatchCompatibilityError as exc:
                 # Each mirror has its own app config, and they can disagree on
                 # the package id (stale APKMirror config vs the real package on
@@ -470,7 +478,8 @@ class _Build:
             # whose only ABI split is armeabi-v7a); patching one and shipping
             # it as "universal" produces an APK that refuses to install on
             # 64-bit-only devices. No ABI evidence (no visible splits or
-            # libraries) is not a rejection; the post-merge guard is the backstop.
+            # libraries) is not a rejection; the post-merge guard below is
+            # the backstop.
             ok_abi, abis = utils.has_required_abis(apk_path, arch)
             if not ok_abi:
                 logging.warning(
@@ -515,22 +524,19 @@ class _Build:
             return original, other_build[1], compat_errors
         return None, None, compat_errors
 
-    def download_first(self, versions: list[str]) -> tuple[Path, str, list[str], str]:
-        """Download the newest candidate, or an allowed older one when the
-        newest is not on any mirror yet.
+    versions_to_try: list[str] = list(candidates) if candidates else []
+    if not versions_to_try:
+        logging.error(f"❌ No candidate version available to build for {app_name}")
+        return None
 
-        Returns (apk, version, versions still worth trying from that one on,
-        newest version that could not be downloaded or "").
-        """
-        app_name = self.app_name
-        version = versions[0]
-        input_apk, _, compat_errors = self.download_version(version)
-        if input_apk is not None:
-            return input_apk, version, versions, ""
+    input_apk, used_method, compat_errors = _download_version(versions_to_try[0])
+    version = versions_to_try[0]
+    pending_app_version = ""
 
+    if input_apk is None:
         logging.error(f"❌ Failed to download {app_name} v{version} from any mirror")
-        self.journal("download", version, error="no mirror had this app version")
-        if self.all_mirrors_rejected(compat_errors):
+        _journal("download", version, error="no mirror had this app version")
+        if compat_errors and len(compat_errors) == len(download_methods):
             # Every mirror rejected the package as unsupported: surface the
             # clear error instead of a generic "no download" so the patch
             # source/config gets fixed.
@@ -540,12 +546,12 @@ class _Build:
         # ones newer than what is already published: an older build would
         # downgrade the release. Otherwise stop; run_build()'s release
         # fallback may still retry against an older patch release.
-        previous = _previously_published_version(app_name, self.source)
-        if self.floor:
-            # Already limited to pairs newer than the published one.
-            fallbacks = versions[1:1 + DOWNLOAD_FALLBACK_VERSIONS]
+        previous = _previously_published_version(app_name, source)
+        if floor:
+            # Already limited to pairs newer than the published one above.
+            fallbacks = versions_to_try[1:1 + DOWNLOAD_FALLBACK_VERSIONS]
         else:
-            fallbacks = select_download_fallbacks(versions, previous)
+            fallbacks = select_download_fallbacks(versions_to_try, previous)
         if not fallbacks:
             logging.info(
                 f"No older compatible version of {app_name} is newer than the "
@@ -557,104 +563,296 @@ class _Build:
                 f"{app_name} v{version} is not downloadable yet; trying v{fallback_ver} "
                 f"(published: {previous})"
             )
-            input_apk, _, _ = self.download_version(fallback_ver)
+            input_apk, used_method, compat_errors = _download_version(fallback_ver)
             if input_apk is not None:
-                return (input_apk, fallback_ver,
-                        versions[versions.index(fallback_ver):], version)
-        raise _PatchReleaseExhausted(
-            f"Could not download {app_name} v{version} from any configured mirror"
-        )
-
-    def redownload(self, ver: str) -> Path:
-        """Download an older candidate after a patch failure, or end this release."""
-        input_apk, _, compat_errors = self.download_version(ver)
-        if input_apk is not None:
-            return input_apk
-        # Unavailable on every mirror, not just the one that worked before.
-        # Not evidence the patches don't support this version, so it is not
-        # worth checking yet another older version just to find out it is
-        # unavailable too: stop this release attempt here.
-        if self.all_mirrors_rejected(compat_errors):
-            raise compat_errors[-1]
-        raise _PatchReleaseExhausted(
-            f"Could not download {self.app_name} v{ver} from any configured mirror"
-        )
-
-    # -- patching ------------------------------------------------------------
-
-    def abi_mismatch(self, input_apk: Path, version: str) -> bool:
-        """True (and the APK deleted) when its native libraries cannot serve
-        the target ABI. Inspects without rewriting the APK, so its stock
-        signing block survives for patches such as SpoofSignature."""
-        merged_abis = utils.download_abis(input_apk)
-        if not merged_abis:
-            return False
-        arch = self.arch
-        if arch == "universal" and "arm64-v8a" not in merged_abis:
-            logging.error(
-                f"Universal build for {self.app_name} v{version} contains only "
-                f"{sorted(merged_abis)} native libraries; refusing to ship "
-                f"a build that 64-bit-only devices cannot install"
+                pending_app_version = version
+                version = fallback_ver
+                versions_to_try = versions_to_try[versions_to_try.index(fallback_ver):]
+                break
+        if input_apk is None:
+            raise _PatchReleaseExhausted(
+                f"Could not download {app_name} v{version} from any configured mirror"
             )
-        elif arch != "universal" and arch not in merged_abis:
-            logging.error(
-                f"Build for {self.app_name} v{version} contains only "
-                f"{sorted(merged_abis)} native libraries, not {arch}; "
-                f"refusing to ship it under the {arch} label"
-            )
-        else:
-            return False
-        downloader.record_rejected_abis(merged_abis)
-        input_apk.unlink(missing_ok=True)
-        return True
 
-    def run_patcher(self, input_apk: Path, output_apk: Path, version: str,
-                    selection: list[str]) -> str | None:
-        """Run the patch CLI; returns its output. Raises CalledProcessError."""
-        cli, patches = str(self.cli), str(self.patches)
-        io_args = ["--out", str(output_apk), str(input_apk), *selection]
-        if self.is_morphe:
-            logging.info("🔧 Using Morphe patching system...")
-            cmd = ["java", "-jar", cli, "patch", "--patches", patches, *io_args]
-            output = utils.run_process(cmd, capture=True, stream=True)
-            if _should_force_build_suffix_match(output, version):
-                logging.info(
-                    f"Retrying Morphe patch with -f because APK manifest appends a build suffix to {version}"
+    # Record how the version was chosen (latest store vs patch-declared)
+    # while it is still known; build records persist it for the planner.
+    _write_build_meta(downloader.get_version_mode(), build_started_at, pending_app_version)
+
+    exclude_patches = []
+    include_patches = []
+
+    patches_path = Path("patches") / f"{app_name}-{source}.txt"
+    if patches_path.exists():
+        with patches_path.open('r') as patches_file:
+            for line in patches_file:
+                line = line.strip()
+                if line.startswith('-'):
+                    exclude_patches.extend(["-d", line[1:].strip()])
+                elif line.startswith('+'):
+                    # Inline patch options: + Patch name {key=value, key2=value2}
+                    # become: -e "Patch name" -Okey=value -Okey2=value2
+                    name_opts = line[1:].strip()
+                    opts: list[str] = []
+                    if "{" in name_opts and name_opts.rstrip().endswith("}"):
+                        name_part, opts_part = name_opts.split("{", 1)
+                        name_opts = name_part.strip()
+                        for opt in opts_part.rstrip("}").split(","):
+                            opt = opt.strip()
+                            if opt:
+                                opts.append(f"-O{opt}")
+                    include_patches.extend(["-e", name_opts, *opts])
+
+    for attempt_idx, ver in enumerate(versions_to_try):
+        if attempt_idx > 0:
+            logging.warning(
+                f"Retrying {app_name}/{source}/{arch} with older version {ver} due to patch failure..."
+            )
+            # Cleanup any previous attempt artifacts.
+            try:
+                input_apk.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+            input_apk, used_method, retry_compat_errors = _download_version(ver)
+            if input_apk is None:
+                # Unavailable on every mirror, not just the one that worked
+                # before. Per the download-failure rule above, this is not
+                # evidence the patches don't support this version, so it is
+                # not worth checking yet another older version just to find
+                # out it is unavailable too: stop this release attempt here.
+                if retry_compat_errors and len(retry_compat_errors) == len(download_methods):
+                    raise retry_compat_errors[-1]
+                raise _PatchReleaseExhausted(
+                    f"Could not download {app_name} v{ver} from any configured mirror"
                 )
-                output_apk.unlink(missing_ok=True)
-                output = utils.run_process([*cmd, "-f"], capture=True, stream=True)
-            return output
-        logging.info("🔧 Using ReVanced patching system...")
-        if utils.is_revanced_cli_v6_or_newer(Path(cli).name.lower()):
-            cmd = ["java", "-jar", cli, "patch", "-p", patches, "-b", *io_args]
-        else:
-            cmd = ["java", "-jar", cli, "patch", "--patches", patches, *io_args]
-        return utils.run_process(cmd, capture=True, stream=True)
+            version = ver
 
-    def finish_apk(self, output_apk: Path, version: str) -> Path:
-        """Strip ABIs, rewrite versionName, zipalign, sign and verify the patched APK."""
-        app_name = self.app_name
-        patch_version = self.bundle_version
+        # --- Normalize/merge input into .apk when needed ---
+        if input_apk.suffix != ".apk":
+            # Check if it is a split bundle (contains multiple .apk files or is .apkm/.xapk/.apks)
+            is_bundle = False
+            try:
+                import zipfile
+                if zipfile.is_zipfile(input_apk):
+                    with zipfile.ZipFile(input_apk, "r") as z:
+                        namelist = z.namelist()
+                        has_split_apks = any(n.endswith(".apk") for n in namelist)
+                        is_bundle = has_split_apks or input_apk.suffix.lower() in [".apkm", ".xapk", ".apks", ".zip"]
+            except Exception as e:
+                logging.debug(f"Zip inspection failed for {input_apk}: {e}")
+
+            target_apk = input_apk.with_name(f"{input_apk.stem}.apk" if not input_apk.name.endswith(".apk") else input_apk.name)
+
+            if is_bundle:
+                logging.info(f"Input file is a bundle ({input_apk.name}), using APKEditor to merge")
+                apk_editor = downloader.download_apkeditor()
+                merged_apk = input_apk.with_suffix(".apk")
+                merged_apk.unlink(missing_ok=True)
+
+                try:
+                    utils.run_process([
+                        "java", "-jar", str(apk_editor), "m",
+                        "-f",
+                        "-i", str(input_apk),
+                        "-o", str(merged_apk)
+                    ], silent=True, check=True)
+                    input_apk.unlink(missing_ok=True)
+                    input_apk = merged_apk
+                except Exception as e:
+                    logging.warning(f"APKEditor merge failed ({e}); checking if file can be used as standalone APK")
+                    if input_apk.exists():
+                        target_apk.unlink(missing_ok=True)
+                        os.replace(input_apk, target_apk)
+                        input_apk = target_apk
+            else:
+                logging.info(f"Normalizing standalone APK filename to {target_apk.name}")
+                if input_apk != target_apk:
+                    target_apk.unlink(missing_ok=True)
+                    os.replace(input_apk, target_apk)
+                    input_apk = target_apk
+
+            if not input_apk.exists():
+                logging.error("Processed APK file not found")
+                raise RuntimeError("Processed APK file not found")
+
+            # Clean up filename: remove build number like (1575420) and -1575420.
+            # Only strip 6+ digit build-number tokens so legitimate short version
+            # segments (e.g. "app-2_0") are not mangled.
+            clean_name = re.sub(r'\(\d+\)', '', input_apk.name)  # Remove (1575420)
+            clean_name = re.sub(r'-\d{6,}_', '_', clean_name)  # Remove -1575420_ -> _
+            if clean_name != input_apk.name:
+                clean_apk = input_apk.with_name(clean_name)
+                clean_apk.unlink(missing_ok=True)
+                os.replace(input_apk, clean_apk)
+                input_apk = clean_apk
+
+            logging.info(f"Normalized APK file: {input_apk}")
+
+        # Inspect native ABIs before patching without mutating input_apk (rewriting
+        # a signed standalone APK here would strip its signing block and break
+        # patches such as SpoofSignature that read stockSigningCertificate()).
+        merged_abis = utils.download_abis(input_apk)
+        if merged_abis:
+            if arch == "universal" and "arm64-v8a" not in merged_abis:
+                logging.error(
+                    f"Universal build for {app_name} v{version} contains only "
+                    f"{sorted(merged_abis)} native libraries; refusing to ship "
+                    f"a build that 64-bit-only devices cannot install"
+                )
+                downloader.record_rejected_abis(merged_abis)
+                input_apk.unlink(missing_ok=True)
+                continue
+            if arch != "universal" and arch not in merged_abis:
+                logging.error(
+                    f"Build for {app_name} v{version} contains only "
+                    f"{sorted(merged_abis)} native libraries, not {arch}; "
+                    f"refusing to ship it under the {arch} label"
+                )
+                downloader.record_rejected_abis(merged_abis)
+                input_apk.unlink(missing_ok=True)
+                continue
+
+        # Validate APK integrity (safety net: downloads were already validated,
+        # but bundle merging / arch stripping can corrupt the file).
+        # Note: Only check integrity here, NOT signature. Merged bundles are
+        # unsigned (APKEditor doesn't sign); the APK gets signed after patching.
+        logging.info("Checking APK integrity...")
+        if not utils.check_apk_integrity(input_apk):
+            logging.error(f"APK for {app_name} v{version} is corrupt and could not be repaired; trying next version")
+            continue
+
+        # Include architecture in output filename
+        output_apk = Path(f"{app_name}-{arch}-patch-v{version}.apk")
+
+        cli_output = None
+        try:
+            # USE DIFFERENT COMMANDS BASED ON SOURCE TYPE
+            if is_morphe:
+                logging.info("🔧 Using Morphe patching system...")
+                morphe_cmd = [
+                    "java", "-jar", str(cli),
+                    "patch", "--patches", str(patches),
+                    "--out", str(output_apk), str(input_apk),
+                    *exclude_patches, *include_patches
+                ]
+                cli_output = utils.run_process(morphe_cmd, capture=True, stream=True)
+                if _should_force_build_suffix_match(cli_output, version):
+                    logging.info(
+                        f"Retrying Morphe patch with -f because APK manifest appends a build suffix to {version}"
+                    )
+                    output_apk.unlink(missing_ok=True)
+                    cli_output = utils.run_process([*morphe_cmd, "-f"], capture=True, stream=True)
+            else:
+                logging.info("🔧 Using ReVanced patching system...")
+                cli_name = Path(cli).name.lower()
+                is_revanced_v6_or_newer = utils.is_revanced_cli_v6_or_newer(cli_name)
+
+                if is_revanced_v6_or_newer:
+                    cli_output = utils.run_process([
+                        "java", "-jar", str(cli),
+                        "patch", "-p", str(patches), "-b",
+                        "--out", str(output_apk), str(input_apk),
+                        *exclude_patches, *include_patches
+                    ], capture=True, stream=True)
+                else:
+                    cli_output = utils.run_process([
+                        "java", "-jar", str(cli),
+                        "patch", "--patches", str(patches),
+                        "--out", str(output_apk), str(input_apk),
+                        *exclude_patches, *include_patches
+                    ], capture=True, stream=True)
+
+        except subprocess.CalledProcessError as e:
+            # Remove temp input apk; we'll re-download if retrying.
+            input_apk.unlink(missing_ok=True)
+            output_apk.unlink(missing_ok=True)
+
+            if _should_retry_with_older_version(getattr(e, "output", None)):
+                remembered = _remember_failed_pair(
+                    version, "patch failed: " + _failure_summary(getattr(e, "output", None)),
+                )
+                _journal("patch", version, getattr(e, "output", None), remembered=remembered)
+                if attempt_idx < len(versions_to_try) - 1:
+                    continue
+                # Every candidate version of this release failed to patch
+                # for a version-compatibility-shaped reason. This release
+                # itself may simply be broken (not any one app version);
+                # run_build()'s release-fallback can still retry an older
+                # release of the same patch repo.
+                raise _PatchReleaseExhausted(
+                    f"All {len(versions_to_try)} candidate versions of {app_name} "
+                    f"failed to patch against this release"
+                ) from e
+            # Not a version-compatibility-shaped failure (a tooling crash,
+            # disk/Java problem, etc.) -- retrying with a different app
+            # version or an older patch release would not help either, so
+            # fail loudly and immediately as before.
+            _journal("other", version, getattr(e, "output", None),
+                     error=f"patch tool exited with code {e.returncode}")
+            raise
+
+        rejection = _unpatched_build_reason(cli_output, version)
+        if rejection:
+            logging.error(f"❌ {rejection}")
+            remembered = _remember_failed_pair(version, rejection)
+            _journal("patch", version, error=rejection, remembered=remembered)
+            input_apk.unlink(missing_ok=True)
+            output_apk.unlink(missing_ok=True)
+            if attempt_idx < len(versions_to_try) - 1:
+                continue
+            raise _PatchReleaseExhausted(rejection)
+
+        # Patch succeeded -> cleanup input and sign.
+        input_apk.unlink(missing_ok=True)
+        _record_applied_patches(cli_output)
+
+        # Optional second pass: extra patch bundles requested for this build
+        # (EXTRA_PATCH_SOURCES, set by the manual workflow updater switch). A no-op
+        # otherwise (the daily automatic build never requests any).
+        applied_extras = extra_patches.apply_extra_patches(
+            output_apk, app_name, source, arch,
+            normalize_channel(getenv("CHANNEL", "auto")),
+        )
+        _record_extra_patches(applied_extras or [])
+
+        
+        # Extract the patch bundle version from the downloaded patches
+        # filename (Morphe .mpp, ReVanced .rvp, or legacy ReVanced .jar).
+        patch_version = utils.extract_patch_bundle_version(Path(patches).name)
+
         if patch_version == "unknown":
-            logging.warning(f"Could not detect patch version from: {self.patches}")
-        # One filename convention for every patch source, app version first.
-        signed_apk = Path(apk_filename(app_name, version, self.source, patch_version,
-                                       self.channel))
+            logging.warning(
+                f"Could not detect patch version from: {patches}"
+            )
+
+        # Use one filename convention for every patch source. Keep the app
+        # version first (before the source and patch version), matching the
+        # established Anddea-style naming convention.
+        channel = normalize_channel(getenv("CHANNEL", "auto"))
+        signed_apk = Path(
+            apk_filename(app_name, version, source, patch_version, channel)
+        )
 
         apksigner = utils.find_apksigner()
         if not apksigner:
             raise RuntimeError("apksigner not found")
 
-        # Strip excluded ABIs after patching so input_apk kept its stock
-        # developer signature for patches that inspect it.
-        utils.strip_zip_entries(output_apk, _STRIP_PATTERNS.get(self.arch, _DEFAULT_STRIP_PATTERNS))
+        # --- ARCHITECTURE-SPECIFIC LIB STRIPPING (POST-PATCH, PRE-SIGN) ---
+        # Strip excluded ABIs on output_apk after patching succeeds so input_apk
+        # retains its stock developer signature for patches that inspect it.
+        strip_patterns = {
+            "arm64-v8a": ["lib/x86/*", "lib/x86_64/*", "lib/armeabi-v7a/*"],
+            "armeabi-v7a": ["lib/x86/*", "lib/x86_64/*", "lib/arm64-v8a/*"],
+        }.get(arch, ["lib/x86/*", "lib/x86_64/*"])
+        stripped = utils.strip_zip_entries(output_apk, strip_patterns)
 
-        if app_name in _DISABLE_PLAY_UPDATES:
+        if app_name in ("tiktok", "twitter", "x-new"):
             from src.play_updates import disable_play_store_updates
             disable_play_store_updates(output_apk)
 
-        # The universal versionName rewrite must be the final manifest
-        # mutation before zipaligning and signing.
+        # Capture the patched APK baseline after all existing transformations.
+        # The universal versionName rewrite must be the final manifest mutation
+        # before zipaligning and signing.
         original_metadata = version_name.read_metadata(output_apk)
         if not original_metadata["version_name"]:
             raise RuntimeError(f"APK for {app_name} has an empty original versionName")
@@ -671,16 +869,48 @@ class _Build:
         )
         version_name.set_version_name(output_apk, expected_version_name)
 
-        # Rewriting AndroidManifest.xml changes ZIP offsets: zipalign before signing.
-        zipalign = _find_zipalign(apksigner)
+        # Rewriting AndroidManifest.xml changes ZIP offsets. Every APK must be
+        # zipaligned after this rewrite and before its final signature.
+        zipalign = shutil.which("zipalign")
+        if not zipalign:
+            for cand in (
+                Path(apksigner).with_name("zipalign"),
+                Path(apksigner).with_name("zipalign.exe"),
+            ):
+                if cand.exists():
+                    zipalign = str(cand)
+                    break
         if not zipalign:
             metadata_snapshot.unlink(missing_ok=True)
             raise RuntimeError("zipalign not found; refusing to sign an unaligned APK")
         aligned_apk = output_apk.with_suffix(".aligned.apk")
-        utils.run_process([zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)])
+        utils.run_process([
+            zipalign, "-f", "-P", "16", "4", str(output_apk), str(aligned_apk)
+        ])
         aligned_apk.replace(output_apk)
 
-        _sign_apk(apksigner, output_apk, signed_apk)
+        try:
+            utils.run_process([
+                str(apksigner), "sign", "--verbose",
+                "--ks", "keystore/public.jks",
+                "--ks-pass", "pass:public",
+                "--key-pass", "pass:public",
+                "--ks-key-alias", "public",
+                "--in", str(output_apk), "--out", str(signed_apk)
+            ], capture=True, stream=True)
+        except Exception as e:
+            logging.warning(f"Standard signing failed: {e}")
+            logging.info("Trying alternative signing method...")
+
+            utils.run_process([
+                str(apksigner), "sign", "--verbose",
+                "--min-sdk-version", "21",
+                "--ks", "keystore/public.jks",
+                "--ks-pass", "pass:public",
+                "--key-pass", "pass:public",
+                "--ks-key-alias", "public",
+                "--in", str(output_apk), "--out", str(signed_apk)
+            ], capture=True, stream=True)
 
         try:
             utils.run_process([
@@ -695,271 +925,17 @@ class _Build:
             metadata_snapshot.unlink(missing_ok=True)
 
         output_apk.unlink(missing_ok=True)
-        return signed_apk
-
-
-def _read_patch_selection(app_name: str, source: str) -> list[str]:
-    """CLI arguments from patches/<app>-<source>.txt.
-
-    ``-Name`` disables a patch; ``+Name`` enables one, with inline options
-    ``+ Patch name {key=value, key2=value2}`` becoming
-    ``-e "Patch name" -Okey=value -Okey2=value2``. Disables come first.
-    """
-    exclude: list[str] = []
-    include: list[str] = []
-    path = Path("patches") / f"{app_name}-{source}.txt"
-    if not path.exists():
-        return []
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line.startswith("-"):
-            exclude.extend(["-d", line[1:].strip()])
-        elif line.startswith("+"):
-            name = line[1:].strip()
-            opts: list[str] = []
-            if "{" in name and name.rstrip().endswith("}"):
-                name_part, opts_part = name.split("{", 1)
-                name = name_part.strip()
-                opts = [f"-O{o.strip()}" for o in opts_part.rstrip("}").split(",") if o.strip()]
-            include.extend(["-e", name, *opts])
-    return [*exclude, *include]
-
-
-def _normalize_input_apk(input_apk: Path) -> Path:
-    """Turn a downloaded bundle (.apkm/.xapk/.apks) into one .apk, or give a
-    standalone APK an .apk name, and drop build numbers from the filename."""
-    if input_apk.suffix == ".apk":
-        return input_apk
-
-    is_bundle = False
-    try:
-        import zipfile
-        if zipfile.is_zipfile(input_apk):
-            with zipfile.ZipFile(input_apk, "r") as z:
-                has_split_apks = any(n.endswith(".apk") for n in z.namelist())
-            is_bundle = has_split_apks or input_apk.suffix.lower() in _BUNDLE_SUFFIXES
-    except Exception as e:
-        logging.debug(f"Zip inspection failed for {input_apk}: {e}")
-
-    target_apk = input_apk.with_name(f"{input_apk.stem}.apk")
-
-    if is_bundle:
-        logging.info(f"Input file is a bundle ({input_apk.name}), using APKEditor to merge")
-        apk_editor = downloader.download_apkeditor()
-        merged_apk = input_apk.with_suffix(".apk")
-        merged_apk.unlink(missing_ok=True)
-        try:
-            utils.run_process([
-                "java", "-jar", str(apk_editor), "m", "-f",
-                "-i", str(input_apk), "-o", str(merged_apk),
-            ], silent=True, check=True)
-            input_apk.unlink(missing_ok=True)
-            input_apk = merged_apk
-        except Exception as e:
-            logging.warning(f"APKEditor merge failed ({e}); checking if file can be used as standalone APK")
-            if input_apk.exists():
-                input_apk = _move(input_apk, target_apk)
-    else:
-        logging.info(f"Normalizing standalone APK filename to {target_apk.name}")
-        if input_apk != target_apk:
-            input_apk = _move(input_apk, target_apk)
-
-    if not input_apk.exists():
-        logging.error("Processed APK file not found")
-        raise RuntimeError("Processed APK file not found")
-
-    # Remove build numbers like (1575420) and -1575420_. Only 6+ digit tokens,
-    # so legitimate short version segments (e.g. "app-2_0") are not mangled.
-    clean_name = re.sub(r'\(\d+\)', '', input_apk.name)
-    clean_name = re.sub(r'-\d{6,}_', '_', clean_name)
-    if clean_name != input_apk.name:
-        input_apk = _move(input_apk, input_apk.with_name(clean_name))
-
-    logging.info(f"Normalized APK file: {input_apk}")
-    return input_apk
-
-
-def _move(src: Path, dst: Path) -> Path:
-    dst.unlink(missing_ok=True)
-    os.replace(src, dst)
-    return dst
-
-
-def _find_zipalign(apksigner: str) -> str | None:
-    """zipalign on PATH, or next to apksigner in the build-tools folder."""
-    found = shutil.which("zipalign")
-    if found:
-        return found
-    for cand in (Path(apksigner).with_name("zipalign"), Path(apksigner).with_name("zipalign.exe")):
-        if cand.exists():
-            return str(cand)
-    return None
-
-
-def _sign_apk(apksigner: str, unsigned: Path, signed: Path) -> None:
-    """Sign with the public keystore; retry with --min-sdk-version 21 on failure."""
-    base = [str(apksigner), "sign", "--verbose"]
-    io_args = ["--in", str(unsigned), "--out", str(signed)]
-    try:
-        utils.run_process([*base, *_KEYSTORE_ARGS, *io_args], capture=True, stream=True)
-    except Exception as e:
-        logging.warning(f"Standard signing failed: {e}")
-        logging.info("Trying alternative signing method...")
-        utils.run_process([*base, "--min-sdk-version", "21", *_KEYSTORE_ARGS, *io_args],
-                          capture=True, stream=True)
-
-
-def _prepare_build(app_name: str, source: str, arch: str,
-                   patch_release: dict | None) -> "_Build | None":
-    """Download the tools of one patch release and check it against the floor."""
-    download_files, _ = downloader.download_required(source, patch_release=patch_release)
-
-    logging.info(f"📦 Downloaded {len(download_files)} files for {source}:")
-    for file in download_files:
-        logging.info(f"  - {file.name} ({file.stat().st_size} bytes)")
-
-    is_morphe = _detect_morphe(download_files, source)
-    logging.info(f"🔍 Detected: {'Morphe' if is_morphe else 'ReVanced'} source type")
-
-    cli, patches = _find_tools(download_files, is_morphe)
-    for label, found in (("CLI", cli), ("Patches", patches)):
-        if not found:
-            logging.error(f"❌ {label} not found for source: {source}")
-            logging.error(f"Available files: {[f.name for f in download_files]}")
-            return None
-
-    patches = newest_patch_file(download_files, patches)
-    logging.info(f"✅ Using CLI: {cli.name}")
-    build_failures.set_cli(cli.name)
-    logging.info(f"✅ Using patches: {patches.name}")
-
-    # Release floor (automatic builds only): never go below the published
-    # patch release, never below the published app version, and never the
-    # same pair again unless forced.
-    floor = release_floor.current_floor()
-    if floor:
-        floor = floor.with_tool(cli.name)
-        if floor.tool_upgraded:
-            logging.info(
-                f"Build tool {cli.name} is newer than the published build's "
-                f"({getenv('PREVIOUS_TOOL_VERSION', '')}): the published pair may be "
-                f"published again"
-            )
-    build = _Build(app_name, source, arch, cli, patches, is_morphe, floor)
-    if floor and not floor.patch_allowed(build.bundle_version):
-        raise _NothingNewToPublish(
-            f"patches v{build.bundle_version} are older than the published "
-            f"{floor.describe()}"
-        )
-    return build
-
-
-def _run_build_once(
-    app_name: str,
-    source: str,
-    arch: str = "universal",
-    patch_release: dict | None = None,
-) -> str | None:
-    """Build APK for specific architecture, against one specific patch
-    release (the source's own resolved tag when patch_release is None, or a
-    specific older release chosen by run_build()'s fallback chain)."""
-    build_started_at = downloader.local_now()
-    build = _prepare_build(app_name, source, arch, patch_release)
-    if build is None:
-        return None
-
-    versions = build.candidate_versions()
-    if not versions:
-        logging.error(f"❌ No candidate version available to build for {app_name}")
-        return None
-
-    input_apk, version, versions, pending_app_version = build.download_first(versions)
-
-    # Record how the version was chosen (latest store vs patch-declared)
-    # while it is still known; build records persist it for the planner.
-    _write_build_meta(downloader.get_version_mode(), build_started_at, pending_app_version)
-
-    selection = _read_patch_selection(app_name, source)
-
-    for attempt_idx, ver in enumerate(versions):
-        is_last = attempt_idx == len(versions) - 1
-        if attempt_idx > 0:
-            logging.warning(
-                f"Retrying {app_name}/{source}/{arch} with older version {ver} due to patch failure..."
-            )
-            input_apk.unlink(missing_ok=True)
-            input_apk = build.redownload(ver)
-            version = ver
-
-        input_apk = _normalize_input_apk(input_apk)
-        if build.abi_mismatch(input_apk, version):
-            continue
-
-        # Integrity only, not signature: merged bundles are unsigned until
-        # after patching; merging/stripping can corrupt the file.
-        logging.info("Checking APK integrity...")
-        if not utils.check_apk_integrity(input_apk):
-            logging.error(f"APK for {app_name} v{version} is corrupt and could not be repaired; trying next version")
-            continue
-
-        output_apk = Path(f"{app_name}-{arch}-patch-v{version}.apk")
-        try:
-            cli_output = build.run_patcher(input_apk, output_apk, version, selection)
-        except subprocess.CalledProcessError as e:
-            # Remove temp input apk; we'll re-download if retrying.
-            input_apk.unlink(missing_ok=True)
-            output_apk.unlink(missing_ok=True)
-            output = getattr(e, "output", None)
-            if not _should_retry_with_older_version(output):
-                # A tooling crash, disk/Java problem, etc.: another app
-                # version or patch release would not help, so fail loudly.
-                build.journal("other", version, output,
-                              error=f"patch tool exited with code {e.returncode}")
-                raise
-            remembered = build.remember_failed_pair(
-                version, "patch failed: " + _failure_summary(output))
-            build.journal("patch", version, output, remembered=remembered)
-            if not is_last:
-                continue
-            # Every candidate failed for a version-compatibility-shaped
-            # reason; run_build() may still retry an older patch release.
-            raise _PatchReleaseExhausted(
-                f"All {len(versions)} candidate versions of {app_name} "
-                f"failed to patch against this release"
-            ) from e
-
-        rejection = _unpatched_build_reason(cli_output, version)
-        if rejection:
-            logging.error(f"❌ {rejection}")
-            remembered = build.remember_failed_pair(version, rejection)
-            build.journal("patch", version, error=rejection, remembered=remembered)
-            input_apk.unlink(missing_ok=True)
-            output_apk.unlink(missing_ok=True)
-            if not is_last:
-                continue
-            raise _PatchReleaseExhausted(rejection)
-
-        input_apk.unlink(missing_ok=True)
-        _record_applied_patches(cli_output)
-
-        # Optional second pass: extra patch bundles requested for this build
-        # (EXTRA_PATCH_SOURCES, set by the manual workflow updater switch).
-        applied_extras = extra_patches.apply_extra_patches(
-            output_apk, app_name, source, arch, build.channel,
-        )
-        _record_extra_patches(applied_extras or [])
-
-        signed_apk = build.finish_apk(output_apk, version)
         print(f"✅ APK built: {signed_apk.name}")
-        build_report.note_used(version, build.bundle_version, build.current_tool)
+        build_report.note_used(version, bundle_version, current_tool)
         return str(signed_apk)
 
-    # Every candidate was skipped (integrity or ABI mismatch): let run_build()
+    # If we got here, every candidate version failed (e.g. integrity-check
+    # or ABI-mismatch `continue`s above ran out the loop without an
+    # explicit raise). Same as the other exhaustion points: let run_build()
     # decide whether an older patch release is worth trying.
     raise _PatchReleaseExhausted(
         f"No candidate version of {app_name} could be built from this release"
     )
-
 
 def newest_patch_file(files: list, chosen: Path) -> Path:
     """Some patch releases also carry older bundles (patches-0.11.0-dev.6.mpp
@@ -1149,30 +1125,39 @@ def main():
         logging.error("APP_NAME and SOURCE environment variables must be set")
         exit(1)
 
-    built_apks = _build_and_maybe_skip(app_name, source, _arches_for(app_name, source))
-    print(f"\n🎯 Built {len(built_apks)} APK(s) for {app_name}:")
-    for apk in built_apks:
-        print(f"  📱 {Path(apk).name}")
-    if not built_apks:
-        logging.error(f"❌ No APKs built for {app_name}; failing the job.")
-        exit(1)
-
-
-def _arches_for(app_name: str, source: str) -> list[str]:
-    """Architectures to build: $ARCH, else the app's arch-config.json entry,
-    else universal (which still falls back to per-ABI builds)."""
-    config_path = Path("arch-config.json")
-    if not config_path.exists():
+    # Read arch-config.json
+    arch_config_path = Path("arch-config.json")
+    if arch_config_path.exists():
+        with open(arch_config_path) as f:
+            arch_config = json.load(f)
+        
+        # Find arches for this app
+        arches = [(getenv("ARCH") or "universal").strip()]
+        for config in arch_config:
+            if not getenv("ARCH") and config["app_name"] == app_name and config["source"] == source:
+                arches = config["arches"]
+                break
+        
+        built_apks = _build_and_maybe_skip(app_name, source, arches)
+        
+        # Summary
+        print(f"\n🎯 Built {len(built_apks)} APK(s) for {app_name}:")
+        for apk in built_apks:
+            print(f"  📱 {Path(apk).name}")
+        if not built_apks:
+            logging.error(f"❌ No APKs built for {app_name}; failing the job.")
+            exit(1)
+        
+    else:
+        # Fallback to universal (and per-ABI variants if universal rejects single-ABI downloads)
         logging.warning("arch-config.json not found, building universal only")
-        return ["universal"]
-    requested = (getenv("ARCH") or "").strip()
-    if requested:
-        return [requested]
-    for config in json.loads(config_path.read_text(encoding="utf-8")):
-        if config["app_name"] == app_name and config["source"] == source:
-            return config["arches"]
-    return ["universal"]
-
+        built_apks = _build_and_maybe_skip(app_name, source, ["universal"])
+        if built_apks:
+            for apk in built_apks:
+                print(f"🎯 Final APK path: {apk}")
+        else:
+            logging.error(f"❌ No APK built for {app_name}; failing the job.")
+            exit(1)
 
 if __name__ == "__main__":
     main()
