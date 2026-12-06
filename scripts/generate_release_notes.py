@@ -336,6 +336,11 @@ def main():
         f"- Публикация релиза сборки: {kyiv(published_at)} (Киев)" if published_at else "- Публикация релиза сборки: Не указана",
         f"- Релиз патчей: {kyiv(patch_release_date)} (Киев)" if patch_release_date else "- Релиз патчей: Не указана",
     ]
+    from src import applied_patches
+    applied = [r["applied_patches"] for r in records if isinstance(r.get("applied_patches"), list)]
+    comment = applied_patches.to_comment([n for names in applied for n in names] if applied else None)
+    if comment:
+        build_lines.append(comment)
     note = "\n".join(build_lines) + f"\n\n## Изменения патчей\n{patch_change}"
     print(note.rstrip() + "\n", end="")
 

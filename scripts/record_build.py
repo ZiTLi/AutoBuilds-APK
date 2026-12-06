@@ -233,6 +233,7 @@ def main() -> int:
     version_mode = ""
     pending_app_version = ""
     extra_patches: list[str] = []
+    applied_patches = None
     meta = {}
     try:
         meta = json.loads((Path("build_meta.json")).read_text(encoding="utf-8"))
@@ -240,6 +241,8 @@ def main() -> int:
         version_agnostic = bool(meta.get("version_agnostic"))
         pending_app_version = str(meta.get("pending_app_version") or "")
         extra_patches = [str(x) for x in (meta.get("extra_patches") or []) if str(x).strip()]
+        if isinstance(meta.get("applied_patches"), list):
+            applied_patches = [str(x) for x in meta["applied_patches"] if str(x).strip()]
     except Exception:
         pass
     kyiv_now = datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%Y-%m-%d %H:%M:%S")
@@ -266,6 +269,10 @@ def main() -> int:
         # later automatic rebuild of this app applies the same ones.
         "extra_patches": extra_patches,
     }
+    if applied_patches is not None:
+        # What the patch CLI applied (src/applied_patches.py): the site shows
+        # a patch that is on but missing here as skipped.
+        record["applied_patches"] = applied_patches
 
     safe = f"{app}__{src}__{arch}".replace("/", "_")
     fp = REC_DIR / f"{safe}.json"

@@ -222,6 +222,22 @@ def _record_extra_patches(applied: list[str]) -> None:
         logging.warning(f"Could not record extra patches in build_meta.json: {e}")
 
 
+def _record_applied_patches(cli_output: str | None) -> None:
+    """Add the patches the CLI applied to build_meta.json (src/applied_patches.py)."""
+    from src import applied_patches
+
+    names = applied_patches.parse(cli_output)
+    if names is None:
+        return
+    path = Path("build_meta.json")
+    try:
+        meta = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        meta["applied_patches"] = names
+        path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception as e:
+        logging.warning(f"Could not record applied patches in build_meta.json: {e}")
+
+
 def _run_build_once(
     app_name: str,
     source: str,
@@ -786,6 +802,7 @@ def _run_build_once(
 
         # Patch succeeded -> cleanup input and sign.
         input_apk.unlink(missing_ok=True)
+        _record_applied_patches(cli_output)
 
         # Optional second pass: extra patch bundles requested for this build
         # (EXTRA_PATCH_SOURCES, set by the manual workflow updater switch). A no-op

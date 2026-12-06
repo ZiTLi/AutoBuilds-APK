@@ -58,13 +58,25 @@ def _load_app_naming():
 
 get_app_label = _load_app_naming()
 
+
+def _load_applied_patches():
+    # By path for the same reason as app_naming above.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("applied_patches", ROOT / "src" / "applied_patches.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+applied_patches = _load_applied_patches()
+
 REPO = "ZiTLi/AutoBuilds-APK"
 REPO_URL = f"https://github.com/{REPO}"
 SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "12"
+ASSET_VERSION = "13"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -235,10 +247,12 @@ def _compatible(patch, pkg):
     return any((c.get("packageName") or c.get("name")) == pkg if isinstance(c, dict) else c == pkg for c in cp)
 
 
-def patch_details(data, pkg, on_names, off_names):
-    """[{name, description, on}] for an app from a patch list: patches made for
-    its package (on by default unless "use"/"default" is false) plus universal
-    patches switched on in patches/<app>-<source>.txt; "+" and "-" lines win."""
+def patch_details(data, pkg, on_names, off_names, applied=None):
+    """[{name, description, on, skipped}] for an app from a patch list: patches
+    made for its package and universal patches (any package), on by default
+    unless "use"/"default" is false; "+" and "-" lines of
+    patches/<app>-<source>.txt win. With the names the build applied
+    (src/applied_patches.py), a patch that is on but was not applied is skipped."""
     patches = data.get("patches") if isinstance(data, dict) else data
     on_set, off_set = {n.lower() for n in on_names}, {n.lower() for n in off_names}
     out, seen = [], set()
@@ -248,15 +262,21 @@ def patch_details(data, pkg, on_names, off_names):
         name = str(p["name"])
         low = name.lower()
         compat = _compatible(p, pkg)
-        if compat is False or (compat is None and low not in on_set) or low in seen:
+        if compat is False or low in seen:
             continue
-        default = p.get("use", p.get("default", True)) is not False
+        # A universal patch is opt-in: on only when the patch file enables it.
+        default = compat is not None and p.get("use", p.get("default", True)) is not False
         out.append({"name": name, "description": str(p.get("description") or "").strip(),
                     "on": low in on_set or (default and low not in off_set)})
         seen.add(low)
     for n in on_names:
         if n.lower() not in seen:
             out.append({"name": n, "description": "", "on": True})
+    done = None if applied is None else {n.lower() for n in applied}
+    for p in out:
+        if done is not None and p["name"].lower() in done:
+            p["on"] = True  # the build applied it, whatever the defaults say
+        p["skipped"] = bool(done is not None and p["on"] and p["name"].lower() not in done)
     return sorted(out, key=lambda x: x["name"].lower())
 
 
@@ -669,13 +689,23 @@ def app_page(app):
             d_ru, d_en = p.get("description_ru") or p["description"], p.get("description_en") or p["description"]
             desc = f'<span class="muted">{T(d_ru, d_en)}</span>' if p["description"] else ""
             return f'<li><b>{esc(p["name"])}</b>{desc}</li>'
-        on = [p for p in details if p["on"]]
+        on = [p for p in details if p["on"] and not p.get("skipped")]
+        skipped = [p for p in details if p.get("skipped")]
         off = [p for p in details if not p["on"]]
-        count = L(f"включено {len(on)}" + (f", выключено {len(off)}" if off else ""),
-                  f"{len(on)} on" + (f", {len(off)} off" if off else ""))
+        count = L(f"включено {len(on)}" + (f", пропущено {len(skipped)}" if skipped else "")
+                  + (f", выключено {len(off)}" if off else ""),
+                  f"{len(on)} on" + (f", {len(skipped)} skipped" if skipped else "")
+                  + (f", {len(off)} off" if off else ""))
+        skipped_html = ""
+        if skipped:
+            note = T("Включены, но в эту сборку не попали: не подошли к версии приложения или не применились.",
+                     "On, but not in this build: they did not fit this app version or failed to apply.")
+            skipped_html = (f'<h3>{T("Пропущены", "Skipped")}</h3><p class="muted patches-note">{note}</p>'
+                            f'<ul class="patches skipped detailed">{"".join(item(p) for p in skipped)}</ul>')
         patches = (f'<section class="card"><details{" open" if len(details) <= 40 else ""}><summary><h2>{T("Патчи", "Patches")}</h2>'
                    f'<span class="muted">{count}</span></summary>'
                    f'<ul class="patches on detailed">{"".join(item(p) for p in on)}</ul>'
+                   + skipped_html
                    + (f'<h3>{T("Выключены", "Off")}</h3><ul class="patches off detailed">{"".join(item(p) for p in off)}</ul>' if off else "")
                    + '</details></section>')
     elif app["patches_on"] or app["patches_off"]:
@@ -1211,6 +1241,9 @@ def collect(releases):
             "import_url": import_link(entry), "facts": facts, "changes": changes,
             "changes_ru": changes, "changes_en": changes,
             "patches_on": on, "patches_off": off, "patch_repo": patch_repo(source), "history": history[:10],
+            # Patches the build really applied (None for releases made before
+            # it was recorded): on-but-missing ones are shown as skipped.
+            "applied": applied_patches.from_text(rel.get("body")),
         })
         mark_repeats(apps[-1])
     apps.sort(key=lambda a: a["published_at"], reverse=True)
@@ -1254,7 +1287,8 @@ def fetch_patch_details(apps):
         try:
             data = fetch_patch_list(app["source"], app["patch_version"])
             pkg = original_package(app["app"]) or app["package_id"]
-            app["patch_details"] = patch_details(data, pkg, app["patches_on"], app["patches_off"]) if data else []
+            app["patch_details"] = (patch_details(data, pkg, app["patches_on"], app["patches_off"], app.get("applied"))
+                                    if data else [])
         except Exception as e:
             print(f"patch list {app['slug']}: {e}", file=sys.stderr)
             app["patch_details"] = []

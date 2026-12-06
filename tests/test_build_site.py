@@ -171,14 +171,40 @@ class BuildSiteTest(unittest.TestCase):
             {"name": "Universal", "description": "Any app.", "compatiblePackages": None},
         ]}
         got = build_site.patch_details(morphe, "com.x", [], ["Hide ads"])
-        self.assertEqual([(p["name"], p["on"]) for p in got], [("Hide ads", False), ("Off by default", False)])
+        # A universal patch not enabled in the patch file is listed as off.
+        self.assertEqual([(p["name"], p["on"]) for p in got],
+                         [("Hide ads", False), ("Off by default", False), ("Universal", False)])
         got = build_site.patch_details(morphe, "com.x", ["Universal", "Off by default", "Missing"], [])
         self.assertEqual({p["name"]: p["on"] for p in got},
                          {"Hide ads": True, "Off by default": True, "Universal": True, "Missing": True})
         revanced = [{"name": "Theme", "description": "Colors.", "use": True,
                      "compatiblePackages": {"com.x": ["1.0"]}}]
         self.assertEqual(build_site.patch_details(revanced, "com.x", [], []),
-                         [{"name": "Theme", "description": "Colors.", "on": True}])
+                         [{"name": "Theme", "description": "Colors.", "on": True, "skipped": False}])
+
+    def test_patch_on_but_not_applied_is_skipped(self):
+        data = {"patches": [
+            {"name": "Hide ads", "default": True, "compatiblePackages": [{"packageName": "com.x"}]},
+            {"name": "Theme", "default": True, "compatiblePackages": [{"packageName": "com.x"}]},
+            {"name": "Opt-in", "default": False, "compatiblePackages": [{"packageName": "com.x"}]},
+            {"name": "Spoof", "default": False, "compatiblePackages": None},
+        ]}
+        got = {p["name"]: (p["on"], p["skipped"])
+               for p in build_site.patch_details(data, "com.x", [], [], applied=["hide ads", "Spoof"])}
+        self.assertEqual(got, {"Hide ads": (True, False), "Theme": (True, True),
+                               "Opt-in": (False, False), "Spoof": (True, False)})
+        # Without the applied list (older releases) nothing is skipped.
+        self.assertFalse(any(p["skipped"] for p in build_site.patch_details(data, "com.x", [], [])))
+
+    def test_app_page_lists_skipped_patches(self):
+        apps = build_site.collect(fake_releases(self.root))
+        app = dict(apps[0], patch_details=[
+            {"name": "Hide ads", "description": "", "on": True, "skipped": False},
+            {"name": "Theme", "description": "", "on": True, "skipped": True},
+            {"name": "Spoof", "description": "", "on": False, "skipped": False}])
+        page = build_site.app_page(app)
+        self.assertIn("включено 1, пропущено 1, выключено 1", page)
+        self.assertIn('<ul class="patches skipped detailed"><li><b>Theme</b>', page)
 
     def test_app_page_shows_patch_descriptions(self):
         apps = build_site.collect(fake_releases(self.root))
