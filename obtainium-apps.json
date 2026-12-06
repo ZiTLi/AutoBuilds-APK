@@ -82,5 +82,12 @@
     "author": "ZiTLi",
     "name": "Fxfile",
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)fxfile-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])fxfile-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
+    "id": "com.waze",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/waze.html",
+    "author": "ZiTLi",
+    "name": "Waze",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)waze-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])waze-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]

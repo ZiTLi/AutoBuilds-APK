@@ -94,5 +94,13 @@
     "source": "heval",
     "channel": "prerelease",
     "display_name": "Fxfile"
+  },
+  {
+    "id": "com.waze",
+    "slug": "waze",
+    "app_name": "waze",
+    "source": "waze",
+    "channel": "prerelease",
+    "display_name": "Waze"
   }
 ]

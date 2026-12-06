@@ -205,7 +205,8 @@
     {
       "app_name": "waze",
       "source": "waze",
-      "channel": "prerelease"
+      "channel": "prerelease",
+      "last_channel": "prerelease"
     },
     {
       "app_name": "google-maps",
