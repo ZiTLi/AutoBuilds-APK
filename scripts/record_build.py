@@ -269,6 +269,9 @@ def main() -> int:
         # later automatic rebuild of this app applies the same ones.
         "extra_patches": extra_patches,
     }
+    details = meta.get("extra_patch_details") if isinstance(meta, dict) else None
+    if isinstance(details, list) and details:
+        record["extra_patch_details"] = [d for d in details if isinstance(d, dict)]
     if applied_patches is not None:
         # What the patch CLI applied (src/applied_patches.py): the site shows
         # a patch that is on but missing here as skipped.

@@ -122,6 +122,8 @@ details[open]>summary::after{content:"▴"}
 .patches{columns:2 240px;margin:12px 0 0;padding-left:18px;font-size:14px}
 .patches.off{color:var(--muted)}
 .patches.skipped b{color:var(--dev)}
+.badge.ours{border-color:var(--accent);color:var(--accent)}
+.muted-inline{color:var(--muted);font-size:13px}
 .patches-note{margin:4px 0 0;font-size:13px}
 .patches.detailed{columns:auto;list-style:none;padding:0}
 .patches.detailed li{padding:7px 0;border-top:1px solid var(--border);break-inside:avoid}

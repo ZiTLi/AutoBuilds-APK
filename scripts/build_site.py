@@ -247,6 +247,24 @@ def _compatible(patch, pkg):
     return any((c.get("packageName") or c.get("name")) == pkg if isinstance(c, dict) else c == pkg for c in cp)
 
 
+def extra_patch_items(extras):
+    """[{name, version, source, description_ru, description_en}] of the extra
+    patches a release carries; descriptions from sources/<extra>.json."""
+    items = []
+    for e in extras or []:
+        try:
+            header = load_json(source_file(e["source"]), [])
+            header = header[0] if isinstance(header, list) and header and isinstance(header[0], dict) else {}
+        except (OSError, ValueError):
+            header = {}
+        descriptions = header.get("descriptions") or {}
+        for name in e.get("patches") or [e["source"]]:
+            ru, en = (list(descriptions.get(name) or []) + ["", ""])[:2]
+            items.append({"name": str(name), "version": str(e.get("version") or ""), "source": e["source"],
+                          "description_ru": ru, "description_en": en or ru})
+    return items
+
+
 def patch_details(data, pkg, on_names, off_names, applied=None):
     """[{name, description, on, skipped}] for an app from a patch list: patches
     made for its package and universal patches (any package), on by default
@@ -666,6 +684,8 @@ def app_page(app):
              (("Пакет", "Package"), f'<code>{esc(app["package_id"])}</code>'),
              (("Патчи", "Patches"), (f'<a href="https://github.com/{esc(app["patch_repo"])}" rel="noopener">{esc(app["patch_repo"])}</a>'
                                      if app["patch_repo"] else esc(app["source"]))),
+             (("Наши патчи", "Our patches"), ", ".join(
+                 esc(x["name"]) + (f' {esc(x["version"])}' if x["version"] else "") for x in app.get("extras") or [])),
              (("Архитектура", "Architecture"), ", ".join(esc(a["arch"]) for a in app["apks"])),
              (("Размер", "Size"), " / ".join(T(a["size"], a.get("size_en")) for a in app["apks"] if a.get("size"))),
              (("Опубликовано", "Published"), esc(app["date"])),
@@ -684,6 +704,16 @@ def app_page(app):
                    f'{body}</details></section>')
     patches = ""
     details = app.get("patch_details")
+    extras = app.get("extras") or []
+    extras_html = ""
+    if extras:
+        def extra_item(x):
+            desc = (f'<span class="muted">{T(x["description_ru"], x["description_en"])}</span>'
+                    if x["description_ru"] else "")
+            ver = f' <span class="muted-inline">{esc(x["version"])}</span>' if x["version"] else ""
+            return f'<li><b>{esc(x["name"])}</b>{ver} <span class="badge ours">AutoBuilds</span>{desc}</li>'
+        extras_html = (f'<h3>{T("Наши патчи", "Our patches")}</h3>'
+                       f'<ul class="patches ours detailed">{"".join(extra_item(x) for x in extras)}</ul>')
     if details:
         def item(p):
             d_ru, d_en = p.get("description_ru") or p["description"], p.get("description_en") or p["description"]
@@ -692,9 +722,9 @@ def app_page(app):
         on = [p for p in details if p["on"] and not p.get("skipped")]
         skipped = [p for p in details if p.get("skipped")]
         off = [p for p in details if not p["on"]]
-        count = L(f"включено {len(on)}" + (f", пропущено {len(skipped)}" if skipped else "")
+        count = L(f"включено {len(on) + len(extras)}" + (f", пропущено {len(skipped)}" if skipped else "")
                   + (f", выключено {len(off)}" if off else ""),
-                  f"{len(on)} on" + (f", {len(skipped)} skipped" if skipped else "")
+                  f"{len(on) + len(extras)} on" + (f", {len(skipped)} skipped" if skipped else "")
                   + (f", {len(off)} off" if off else ""))
         skipped_html = ""
         if skipped:
@@ -705,17 +735,17 @@ def app_page(app):
         patches = (f'<section class="card"><details{" open" if len(details) <= 40 else ""}><summary><h2>{T("Патчи", "Patches")}</h2>'
                    f'<span class="muted">{count}</span></summary>'
                    f'<ul class="patches on detailed">{"".join(item(p) for p in on)}</ul>'
-                   + skipped_html
+                   + extras_html + skipped_html
                    + (f'<h3>{T("Выключены", "Off")}</h3><ul class="patches off detailed">{"".join(item(p) for p in off)}</ul>' if off else "")
                    + '</details></section>')
-    elif app["patches_on"] or app["patches_off"]:
+    elif app["patches_on"] or app["patches_off"] or extras:
         on = "".join(f"<li>{esc(p)}</li>" for p in app["patches_on"])
         off = "".join(f"<li>{esc(p)}</li>" for p in app["patches_off"])
-        n_on, n_off = len(app["patches_on"]), len(app["patches_off"])
+        n_on, n_off = len(app["patches_on"]) + len(extras), len(app["patches_off"])
         count = L(f"включено {n_on}" + (f", выключено {n_off}" if n_off else ""),
                   f"{n_on} on" + (f", {n_off} off" if n_off else ""))
         patches = (f'<section class="card"><details><summary><h2>{T("Патчи", "Patches")}</h2><span class="muted">{count}</span></summary>'
-                   f'<ul class="patches on">{on}</ul>'
+                   f'<ul class="patches on">{on}</ul>' + extras_html
                    + (f'<h3>{T("Выключены", "Off")}</h3><ul class="patches off">{off}</ul>' if off else "")
                    + '</details></section>')
     history = ""
@@ -1244,6 +1274,8 @@ def collect(releases):
             # Patches the build really applied (None for releases made before
             # it was recorded): on-but-missing ones are shown as skipped.
             "applied": applied_patches.from_text(rel.get("body")),
+            # Our own patches applied on top of the source's (src/extra_patches.py).
+            "extras": extra_patch_items(applied_patches.extras_from_text(rel.get("body"))),
         })
         mark_repeats(apps[-1])
     apps.sort(key=lambda a: a["published_at"], reverse=True)

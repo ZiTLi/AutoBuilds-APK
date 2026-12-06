@@ -1,12 +1,20 @@
 [
   {
     "name": "updater",
-    "enable": ["AutoBuilds updater"],
+    "enable": [
+      "AutoBuilds updater"
+    ],
     "options": {
       "AutoBuilds updater": {
         "updateUrl": "https://zitli.github.io/AutoBuilds-APK/feed/{slug}.json",
         "arch": "{arch}"
       }
+    },
+    "descriptions": {
+      "AutoBuilds updater": [
+        "Наш патч AutoBuilds: показывает версию сборки и экран обновления, когда вышла новая сборка, и обновляет приложение прямо из него.",
+        "Our AutoBuilds patch: shows the build version and an update screen when a newer build is published, and updates the app in place."
+      ]
     }
   },
   {

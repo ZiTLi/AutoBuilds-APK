@@ -196,6 +196,21 @@ class BuildSiteTest(unittest.TestCase):
         # Without the applied list (older releases) nothing is skipped.
         self.assertFalse(any(p["skipped"] for p in build_site.patch_details(data, "com.x", [], [])))
 
+    def test_app_page_shows_our_extra_patches(self):
+        apps = build_site.collect(fake_releases(self.root))
+        (self.root / "sources").mkdir(exist_ok=True)
+        (self.root / "sources" / "updater.json").write_text(
+            (self._real_root / "sources" / "updater.json").read_text(encoding="utf-8"), encoding="utf-8")
+        extras = build_site.extra_patch_items([{"source": "updater", "patches": ["AutoBuilds updater"], "version": "1.6.0"}])
+        self.assertEqual(extras[0]["name"], "AutoBuilds updater")
+        self.assertTrue(extras[0]["description_ru"].startswith("Наш патч AutoBuilds"))
+        app = dict(apps[0], extras=extras, patch_details=[
+            {"name": "Hide ads", "description": "", "on": True, "skipped": False}])
+        page = build_site.app_page(app)
+        self.assertIn("включено 2", page)
+        self.assertIn('<ul class="patches ours detailed"><li><b>AutoBuilds updater</b>', page)
+        self.assertIn("AutoBuilds updater 1.6.0</dd>", page)
+
     def test_app_page_lists_skipped_patches(self):
         apps = build_site.collect(fake_releases(self.root))
         app = dict(apps[0], patch_details=[

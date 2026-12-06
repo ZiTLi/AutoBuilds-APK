@@ -341,6 +341,14 @@ def main():
     comment = applied_patches.to_comment([n for names in applied for n in names] if applied else None)
     if comment:
         build_lines.append(comment)
+    # Our own patches applied on top (src/extra_patches.py), e.g. the updater.
+    extras = applied_patches.merge_extras(r.get("extra_patch_details") for r in records)
+    if extras:
+        shown = ", ".join(
+            f"{', '.join(e['patches']) or e['source']}" + (f" {e['version']}" if e["version"] else "")
+            for e in extras)
+        build_lines.insert(build_lines.index(f"- Источник: {a.source}") + 1, f"- Дополнительные патчи: {shown}")
+        build_lines.append(applied_patches.extras_comment(extras))
     note = "\n".join(build_lines) + f"\n\n## Изменения патчей\n{patch_change}"
     print(note.rstrip() + "\n", end="")
 

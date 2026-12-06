@@ -48,3 +48,37 @@ def from_text(text: str | None) -> list[str] | None:
     except ValueError:
         return None
     return [str(n) for n in names] if isinstance(names, list) else None
+
+
+EXTRA_COMMENT = "extra-patches"
+_EXTRA_RE = re.compile(r"<!--\s*" + EXTRA_COMMENT + r":\s*(\[.*?\])\s*-->", re.S)
+
+
+def merge_extras(lists) -> list[dict]:
+    """One {"source", "patches", "version"} per extra source over all arches."""
+    out: dict[str, dict] = {}
+    for details in lists:
+        for d in details or []:
+            if not isinstance(d, dict) or not d.get("source"):
+                continue
+            cur = out.setdefault(str(d["source"]), {"source": str(d["source"]), "patches": [], "version": ""})
+            for name in d.get("patches") or []:
+                if name not in cur["patches"]:
+                    cur["patches"].append(str(name))
+            cur["version"] = cur["version"] or str(d.get("version") or "")
+    return list(out.values())
+
+
+def extras_comment(extras: list[dict]) -> str:
+    return f"<!-- {EXTRA_COMMENT}: {json.dumps(extras, ensure_ascii=False)} -->" if extras else ""
+
+
+def extras_from_text(text: str | None) -> list[dict]:
+    match = _EXTRA_RE.search(text or "")
+    if not match:
+        return []
+    try:
+        data = json.loads(match.group(1))
+    except ValueError:
+        return []
+    return [d for d in data if isinstance(d, dict) and d.get("source")] if isinstance(data, list) else []

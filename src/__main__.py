@@ -217,6 +217,8 @@ def _record_extra_patches(applied: list[str]) -> None:
     try:
         meta = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         meta["extra_patches"] = list(applied)
+        # Names and bundle versions, for the release notes and the site.
+        meta["extra_patch_details"] = list(extra_patches.last_applied) if applied else []
         path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as e:
         logging.warning(f"Could not record extra patches in build_meta.json: {e}")

@@ -33,6 +33,18 @@ from pathlib import Path
 from src import downloader, utils
 from src.extra_config import configured_extra_sources
 
+# What the last apply_extra_patches() call applied, for the release notes and
+# the site: [{"source", "patches", "version"}] (src/__main__.py records it).
+last_applied: list[dict] = []
+
+
+def _bundle_version(patches: Path) -> str:
+    """'autobuilds-updater-patches-1.6.0.mpp' -> '1.6.0'."""
+    import re
+
+    match = re.search(r"-v?(\d+(?:\.\d+)+(?:-[A-Za-z]+(?:\.\d+)*)?)\.(?:mpp|rvp|jar)$", patches.name)
+    return match.group(1) if match else ""
+
 def _source_header(extra: str) -> dict:
     path = utils.find_config_file(Path("sources"), extra)
     if path is None:
@@ -104,7 +116,7 @@ def _tools(files: list[Path]) -> tuple[str, Path | None, Path | None]:
     return "revanced", cli, patches
 
 
-def _apply_one(apk: Path, app_name: str, source: str, extra: str, arch: str, channel: str) -> None:
+def _apply_one(apk: Path, app_name: str, source: str, extra: str, arch: str, channel: str) -> dict:
     header = _source_header(extra)
     # The extra download must not replace what the release notes say about the main patches.
     saved_metadata = downloader.get_patch_metadata()
@@ -128,7 +140,7 @@ def _apply_one(apk: Path, app_name: str, source: str, extra: str, arch: str, cha
     else:
         patch_args = ["--patches", str(patches)]
     command = ["java", "-jar", str(cli), "patch", *patch_args, "--out", str(out), str(apk), *selection]
-    utils.run_process(command, capture=True, stream=True)
+    output = utils.run_process(command, capture=True, stream=True)
     if not out.is_file() or out.stat().st_size == 0:
         raise RuntimeError(f"Extra source {extra} produced no APK")
 
@@ -136,10 +148,15 @@ def _apply_one(apk: Path, app_name: str, source: str, extra: str, arch: str, cha
     # The CLI keeps its own temporary files next to the output.
     shutil.rmtree(apk.with_name(apk.stem + f".{extra}-temporary-files"), ignore_errors=True)
     logging.info(f"✅ Extra patches '{extra}' applied")
+    from src import applied_patches
+
+    names = applied_patches.parse(output) or [n for n in header.get("enable") or []]
+    return {"source": extra, "patches": names, "version": _bundle_version(patches)}
 
 
 def apply_extra_patches(apk: Path, app_name: str, source: str, arch: str, channel: str) -> list[str]:
     """Patch ``apk`` in place with every configured extra source. Returns the ones applied."""
+    last_applied.clear()
     extras = configured_extra_sources(app_name, source)
     if not extras:
         return []
@@ -147,7 +164,7 @@ def apply_extra_patches(apk: Path, app_name: str, source: str, arch: str, channe
     applied: list[str] = []
     for extra in extras:
         try:
-            _apply_one(Path(apk), app_name, source, extra, arch, channel)
+            last_applied.append(_apply_one(Path(apk), app_name, source, extra, arch, channel))
             applied.append(extra)
         except Exception as error:
             if strict:

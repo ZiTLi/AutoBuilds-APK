@@ -31,3 +31,15 @@ def test_release_notes_comment_round_trip():
     assert ap.from_text(body) == ["Remove ads", "Ünïcode"]
     assert ap.to_comment(None) == ""
     assert ap.from_text("no comment here") is None
+
+
+def test_extras_merge_and_round_trip():
+    merged = ap.merge_extras([
+        [{"source": "updater", "patches": ["AutoBuilds updater"], "version": "1.6.0"}],
+        [{"source": "updater", "patches": ["AutoBuilds updater"], "version": "1.6.0"}],
+        None])
+    assert merged == [{"source": "updater", "patches": ["AutoBuilds updater"], "version": "1.6.0"}]
+    body = "- Источник: x\n" + ap.extras_comment(merged) + "\n" + ap.to_comment(["A"])
+    assert ap.extras_from_text(body) == merged
+    assert ap.from_text(body) == ["A"]
+    assert ap.extras_comment([]) == "" and ap.extras_from_text("") == []
