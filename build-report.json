@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T17:27:55Z",
+  "updated_at": "2026-12-06T17:39:59Z",
   "apps": {
     "fxfile|heval|prerelease": {
       "app": "fxfile",
@@ -237,11 +237,11 @@
       "source": "waze",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-06T17:22:26Z",
-      "run_number": 107,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47678491524",
+      "at": "2026-12-06T17:39:16Z",
+      "run_number": 42,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47680296109",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "5.29.0.0",
         "patch_version": "0.30.74",
@@ -252,10 +252,7 @@
         "app_version": "5.29.0.0",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
-      ]
+      "behind": []
     },
     "wps-office|haigh|release": {
       "app": "wps-office",
