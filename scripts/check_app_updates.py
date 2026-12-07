@@ -1122,6 +1122,9 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
             "built_version": old_built_ver,
             # Carry the verified Package ID forward for unchanged APKs.
             "package_id": (old or {}).get("package_id", ""),
+            # Actual versionCode of the published APK; used to detect when a
+            # patch bundle targets a different rollout build of the same version.
+            "built_version_code": (old or {}).get("built_version_code"),
             "pending_app_version": (old or {}).get("pending_app_version", ""),
             # Patch version of the carried APK, when the manifest recorded it.
             **({"patch_version": old["patch_version"]}
@@ -1276,6 +1279,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         published_patch = ""
         published_tool = ""
         extras: List[str] = []
+        published_version_codes: Dict[str, int] = {}
         for ent in new_entries.values():
             if (ent.get("app_name"), ent.get("source")) == pair and ent.get("built_version"):
                 published = ent["built_version"]
@@ -1287,7 +1291,10 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                     plan_reasons.setdefault(f"{pair[0]}|{pair[1]}|{CHANNEL}", []).append("patch-source-switched")
                     published_patch = ""
                 extras = ent.get("extra_patches") or []
-                break
+            if (ent.get("app_name"), ent.get("source")) == pair:
+                code = ent.get("built_version_code")
+                if isinstance(code, int) and code > 0:
+                    published_version_codes[str(ent.get("arch") or "universal")] = code
         deduped.append({"app_name": e["app_name"], "source": e["source"],
                         "channel": CHANNEL,
                         "built_version": published,
@@ -1296,6 +1303,7 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                         "built_patch_version": published_patch,
                         # A newer build tool also allows the same pair again.
                         "built_tool_version": published_tool,
+                        "built_version_codes": published_version_codes,
                         "extra_patches": ",".join(extras)})
 
     # Drop carry-overs whose (app, source) is being rebuilt -- the rebuild will
