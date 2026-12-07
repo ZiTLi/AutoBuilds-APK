@@ -442,7 +442,7 @@ def _run_build_once(
             if floor.pair_allowed(
                 v,
                 bundle_version,
-                utils.preferred_version_code(arch),
+                utils.preferred_version_code(arch, v),
                 _published_code_for_arch(arch),
             )
         ]
@@ -450,13 +450,13 @@ def _run_build_once(
         if any(
             floor.app_version == v
             and release_floor.compare_patch_versions(bundle_version, floor.patch_version) == 0
-            and utils.preferred_version_code(arch) is not None
-            and _published_code_for_arch(arch) != utils.preferred_version_code(arch)
+            and utils.preferred_version_code(arch, v) is not None
+            and _published_code_for_arch(arch) != utils.preferred_version_code(arch, v)
             for v in allowed
         ):
             logging.warning(
                 f"Published {floor.describe()} uses a different or unrecorded APK versionCode; "
-                f"retrying with patch-required versionCode {utils.preferred_version_code(arch)}"
+                f"retrying with patch-required versionCode {utils.preferred_version_code(arch, v)}"
             )
         for v in dropped:
             build_report.note(v, bundle_version, "floor",
@@ -482,7 +482,7 @@ def _run_build_once(
         compat_errors: list[Exception] = []
         # A download of the right version name but another build (versionCode)
         # is not patch-compatible. Never reuse an unverified or mismatched cache hit.
-        wanted_code = utils.preferred_version_code(arch)
+        wanted_code = utils.preferred_version_code(arch, ver)
         cached, cached_meta = download_cache.get_apk(app_name, ver, arch, wanted_code)
         if cached is not None:
             cached_code = utils.downloaded_version_code(cached)
@@ -796,6 +796,25 @@ def _run_build_once(
             # Remove temp input apk; we'll re-download if retrying.
             input_apk.unlink(missing_ok=True)
             output_apk.unlink(missing_ok=True)
+
+            patch_output = getattr(e, "output", None) or ""
+            required_code = utils.remember_patch_required_version_code(
+                patch_output, ver, arch
+            )
+            previous_code = utils.preferred_version_code(arch, ver)
+            if required_code is not None and required_code != previous_code:
+                logging.warning(
+                    f"Patch metadata requires {app_name} v{ver} APK versionCode "
+                    f"{required_code}; cached/selected build was {previous_code or 'not pinned'}. "
+                    "Discarding stale cache and retrying this exact app version."
+                )
+                download_cache.discard_apk(app_name, ver, arch, previous_code)
+                download_cache.discard_apk(app_name, ver, arch, None)
+                # Insert the same app version immediately after this attempt.
+                # The version-scoped pin makes the next download exact and
+                # does not leak this versionCode into older candidate versions.
+                versions_to_try.insert(attempt_idx + 1, ver)
+                continue
 
             if _should_retry_with_older_version(getattr(e, "output", None)):
                 remembered = _remember_failed_pair(
