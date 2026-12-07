@@ -1,0 +1,110 @@
+name: Diagnose Buffer Deprecation
+
+on:
+  push:
+    paths:
+      - ".github/workflows/diagnose-buffer-warning.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  diagnose:
+    name: Trace artifact download deprecation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create tiny test artifacts
+        run: |
+          mkdir -p test-artifacts
+          echo "diagnostic only" > test-artifacts/probe.txt
+      - name: Upload build plan
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-plan
+          path: test-artifacts/probe.txt
+      - name: Upload APK sample
+        uses: actions/upload-artifact@v6
+        with:
+          name: apk-diagnostic
+          path: test-artifacts/probe.txt
+      - name: Upload records sample
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-records-diagnostic
+          path: test-artifacts/probe.txt
+      - name: Upload failed pairs sample
+        uses: actions/upload-artifact@v6
+        with:
+          name: failed-pairs-diagnostic
+          path: test-artifacts/probe.txt
+      - name: Upload build failures sample
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-failures-diagnostic
+          path: test-artifacts/probe.txt
+      - name: Upload build reports sample
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-report-diagnostic
+          path: test-artifacts/probe.txt
+      - name: Upload shared cache sample
+        uses: actions/upload-artifact@v6
+        with:
+          name: shared-tool-cache-diagnostic
+          path: test-artifacts/probe.txt
+      - name: Trace shared cache pattern download
+        uses: actions/download-artifact@v7
+        env:
+          NODE_OPTIONS: --trace-deprecation
+        with:
+          pattern: shared-tool-cache-*
+          path: ./resource-deltas
+          merge-multiple: true
+      - name: Trace build plan download
+        uses: actions/download-artifact@v7
+        env:
+          NODE_OPTIONS: --trace-deprecation
+        with:
+          name: build-plan
+          path: ./build-plan
+      - name: Trace APK download
+        uses: actions/download-artifact@v7
+        env:
+          NODE_OPTIONS: --trace-deprecation
+        with:
+          path: ./all-apks
+          pattern: apk-*
+      - name: Trace build records download
+        uses: actions/download-artifact@v7
+        env:
+          NODE_OPTIONS: --trace-deprecation
+        with:
+          path: ./all-records
+          pattern: build-records-*
+      - name: Trace failed pairs download
+        uses: actions/download-artifact@v7
+        env:
+          NODE_OPTIONS: --trace-deprecation
+        with:
+          path: ./all-failed-pairs
+          pattern: failed-pairs-*
+      - name: Trace build failures download
+        uses: actions/download-artifact@v7
+        env:
+          NODE_OPTIONS: --trace-deprecation
+        with:
+          path: ./all-build-failures
+          pattern: build-failures-*
+      - name: Trace build reports download
+        uses: actions/download-artifact@v7
+        env:
+          NODE_OPTIONS: --trace-deprecation
+        with:
+          path: ./all-build-reports
+          pattern: build-report-*
+      - name: Verify diagnostic downloads
+        run: |
+          find ./resource-deltas ./build-plan ./all-apks ./all-records ./all-failed-pairs ./all-build-failures ./all-build-reports -type f -print
