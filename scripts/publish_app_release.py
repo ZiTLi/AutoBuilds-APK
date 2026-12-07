@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from record_build import extract_package_id
+from record_build import extract_package_id, extract_version_code
 from src.app_naming import build_release_title
 from src.channel import normalize_channel, other_channel, manifest_asset_name, release_tag, release_title, build_patch_version, find_channel_release, channel_label
 def gh(args):
@@ -113,8 +113,11 @@ def main():
     package_ids=set()
     for apk, record in records:
         actual_id=extract_package_id(apk)
+        actual_version_code=extract_version_code(apk)
         record["package_id"]=actual_id
+        record["built_version_code"]=actual_version_code
         package_ids.add(actual_id)
+        print(f"Re-read final APK versionCode: {apk.name} -> {actual_version_code}")
         print(f"Re-read final APK Package ID: {apk.name} -> {actual_id}")
     if len(package_ids)!=1:
         raise RuntimeError(
@@ -185,6 +188,7 @@ def main():
             "arch":record.get("arch","universal"),
             "apk":apk.name,
             "package_id":record["package_id"],
+            "built_version_code":record.get("built_version_code"),
             "built_version":record.get("resolved_version",""),
             # Also in the APK name; recorded because an old Pre-release name
             # ended in "-dev" and a patch bundle may itself be "x.y.z-dev".
