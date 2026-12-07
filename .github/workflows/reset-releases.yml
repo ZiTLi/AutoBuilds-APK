@@ -63,11 +63,11 @@ jobs:
       - name: Commit reset publication state
         if: inputs.mode == 'full_reset'
         run: |
-          if ! git diff --quiet -- patch-config.json failed-pairs.json; then
+          git add -A -- patch-config.json failed-pairs.json build-report.json build-failures.json obtainium-apps.json obtainium-status.json docs
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add patch-config.json failed-pairs.json
-            git commit -m "Reset dedicated app publication state"
+            git commit -m "Reset generated publication and site state"
             git push origin main
           else
             echo "No publication state changes to commit."
