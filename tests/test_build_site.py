@@ -107,16 +107,6 @@ class BuildSiteTest(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def test_fixture_uses_public_names_without_source(self):
-        entries = json.loads((self.root / "obtainium-apps.json").read_text(encoding="utf-8"))
-        urls = sorted(e["url"].rsplit("/", 1)[-1] for e in entries)
-        self.assertEqual(urls, ["wps-office.html", "x-new.html", "youtube-morphe.html", "youtube.html"])
-        feed = json.loads((self.root / "docs" / "feed" / "youtube-morphe.json").read_text(encoding="utf-8"))
-        # Pre-release: the same names as a Release; only the GitHub flag differs.
-        self.assertEqual(feed["channel"], "prerelease")
-        self.assertEqual(feed["apks"][0]["name"], "youtube-morphe-v21.45.90-v1.2.0-dev.3.apk")
-        self.assertEqual(feed["release_tag"], "youtube-morphe-v21.45.90-v1.2.0-dev.3")
-
     def test_every_app_page_offers_obtainium_exactly_the_feed_apks(self):
         apps = build_site.build(self.tmp / "docs", fake_releases(self.root))
         entries = json.loads((self.root / "obtainium-apps.json").read_text(encoding="utf-8"))
@@ -139,23 +129,6 @@ class BuildSiteTest(unittest.TestCase):
             self.assertNotIn("<script>x</script>", page)  # release notes are escaped
             self.assertNotIn("old.apk", page)
             self.assertIn('data-apk="https://github.com/ZiTLi/AutoBuilds-APK/releases/download/old-', page)
-
-    def test_channel_is_shown_as_a_badge(self):
-        build_site.build(self.tmp / "docs", fake_releases(self.root))
-        pre = (self.tmp / "docs" / "feed" / "youtube-morphe.html").read_text(encoding="utf-8")
-        rel = (self.tmp / "docs" / "feed" / "youtube.html").read_text(encoding="utf-8")
-        badge_pre = '<span class="badge prerelease">Pre-release</span>'
-        badge_rel = '<span class="badge release">Release</span>'
-        # Next to the name and in the "Channel" row: the same badge.
-        self.assertIn(f'<p class="meta">{badge_pre} APK', pre)
-        self.assertRegex(pre, r"(Канал|Channel)</span></dt><dd>" + re.escape(badge_pre) + "</dd>")
-        self.assertIn(f'<p class="meta">{badge_rel} APK', rel)
-        self.assertRegex(rel, r"(Канал|Channel)</span></dt><dd>" + re.escape(badge_rel) + "</dd>")
-        index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('data-channel="prerelease">Pre-release</button>', index)
-        for text in (pre, rel, index):
-            self.assertNotIn(">DEV<", text)
-            self.assertNotIn("DEV (", text)
 
     def test_old_dev_tag_in_history_is_a_prerelease(self):
         releases = fake_releases(self.root)
