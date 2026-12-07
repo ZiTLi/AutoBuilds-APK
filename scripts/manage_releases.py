@@ -2,6 +2,7 @@
 """Safely clean dedicated app releases while preserving one current release per channel."""
 import argparse
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -108,12 +109,12 @@ def main():
     for item in sorted(delete_releases, key=lambda x: x["tag"]):
         subprocess.run(
             ["gh", "release", "delete", item["tag"], "--repo",
-             __import__("os").environ["GITHUB_REPOSITORY"], "--yes", "--cleanup-tag"],
+             os.environ["GITHUB_REPOSITORY"], "--yes", "--cleanup-tag"],
             check=True,
         )
         print(f"Deleted release: {item['tag']}")
 
-    repo = __import__("os").environ["GITHUB_REPOSITORY"]
+    repo = os.environ["GITHUB_REPOSITORY"]
     for tag in sorted(delete_tags - delete_release_tags):
         result = subprocess.run(
             ["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"],
