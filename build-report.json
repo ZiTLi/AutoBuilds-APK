@@ -1,27 +1,6 @@
 {
   "updated_at": "2026-12-07T10:09:26Z",
   "apps": {
-    "dialer|taknok|prerelease": {
-      "app": "dialer",
-      "source": "taknok",
-      "channel": "prerelease",
-      "status": "failed",
-      "at": "2026-12-07T10:03:03Z",
-      "run_number": 114,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47795613147",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {},
-      "newest": {
-        "patch_version": "1.2.0-dev.2",
-        "app_version": "20.3.0",
-        "cli": "revanced-cli 6.0.0"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "discord|venus|prerelease": {
       "app": "discord",
       "source": "venus",

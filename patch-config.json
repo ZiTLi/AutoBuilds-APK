@@ -122,11 +122,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "dialer",
-      "source": "taknok",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "x-new",
       "source": "piko-dev",
       "channel": "prerelease",

@@ -1,25 +1,5 @@
 [
   {
-    "app": "dialer",
-    "source": "taknok",
-    "channel": "prerelease",
-    "app_version": "20.3.0",
-    "patch_version": "1.2.0-dev.2",
-    "kind": "download",
-    "failed_patches": [],
-    "error": "no mirror had this app version",
-    "at": "2026-12-07T10:02:51Z",
-    "cli": "revanced-cli 6.0.0",
-    "remembered": false,
-    "run_number": 114,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47795613147",
-    "trigger": "workflow_dispatch",
-    "force": true,
-    "reasons": [
-      "full-rebuild: no manifest in existing release (first incremental run)"
-    ]
-  },
-  {
     "app": "pinterest",
     "source": "hushpinterest",
     "channel": "prerelease",
@@ -37,48 +17,6 @@
     "force": false,
     "reasons": [
       "full-rebuild: no manifest in existing release (first incremental run)"
-    ]
-  },
-  {
-    "app": "dialer",
-    "source": "taknok",
-    "channel": "prerelease",
-    "app_version": "20.3.0",
-    "patch_version": "1.2.0-dev.2",
-    "kind": "download",
-    "failed_patches": [],
-    "error": "no mirror had this app version",
-    "at": "2026-12-07T08:55:37Z",
-    "cli": "revanced-cli 6.0.0",
-    "remembered": false,
-    "run_number": 113,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47784195596",
-    "trigger": "workflow_dispatch",
-    "force": true,
-    "reasons": [
-      "full-rebuild: no manifest in existing release (first incremental run)"
-    ]
-  },
-  {
-    "app": "dialer",
-    "source": "taknok",
-    "channel": "prerelease",
-    "app_version": "20.3.0",
-    "patch_version": "1.2.0-dev.2",
-    "kind": "download",
-    "failed_patches": [],
-    "error": "no mirror had this app version",
-    "at": "2026-12-07T08:31:07Z",
-    "cli": "revanced-cli 6.0.0",
-    "remembered": false,
-    "run_number": 112,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47780352735",
-    "trigger": "workflow_dispatch",
-    "force": true,
-    "reasons": [
-      "channel-migration",
-      "force-rebuild",
-      "new-entry"
     ]
   },
   {
@@ -102,28 +40,6 @@
     ]
   },
   {
-    "app": "dialer",
-    "source": "taknok",
-    "channel": "prerelease",
-    "app_version": "20.3.0",
-    "patch_version": "1.2.0-dev.2",
-    "kind": "download",
-    "failed_patches": [],
-    "error": "no mirror had this app version",
-    "at": "2026-12-07T07:48:24Z",
-    "cli": "revanced-cli 6.0.0",
-    "remembered": false,
-    "run_number": 111,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
-    "trigger": "workflow_dispatch",
-    "force": true,
-    "reasons": [
-      "channel-migration",
-      "force-rebuild",
-      "new-entry"
-    ]
-  },
-  {
     "app": "twitch",
     "source": "seythegamer",
     "channel": "prerelease",
@@ -143,26 +59,6 @@
       "channel-migration",
       "force-rebuild",
       "new-entry"
-    ]
-  },
-  {
-    "app": "dialer",
-    "source": "taknok",
-    "channel": "prerelease",
-    "app_version": "20.3.0",
-    "patch_version": "1.2.0-dev.2",
-    "kind": "download",
-    "failed_patches": [],
-    "error": "no mirror had this app version",
-    "at": "2026-12-07T06:51:08Z",
-    "cli": "revanced-cli 6.0.0",
-    "remembered": false,
-    "run_number": 110,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
-    "trigger": "workflow_dispatch",
-    "force": true,
-    "reasons": [
-      "full-rebuild: no manifest in existing release (first incremental run)"
     ]
   },
   {

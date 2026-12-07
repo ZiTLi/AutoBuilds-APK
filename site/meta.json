@@ -17,7 +17,7 @@
   "pinterest": {"category": "Соцсети и общение"}, "discord": {"category": "Соцсети и общение"}, "telegram": {"category": "Соцсети и общение"},
   "viber": {"category": "Соцсети и общение", "description": "Viber без рекламы и аналитики: сохранение удалённых сообщений и исчезающих медиа, функции Viber Plus, скрытие лишних вкладок и промо.", "description_en": "Viber without ads or analytics: keeps deleted messages and disappearing media, Viber Plus features, hides extra tabs and promos."}, "kakaotalk": {"category": "Соцсети и общение"}, "pixiv": {"category": "Соцсети и общение"},
   "letterboxd": {"category": "Соцсети и общение"}, "truecaller": {"category": "Соцсети и общение"}, "eyecon": {"category": "Соцсети и общение"},
-  "dialer": {"category": "Соцсети и общение"}, "proton-mail": {"category": "Соцсети и общение"},
+  "proton-mail": {"category": "Соцсети и общение"},
   "lightroom": {"category": "Фото"}, "meme": {"category": "Фото"}, "wallcraft": {"category": "Персонализация"},
   "documentscanner": {"category": "Офис и документы"}, "camscanner": {"category": "Офис и документы"}, "xodo": {"category": "Офис и документы"},
   "ticktick": {"category": "Офис и документы"}, "my-expenses": {"category": "Офис и документы"}, "splitwise": {"category": "Офис и документы"},
