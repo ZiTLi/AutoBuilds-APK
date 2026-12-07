@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       force_full_rebuild:
-        description: "Force: rebuild and publish every Release app"
+        description: "Force: rebuild every Release app; also every Pre-release app when Update all is selected"
         type: boolean
         required: false
         default: false
