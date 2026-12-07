@@ -385,6 +385,54 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  merge-shared-download-cache:
+    name: Merge Shared Tool Cache
+    needs: [check-updates, build-apps]
+    if: >-
+      always() &&
+      needs.check-updates.result == 'success' &&
+      needs.check-updates.outputs.has_updates == 'true' &&
+      (needs.build-apps.result == 'success' || needs.build-apps.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Restore Shared Tool Cache
+        id: shared-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ./shared-resources
+          key: downloads-tools-none
+          restore-keys: |
+            downloads-tools-
+
+      - name: Download Shared Tool Cache Deltas
+        uses: actions/download-artifact@v7
+        with:
+          pattern: shared-tool-cache-*
+          path: ./resource-deltas
+          merge-multiple: true
+
+      - name: Merge Shared Tool Cache Deltas
+        id: shared-key
+        run: |
+          mkdir -p ./shared-resources
+          if [ -d ./resource-deltas ]; then
+            while IFS= read -r -d '' dir; do
+              name=$(basename "$dir")
+              mkdir -p "./shared-resources/$name"
+              cp -an "$dir/." "./shared-resources/$name/"
+            done < <(find ./resource-deltas -mindepth 1 -maxdepth 1 -type d -print0)
+          fi
+          sum=$(cd ./shared-resources && find . -type f -printf '%P %s\\n' | sort | sha256sum | cut -c1-16)
+          echo "key=downloads-tools-$sum" >> "$GITHUB_OUTPUT"
+
+      - name: Save Shared Tool Cache
+        if: steps.shared-key.outputs.key != steps.shared-cache.outputs.cache-matched-key
+        uses: actions/cache/save@v6
+        with:
+          path: ./shared-resources
+          key: ${{ steps.shared-key.outputs.key }}
+
   publish-app-releases:
     name: Publish Independent App Releases
     needs: [check-updates, build-apps]
