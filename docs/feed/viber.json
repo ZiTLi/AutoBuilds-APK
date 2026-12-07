@@ -6,15 +6,15 @@
   "channel": "prerelease",
   "package_id": "com.viber.voip",
   "app_version": "29.6.0.0",
-  "patch_version": "1.99.0-dev.1",
-  "version_name": "29.6.0.0 v1.99.0-dev.1",
-  "release_tag": "viber-v29.6.0.0-v1.99.0-dev.1",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/viber-v29.6.0.0-v1.99.0-dev.1",
+  "patch_version": "1.99.0",
+  "version_name": "29.6.0.0 v1.99.0",
+  "release_tag": "viber-v29.6.0.0-v1.99.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/viber-v29.6.0.0-v1.99.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "viber-v29.6.0.0-v1.99.0-dev.1.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/viber-v29.6.0.0-v1.99.0-dev.1/viber-v29.6.0.0-v1.99.0-dev.1.apk"
+      "name": "viber-v29.6.0.0-v1.99.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/viber-v29.6.0.0-v1.99.0/viber-v29.6.0.0-v1.99.0.apk"
     }
   ]
 }

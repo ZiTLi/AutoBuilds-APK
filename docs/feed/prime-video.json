@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "prime-video",
+  "app_name": "prime-video",
+  "source": "semicoloncolonel",
+  "channel": "prerelease",
+  "package_id": "com.amazon.avod.thirdpartyclient",
+  "app_version": "3.0.483.1847",
+  "patch_version": "1.3.0-dev.82",
+  "version_name": "3.0.483.1847 v1.3.0-dev.82",
+  "release_tag": "prime-video-v3.0.483.1847-v1.3.0-dev.82",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/prime-video-v3.0.483.1847-v1.3.0-dev.82",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "prime-video-v3.0.483.1847-v1.3.0-dev.82.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/prime-video-v3.0.483.1847-v1.3.0-dev.82/prime-video-v3.0.483.1847-v1.3.0-dev.82.apk"
+    }
+  ]
+}

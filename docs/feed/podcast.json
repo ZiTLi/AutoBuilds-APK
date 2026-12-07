@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "podcast",
+  "app_name": "podcast",
+  "source": "waylo",
+  "channel": "prerelease",
+  "package_id": "com.bambuna.podcastaddict",
+  "app_version": "2026.16",
+  "patch_version": "1.4.0",
+  "version_name": "2026.16 v1.4.0",
+  "release_tag": "podcast-v2026.16-v1.4.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/podcast-v2026.16-v1.4.0",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "podcast-v2026.16-v1.4.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/podcast-v2026.16-v1.4.0/podcast-v2026.16-v1.4.0.apk"
+    }
+  ]
+}

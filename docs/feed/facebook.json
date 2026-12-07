@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "facebook",
+  "app_name": "facebook",
+  "source": "hushfacebook",
+  "channel": "prerelease",
+  "package_id": "com.facebook.katana",
+  "app_version": "589.0.0.103.55",
+  "patch_version": "0.27.0",
+  "version_name": "589.0.0.103.55 v0.27.0",
+  "release_tag": "facebook-v589.0.0.103.55-v0.27.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/facebook-v589.0.0.103.55-v0.27.0",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "facebook-v589.0.0.103.55-v0.27.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/facebook-v589.0.0.103.55-v0.27.0/facebook-v589.0.0.103.55-v0.27.0.apk"
+    }
+  ]
+}

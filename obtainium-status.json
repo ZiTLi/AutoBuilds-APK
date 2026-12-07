@@ -48,12 +48,84 @@
     "display_name": "Rar"
   },
   {
+    "id": "app.morphe.android.apps.youtube.music",
+    "slug": "youtube-music-morphe",
+    "app_name": "youtube-music",
+    "source": "morphe",
+    "channel": "prerelease",
+    "display_name": "YouTube Music (morphe)"
+  },
+  {
+    "id": "com.pinterest",
+    "slug": "pinterest",
+    "app_name": "pinterest",
+    "source": "hushpinterest",
+    "channel": "prerelease",
+    "display_name": "Pinterest"
+  },
+  {
     "id": "com.soundcloud.android",
     "slug": "soundcloud",
     "app_name": "soundcloud",
     "source": "2kshoka",
     "channel": "prerelease",
     "display_name": "Soundcloud"
+  },
+  {
+    "id": "com.adobe.lrmobile",
+    "slug": "lightroom",
+    "app_name": "lightroom",
+    "source": "mightymich",
+    "channel": "prerelease",
+    "display_name": "Lightroom"
+  },
+  {
+    "id": "videoeditor.videorecorder.screenrecorder",
+    "slug": "xrecorder",
+    "app_name": "xrecorder",
+    "source": "rimixyz",
+    "channel": "prerelease",
+    "display_name": "Xrecorder"
+  },
+  {
+    "id": "com.google.android.apps.magazines.morphe",
+    "slug": "google-news",
+    "app_name": "google-news",
+    "source": "waylo",
+    "channel": "prerelease",
+    "display_name": "Google News"
+  },
+  {
+    "id": "com.facebook.orca",
+    "slug": "messenger",
+    "app_name": "messenger",
+    "source": "hushmessenger",
+    "channel": "prerelease",
+    "display_name": "Messenger"
+  },
+  {
+    "id": "com.amazon.avod.thirdpartyclient",
+    "slug": "prime-video",
+    "app_name": "prime-video",
+    "source": "semicoloncolonel",
+    "channel": "prerelease",
+    "display_name": "Prime Video"
+  },
+  {
+    "id": "ch.protonvpn.android",
+    "slug": "proton-vpn",
+    "app_name": "proton-vpn",
+    "source": "hxreborn",
+    "channel": "prerelease",
+    "display_name": "Proton Vpn"
+  },
+  {
+    "id": "com.instagram.barcelona.morphe",
+    "slug": "threads",
+    "app_name": "threads",
+    "source": "chiggi",
+    "channel": "prerelease",
+    "display_name": "Threads"
   },
   {
     "id": "org.telegram.messenger",
@@ -64,12 +136,60 @@
     "display_name": "Telegram"
   },
   {
+    "id": "com.teslacoilsw.launcher",
+    "slug": "nova",
+    "app_name": "nova",
+    "source": "dropped",
+    "channel": "prerelease",
+    "display_name": "Nova"
+  },
+  {
+    "id": "com.bambuna.podcastaddict",
+    "slug": "podcast",
+    "app_name": "podcast",
+    "source": "waylo",
+    "channel": "prerelease",
+    "display_name": "Podcast"
+  },
+  {
     "id": "com.twitter.android",
     "slug": "x-new",
     "app_name": "x-new",
     "source": "piko-dev",
     "channel": "prerelease",
     "display_name": "X New"
+  },
+  {
+    "id": "org.ungoogled.android.apps.maps",
+    "slug": "google-maps",
+    "app_name": "google-maps",
+    "source": "bearinmindcat",
+    "channel": "prerelease",
+    "display_name": "Google Maps"
+  },
+  {
+    "id": "com.facebook.katana",
+    "slug": "facebook",
+    "app_name": "facebook",
+    "source": "hushfacebook",
+    "channel": "prerelease",
+    "display_name": "Facebook"
+  },
+  {
+    "id": "com.discord",
+    "slug": "discord",
+    "app_name": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "display_name": "Discord"
+  },
+  {
+    "id": "tv.twitch.android.app",
+    "slug": "twitch",
+    "app_name": "twitch",
+    "source": "lurk",
+    "channel": "prerelease",
+    "display_name": "Twitch"
   },
   {
     "id": "com.viber.voip",
@@ -80,11 +200,67 @@
     "display_name": "Viber"
   },
   {
+    "id": "com.truecaller",
+    "slug": "truecaller",
+    "app_name": "truecaller",
+    "source": "heval",
+    "channel": "prerelease",
+    "display_name": "Truecaller"
+  },
+  {
+    "id": "com.instagram.barcelona",
+    "slug": "threads-hush",
+    "app_name": "threads",
+    "source": "hushthreads",
+    "channel": "prerelease",
+    "display_name": "Threads (hush)"
+  },
+  {
+    "id": "org.telegram.plus",
+    "slug": "plus-messenger",
+    "app_name": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "display_name": "Plus Messenger"
+  },
+  {
+    "id": "com.instagram.android",
+    "slug": "instagram-hushgram",
+    "app_name": "instagram",
+    "source": "hushgram",
+    "channel": "prerelease",
+    "display_name": "Instagram (hushgram)"
+  },
+  {
+    "id": "com.zhiliaoapp.musically",
+    "slug": "tiktok-hushfeed",
+    "app_name": "tiktok",
+    "source": "hushfeed",
+    "channel": "prerelease",
+    "display_name": "TikTok (hushfeed)"
+  },
+  {
     "id": "com.waze",
     "slug": "waze",
     "app_name": "waze",
     "source": "waze",
     "channel": "prerelease",
     "display_name": "Waze"
+  },
+  {
+    "id": "app.zaxor.android.apps.maps",
+    "slug": "google-maps-kazexor",
+    "app_name": "google-maps",
+    "source": "kazexor",
+    "channel": "prerelease",
+    "display_name": "Google Maps (kazexor)"
+  },
+  {
+    "id": "net.osmand",
+    "slug": "osmand",
+    "app_name": "osmand",
+    "source": "heval",
+    "channel": "prerelease",
+    "display_name": "Osmand"
   }
 ]

@@ -6,15 +6,15 @@
   "channel": "release",
   "package_id": "cn.wps.moffice_eng",
   "app_version": "26.11.2",
-  "patch_version": "1.4.0-dev.1",
-  "version_name": "26.11.2 v1.4.0-dev.1",
-  "release_tag": "wps-office-v26.11.2-v1.4.0-dev.1",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/wps-office-v26.11.2-v1.4.0-dev.1",
+  "patch_version": "1.4.0",
+  "version_name": "26.11.2 v1.4.0",
+  "release_tag": "wps-office-v26.11.2-v1.4.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/wps-office-v26.11.2-v1.4.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "wps-office-v26.11.2-v1.4.0-dev.1.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/wps-office-v26.11.2-v1.4.0-dev.1/wps-office-v26.11.2-v1.4.0-dev.1.apk"
+      "name": "wps-office-v26.11.2-v1.4.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/wps-office-v26.11.2-v1.4.0/wps-office-v26.11.2-v1.4.0.apk"
     }
   ]
 }

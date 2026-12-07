@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "threads-hush",
+  "app_name": "threads",
+  "source": "hushthreads",
+  "channel": "prerelease",
+  "package_id": "com.instagram.barcelona",
+  "app_version": "457.0.0.57.74",
+  "patch_version": "0.0.19",
+  "version_name": "457.0.0.57.74 v0.0.19",
+  "release_tag": "threads-hush-v457.0.0.57.74-v0.0.19",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/threads-hush-v457.0.0.57.74-v0.0.19",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "threads-hush-v457.0.0.57.74-v0.0.19.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/threads-hush-v457.0.0.57.74-v0.0.19/threads-hush-v457.0.0.57.74-v0.0.19.apk"
+    }
+  ]
+}

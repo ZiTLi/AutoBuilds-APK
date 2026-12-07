@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "threads",
+  "app_name": "threads",
+  "source": "chiggi",
+  "channel": "prerelease",
+  "package_id": "com.instagram.barcelona.morphe",
+  "app_version": "434.0.0.41.74",
+  "patch_version": "1.27.8",
+  "version_name": "434.0.0.41.74 v1.27.8",
+  "release_tag": "threads-v434.0.0.41.74-v1.27.8",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/threads-v434.0.0.41.74-v1.27.8",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "threads-v434.0.0.41.74-v1.27.8.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/threads-v434.0.0.41.74-v1.27.8/threads-v434.0.0.41.74-v1.27.8.apk"
+    }
+  ]
+}

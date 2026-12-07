@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "lightroom",
+  "app_name": "lightroom",
+  "source": "mightymich",
+  "channel": "prerelease",
+  "package_id": "com.adobe.lrmobile",
+  "app_version": "12.0.02",
+  "patch_version": "1.19.0",
+  "version_name": "12.0.02 v1.19.0",
+  "release_tag": "lightroom-v12.0.02-v1.19.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/lightroom-v12.0.02-v1.19.0",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "lightroom-v12.0.02-v1.19.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/lightroom-v12.0.02-v1.19.0/lightroom-v12.0.02-v1.19.0.apk"
+    }
+  ]
+}
