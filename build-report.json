@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T16:52:57Z",
+  "updated_at": "2026-12-07T17:55:39Z",
   "apps": {
     "discord|venus|prerelease": {
       "app": "discord",
@@ -293,6 +293,28 @@
       "reasons": [
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
+    },
+    "samsung-notes|notes-morphe-patches|prerelease": {
+      "app": "samsung-notes",
+      "source": "notes-morphe-patches",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-07T17:54:38Z",
+      "run_number": 4,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47884037276",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "4.4.48.15",
+        "patch_version": "1.4.0",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "1.4.0",
+        "app_version": "4.4.48.15",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": []
     },
     "soundcloud|2kshoka|prerelease": {
       "app": "soundcloud",

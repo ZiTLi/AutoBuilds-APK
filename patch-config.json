@@ -163,7 +163,8 @@
     {
       "app_name": "samsung-notes",
       "source": "notes-morphe-patches",
-      "channel": "prerelease"
+      "channel": "prerelease",
+      "last_channel": "prerelease"
     }
   ]
 }

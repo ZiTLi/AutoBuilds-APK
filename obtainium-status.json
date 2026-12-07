@@ -198,5 +198,13 @@
     "source": "heval",
     "channel": "prerelease",
     "display_name": "Osmand"
+  },
+  {
+    "id": "com.samsung.android.app.notes",
+    "slug": "samsung-notes",
+    "app_name": "samsung-notes",
+    "source": "notes-morphe-patches",
+    "channel": "prerelease",
+    "display_name": "Samsung Notes"
   }
 ]

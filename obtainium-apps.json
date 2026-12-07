@@ -173,5 +173,12 @@
     "author": "ZiTLi",
     "name": "Osmand",
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)osmand-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])osmand-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
+    "id": "com.samsung.android.app.notes",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/samsung-notes.html",
+    "author": "ZiTLi",
+    "name": "Samsung Notes",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)samsung\\\\-notes-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])samsung\\\\-notes-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]
