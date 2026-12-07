@@ -298,6 +298,7 @@ jobs:
               data["source_config"],
               data["app_config"],
               data["patch_selection"],
+              data["site_meta_config"],
               "patch-config.json",
               "arch-config.json",
           ]
@@ -310,7 +311,7 @@ jobs:
           print("\\n".join(required))
           PY
 
-          git add $(python -c 'import json; d=json.load(open("manual-updater-test-preparation.json")); print(" ".join([d["source_config"], d["app_config"], d["patch_selection"], "patch-config.json", "arch-config.json"]))')
+          git add $(python -c 'import json; d=json.load(open("manual-updater-test-preparation.json")); print(" ".join([d["source_config"], d["app_config"], d["patch_selection"], d["site_meta_config"], "patch-config.json", "arch-config.json"]))')
           if git diff --cached --quiet; then
             echo "No repository configuration changes to commit."
           else
