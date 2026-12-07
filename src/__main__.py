@@ -457,6 +457,7 @@ def _run_build_once(
                     f"patches require {wanted_code}"
                 )
                 cached.unlink(missing_ok=True)
+                download_cache.discard_apk(app_name, ver, arch, wanted_code)
             else:
                 downloader.set_apk_metadata(cached_meta)
                 return cached, "cache", compat_errors
