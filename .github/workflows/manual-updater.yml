@@ -1,8 +1,7 @@
-# EXPERIMENTAL: isolated build-only workflow. Does not publish releases or update Obtainium.
-name: test — Manual Updater
+name: Manual Updater
 
 concurrency:
-  group: manual-updater-test
+  group: app-channel-publication
   cancel-in-progress: false
 
 on:
@@ -35,6 +34,11 @@ on:
         required: false
         type: boolean
         default: false
+      publish_release:
+        description: 'Publish/replace the APK in the dedicated app release and sync Obtainium/site data'
+        required: true
+        type: boolean
+        default: true
 
 jobs:
   manual-build:
@@ -341,8 +345,76 @@ jobs:
       - name: Upload Manual Build Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: manual-updater-test-output
+          name: manual-updater-output
           path: manual-output/
           if-no-files-found: error
           retention-days: 1
 
+  publish-manual-release:
+    name: Publish Dedicated App Release and Sync Obtainium
+    needs: manual-build
+    if: inputs.publish_release == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Download Manual Build Artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: manual-updater-output
+          path: ./manual-output
+
+      - name: Publish Dedicated Release and Sync Obtainium
+        env:
+          APP_NAME: ${{ needs.manual-build.outputs.app_name }}
+          SOURCE: ${{ needs.manual-build.outputs.source }}
+          CHANNEL: ${{ needs.manual-build.outputs.channel }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python scripts/publish_app_release.py \
+            --app "$APP_NAME" \
+            --source "$SOURCE" \
+            --channel "$CHANNEL" \
+            --apks-dir ./manual-output/apks \
+            --records-dir ./manual-output/build_records \
+            --planner-manifest ./manual-output/new_manifest.json \
+            --allow-partial-arches
+          python scripts/resolve_manual_channel.py --app "$APP_NAME" --source "$SOURCE"
+          python scripts/record_channel_publication.py --app "$APP_NAME" --source "$SOURCE" --channel "$CHANNEL"
+
+          python scripts/download_app_manifests.py
+          python scripts/update_obtainium.py
+          # The site's build report shows manual builds too.
+          python scripts/merge_build_report.py ./manual-output/build_report
+
+          git add patch-config.json docs/feed obtainium-apps.json obtainium-status.json
+          [ -f build-report.json ] && git add build-report.json
+          if git diff --cached --quiet; then
+            echo "Obtainium list is already up to date."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update Obtainium app list after manual release"
+            bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
+          fi
