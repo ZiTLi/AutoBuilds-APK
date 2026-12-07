@@ -178,6 +178,16 @@ jobs:
           echo "source=$SRC" >> "$GITHUB_OUTPUT"
           echo "Resolved manual target: $APP / $SRC"
 
+      - name: Restore Download Cache
+        # APKs and patch/CLI files from earlier runs (src/download_cache.py).
+        id: dl-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/autobuilds
+          key: manual-updater-test-downloads-${{ steps.resolve-target.outputs.app_name }}-${{ steps.resolve-target.outputs.source }}-none
+          restore-keys: |
+            manual-updater-test-downloads-${{ steps.resolve-target.outputs.app_name }}-${{ steps.resolve-target.outputs.source }}-
+
       - name: Prepare target and validate Morphe compatibility
         env:
           APP_NAME: ${{ steps.resolve-target.outputs.app_name }}
@@ -195,15 +205,6 @@ jobs:
           [ -z "$APP_STORE_SLUG" ] || args+=(--app-store-slug "$APP_STORE_SLUG")
           python scripts/prepare_manual_updater.py "${args[@]}"
 
-      - name: Restore Download Cache
-        # APKs and patch/CLI files from earlier runs (src/download_cache.py).
-        id: dl-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.cache/autobuilds
-          key: manual-updater-test-manual-updater-test-downloads-${{ steps.resolve-target.outputs.app_name }}-${{ steps.resolve-target.outputs.source }}-none
-          restore-keys: |
-            downloads-${{ steps.resolve-target.outputs.app_name }}-${{ steps.resolve-target.outputs.source }}-
 
       - name: Resolve release channel
         id: resolve-channel
