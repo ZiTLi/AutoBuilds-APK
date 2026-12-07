@@ -41,6 +41,7 @@ def parse_github_repo(value: str) -> tuple[str, str]:
         parts = raw.strip("/").split("/")
     if len(parts) != 2 or not all(re.fullmatch(r"[A-Za-z0-9_.-]+", part) for part in parts):
         raise ValueError(f"Invalid GitHub repository: {value!r}; expected owner/repository")
+    parts[1] = parts[1].removesuffix(".git")
     return parts[0], parts[1]
 
 
@@ -81,6 +82,17 @@ def prepare_target(
         raise ValueError(f"Invalid source slug: {source!r}")
     if package_id and not PACKAGE_RE.fullmatch(package_id):
         raise ValueError(f"Invalid Android package ID: {package_id!r}")
+    existing_app_config = find_app_config(app)
+    if existing_app_config is not None:
+        existing_package = str(existing_app_config[2].get("package") or "").strip()
+        if not existing_package:
+            raise ValueError(f"Existing {existing_app_config[0]} config has no package ID: {existing_app_config[1]}")
+        if package_id and existing_package.lower() != package_id.lower():
+            raise ValueError(
+                f"Package ID mismatch: {existing_app_config[1]} contains {existing_package!r}, "
+                f"but package_id input is {package_id!r}. Existing config was not changed."
+            )
+        package_id = existing_package
     if not SLUG_RE.fullmatch(app_store_slug):
         raise ValueError(f"Invalid APKPure app slug: {app_store_slug!r}")
 
@@ -88,7 +100,7 @@ def prepare_target(
     source_path = utils.find_config_file(Path("sources"), source)
     if source_path is None:
         if not package_id:
-            raise ValueError("package_id is required when creating a new app configuration")
+            raise ValueError("package_id is required when no APK provider config exists")
         owner, repo = parse_github_repo(source_repo)
         source_path = Path("sources") / f"{source}.json"
         source_data = [
@@ -119,7 +131,7 @@ def prepare_target(
                 )
         print(f"Using existing source config unchanged: {source_path}")
 
-    app_config = find_app_config(app)
+    app_config = existing_app_config
     if app_config is None:
         if not package_id:
             raise ValueError("package_id is required when no APK provider config exists")
@@ -130,15 +142,6 @@ def prepare_target(
         print(f"Created temporary APKPure config: {app_path}")
     else:
         provider, app_path, app_data = app_config
-        configured_package = str(app_data.get("package") or "").strip()
-        if not configured_package:
-            raise ValueError(f"Existing {provider} config has no package ID: {app_path}")
-        if package_id and configured_package.lower() != package_id.lower():
-            raise ValueError(
-                f"Package ID mismatch: {app_path} contains {configured_package!r}, "
-                f"but package_id input is {package_id!r}. Existing config was not changed."
-            )
-        package_id = configured_package
         print(f"Using existing {provider} app config unchanged: {app_path}")
 
     patch_selection = Path("patches") / f"{app}-{source}.txt"
