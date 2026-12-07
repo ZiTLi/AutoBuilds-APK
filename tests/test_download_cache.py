@@ -29,6 +29,21 @@ def test_apk_round_trip_copies_into_the_working_directory(tmp_path, monkeypatch)
         assert download_cache.get_apk("reddit", "2026.48.0", "universal", 123)[0] is None
 
 
+
+def test_discard_apk_removes_the_persistent_cache_entry(tmp_path, monkeypatch):
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    with mock.patch.dict(os.environ, {"DOWNLOAD_CACHE_DIR": str(tmp_path / "cache"), "DOWNLOAD_CACHE": ""}):
+        apk = work / "messenger.apk"
+        apk.write_bytes(b"wrong build")
+        download_cache.put_apk("messenger", "580.0.0.49.91", "arm64-v8a", 346013387, apk)
+        cached, _ = download_cache.get_apk("messenger", "580.0.0.49.91", "arm64-v8a", 346013387)
+        assert cached is not None
+        cached.unlink()
+        download_cache.discard_apk("messenger", "580.0.0.49.91", "arm64-v8a", 346013387)
+        assert download_cache.get_apk("messenger", "580.0.0.49.91", "arm64-v8a", 346013387)[0] is None
+
 def test_old_versions_are_pruned(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with mock.patch.dict(os.environ, {"DOWNLOAD_CACHE_DIR": str(tmp_path / "cache"), "DOWNLOAD_CACHE": ""}):
