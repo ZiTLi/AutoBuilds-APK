@@ -92,7 +92,14 @@ jobs:
             DEV_DIR="$RUNNER_TEMP/plan-prerelease"
             mkdir -p "$DEV_DIR"
             for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$AUTO_DIR/$f"; done
-            CHANNEL=prerelease SKIP_UNPUBLISHED=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
+            # A forced rebuild includes every configured Pre-release pair,
+            # including pairs that have never been published. Without force,
+            # keep the daily/manual refresh limited to existing publications.
+            if [ "${{ inputs.force_full_rebuild }}" = "true" ]; then
+              CHANNEL=prerelease FORCE_FULL_REBUILD=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
+            else
+              CHANNEL=prerelease SKIP_UNPUBLISHED=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
+            fi
             for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$DEV_DIR/$f"; done
             jq -c -s 'add' "$AUTO_DIR/build_matrix.json" "$DEV_DIR/build_matrix.json" > build_matrix.json
             jq -c -s 'add' "$AUTO_DIR/carry_over.json" "$DEV_DIR/carry_over.json" > carry_over.json
