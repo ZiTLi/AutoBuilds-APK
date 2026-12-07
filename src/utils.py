@@ -268,7 +268,7 @@ def remember_patch_required_version_code(output: str, version: str, arch: str | 
     if not output or not version:
         return None
     version_match = re.search(
-        rf"{re.escape(version)}\\s+APK\\s*\\(\\s*version code\\s+(\\d+)",
+        rf"{re.escape(version)}\s+APK\s*\(\s*version code\s+(\d+)",
         output,
         re.IGNORECASE,
     )
