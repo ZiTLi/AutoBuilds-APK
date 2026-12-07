@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 helpers = runpy.run_path(str(ROOT / "scripts" / "record_build.py"))
 is_app_build_output = helpers["is_app_build_output"]
 extract_version = helpers["extract_version_from_filename"]
+parse_version_code = helpers["extract_version_code"]
 
 
 def _load_check_app_updates():
