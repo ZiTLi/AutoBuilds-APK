@@ -60,6 +60,21 @@ on:
         required: false
         type: string
         default: ''
+      package_id:
+        description: 'Android package ID for a new app (e.g. com.example.app); required only when no app config exists'
+        required: false
+        type: string
+        default: ''
+      source_repo:
+        description: 'GitHub Morphe patch repository (owner/repository or URL); required only when no source config exists'
+        required: false
+        type: string
+        default: ''
+      app_store_slug:
+        description: 'APKPure app slug for a new app config (leave empty to use the app slug)'
+        required: false
+        type: string
+        default: ''
       version:
         description: 'Specific app version (leave empty for latest)'
         required: false
@@ -162,6 +177,23 @@ jobs:
           echo "app_name=$APP" >> "$GITHUB_OUTPUT"
           echo "source=$SRC" >> "$GITHUB_OUTPUT"
           echo "Resolved manual target: $APP / $SRC"
+
+      - name: Prepare target and validate Morphe compatibility
+        env:
+          APP_NAME: ${{ steps.resolve-target.outputs.app_name }}
+          SOURCE: ${{ steps.resolve-target.outputs.source }}
+          PACKAGE_ID: ${{ inputs.package_id }}
+          SOURCE_REPO: ${{ inputs.source_repo }}
+          APP_STORE_SLUG: ${{ inputs.app_store_slug }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          args=(--app "$APP_NAME" --source "$SOURCE")
+          [ -z "$PACKAGE_ID" ] || args+=(--package-id "$PACKAGE_ID")
+          [ -z "$SOURCE_REPO" ] || args+=(--source-repo "$SOURCE_REPO")
+          [ -z "$APP_STORE_SLUG" ] || args+=(--app-store-slug "$APP_STORE_SLUG")
+          python scripts/prepare_manual_updater.py "${args[@]}"
 
       - name: Restore Download Cache
         # APKs and patch/CLI files from earlier runs (src/download_cache.py).
@@ -312,6 +344,9 @@ jobs:
           cp build_records/*.json manual-output/build_records/
           test -s new_manifest.json
           cp new_manifest.json manual-output/new_manifest.json
+          if [ -s manual-updater-test-preparation.json ]; then
+            cp manual-updater-test-preparation.json manual-output/
+          fi
           if compgen -G "build_report/*.json" > /dev/null; then
             mkdir -p manual-output/build_report
             cp build_report/*.json manual-output/build_report/
