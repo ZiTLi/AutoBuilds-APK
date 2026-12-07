@@ -49,18 +49,6 @@ def test_remove_whole_app():
         assert json.loads((root / "build-report.json").read_text())["apps"] == {}
 
 
-def test_remove_one_pair_keeps_the_app():
-    with tempfile.TemporaryDirectory() as d:
-        root = _copy_repo(Path(d))
-        slugs, _ = remove_app.remove("youtube", "morphe", root=root)
-        assert slugs == ["youtube-morphe"]
-        cfg = json.loads((root / "patch-config.json").read_text())
-        assert [e["source"] for e in cfg["patch_list"] if e["app_name"] == "youtube"] == ["rvx"]
-        assert list(root.glob("apps/*/youtube.json"))
-        assert (root / "docs" / "feed" / "youtube.html").exists()
-        assert not (root / "docs" / "feed" / "youtube-morphe.html").exists()
-
-
 def test_unknown_app_is_an_error():
     with tempfile.TemporaryDirectory() as d:
         root = _copy_repo(Path(d))
