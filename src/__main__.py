@@ -420,8 +420,44 @@ def _run_build_once(
             build_report.note(v, bundle_version, "pair-remembered",
                               detail=f"already failed with {current_tool or 'this tool'}")
         candidates = [v for v in candidates if v not in known_bad]
-        allowed = [v for v in candidates if floor.pair_allowed(v, bundle_version)]
+        try:
+            published_codes = json.loads(getenv("PREVIOUS_BUILT_VERSION_CODES") or "{}")
+            if not isinstance(published_codes, dict):
+                published_codes = {}
+        except (TypeError, json.JSONDecodeError):
+            published_codes = {}
+
+        def _published_code_for_arch(target_arch: str) -> int | None:
+            keys = [target_arch]
+            if target_arch in ("universal", "noarch"):
+                keys.extend(("arm64-v8a", "universal"))
+            for key in keys:
+                value = published_codes.get(key)
+                if isinstance(value, int) and value > 0:
+                    return value
+            return None
+
+        allowed = [
+            v for v in candidates
+            if floor.pair_allowed(
+                v,
+                bundle_version,
+                utils.preferred_version_code(arch),
+                _published_code_for_arch(arch),
+            )
+        ]
         dropped = [v for v in candidates if v not in allowed]
+        if any(
+            floor.app_version == v
+            and release_floor.compare_patch_versions(bundle_version, floor.patch_version) == 0
+            and utils.preferred_version_code(arch) is not None
+            and _published_code_for_arch(arch) != utils.preferred_version_code(arch)
+            for v in allowed
+        ):
+            logging.warning(
+                f"Published {floor.describe()} uses a different or unrecorded APK versionCode; "
+                f"retrying with patch-required versionCode {utils.preferred_version_code(arch)}"
+            )
         for v in dropped:
             build_report.note(v, bundle_version, "floor",
                               detail=f"not newer than the published {floor.describe()}")
