@@ -192,7 +192,7 @@ class BotPushRetryTest(unittest.TestCase):
         for name in ("patch.yml", "manual-updater.yml", "remove-app.yml", "reset-releases.yml"):
             text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
             plain = [line for line in text.splitlines()
-                     if re.match(r"^\\s*git push(?:\\s|$)", line)]
+                     if re.match(r"^\s*git push(?:\s|$)", line)]
             self.assertEqual(plain, [], name)
             self.assertIn("scripts/git_push_retry.sh", text, name)
 
