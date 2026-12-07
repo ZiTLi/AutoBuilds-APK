@@ -87,6 +87,10 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: docs
+      # The Pages artifact can take a few seconds to become visible to the
+      # deploy API after upload. Avoid the immediate metadata lookup race.
+      - name: Wait for Pages artifact registration
+        run: sleep 10
       # GitHub Pages occasionally answers "Deployment failed, try again
       # later". Retry instead of leaving the previous site up (it may still
       # list an app that was just removed). The retries reuse the artifact
