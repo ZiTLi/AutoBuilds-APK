@@ -158,8 +158,7 @@
     {
       "app_name": "obsidian",
       "source": "patchlab",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "samsung-notes",
