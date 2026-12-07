@@ -242,25 +242,32 @@ _VERSION_CODE_ARCH = {
     "x86_64": "x86_64",
     "x86": "x86",
 }
-_supported_version_codes: dict[str, int] = {}
+_supported_version_codes: dict[tuple[str, str], int] = {}
 _required_version_codes: dict[tuple[str, str], int] = {}
 
 
 def remember_version_codes(cli_output: str) -> None:
-    """Record the ABI -> versionCode pairs the patch CLI declares.
+    """Record versionCode values against the exact app version and ABI.
 
-    Morphe CLI prints e.g. ``588.0.0.42.55 [versionCodes: ARM64_V8A=707615136,
-    ARMEABI_V7A=707615135] (123 patches)``. A store can publish several builds
-    for one version string (different uploads/rollouts), and only the declared
-    versionCode is the build the patches were made against. Mirrors use this to
-    pick the matching variant instead of whichever row happens to be first.
+    Morphe lists several compatible app versions in one output. Each line may
+    carry its own [versionCodes: ...] block; codes must never leak from the
+    last listed version into every candidate version.
     """
     _supported_version_codes.clear()
     _required_version_codes.clear()
-    for abi, code in _VERSION_CODE_RE.findall(cli_output or ""):
-        arch = _VERSION_CODE_ARCH.get(abi.lower())
-        if arch:
-            _supported_version_codes[arch] = int(code)
+    for line in (cli_output or "").splitlines():
+        match = re.match(
+            r"^\s*([0-9][^\s\[]*)\s+\[versionCodes:\s*([^\]]+)\]",
+            line,
+            re.IGNORECASE,
+        )
+        if not match:
+            continue
+        version, codes = match.group(1).strip(), match.group(2)
+        for abi, code in _VERSION_CODE_RE.findall(codes):
+            arch = _VERSION_CODE_ARCH.get(abi.lower())
+            if arch:
+                _supported_version_codes[(version, arch)] = int(code)
 
 
 def remember_patch_required_version_code(output: str, version: str, arch: str | None) -> int | None:
@@ -293,7 +300,9 @@ def preferred_version_code(arch: str | None, version: str | None = None) -> int 
         normalized = "arm64-v8a"
     if version and (version, normalized) in _required_version_codes:
         return _required_version_codes[(version, normalized)]
-    return _supported_version_codes.get(normalized)
+    if version:
+        return _supported_version_codes.get((version, normalized))
+    return None
 
 
 def downloaded_version_code(path: Path) -> int | None:
