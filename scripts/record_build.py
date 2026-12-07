@@ -151,6 +151,14 @@ def find_aapt() -> str | None:
     return None
 
 
+def parse_version_code(badging_output: str) -> int:
+    """Parse the versionCode from the package line emitted by aapt."""
+    match = re.search(r"(?m)^package:.*?\bversionCode='(\d+)'", badging_output or "")
+    if not match:
+        raise RuntimeError("No versionCode found in aapt badging output")
+    return int(match.group(1))
+
+
 def extract_version_code(apk_path: str | Path) -> int:
     """Read the actual versionCode from the final APK's compiled manifest."""
     apk = Path(apk_path)
@@ -166,10 +174,7 @@ def extract_version_code(apk_path: str | Path) -> int:
     if result.returncode != 0:
         detail = (result.stderr or result.stdout or "no diagnostic output").strip()
         raise RuntimeError(f"aapt could not inspect {apk.name}: {detail}")
-    match = re.search(r"(?m)^package:.*?\bversionCode='(\d+)'", result.stdout)
-    if not match:
-        raise RuntimeError(f"No versionCode found in AndroidManifest.xml: {apk.name}")
-    return int(match.group(1))
+    return parse_version_code(result.stdout)
 
 
 def extract_package_id(apk_path: str | Path) -> str:
