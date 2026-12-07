@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T21:16:13Z",
+  "updated_at": "2026-12-07T21:31:26Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -52,24 +52,26 @@
       "app": "google-maps",
       "source": "kazexor",
       "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-07T21:14:13Z",
-      "run_number": 143,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
+      "status": "published",
+      "at": "2026-12-07T21:30:03Z",
+      "run_number": 144,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47922910901",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "26.49.00.1032234246",
-        "patch_version": "1.62.0"
+        "patch_version": "1.63.0",
+        "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "1.62.0",
+        "patch_version": "1.63.0",
         "app_version": "26.49.00.1032234246",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
-        "patch-source-updated"
+        "patch-source-updated",
+        "patches-behind-release: 1.62.0 < 1.63.0"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -127,9 +129,9 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-07T21:14:28Z",
-      "run_number": 143,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
+      "at": "2026-12-07T21:28:25Z",
+      "run_number": 144,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47922910901",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
@@ -227,9 +229,9 @@
       "source": "plusmessenger",
       "channel": "prerelease",
       "status": "failed",
-      "at": "2026-12-07T21:15:45Z",
-      "run_number": 143,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
+      "at": "2026-12-07T21:30:36Z",
+      "run_number": 144,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47922910901",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
