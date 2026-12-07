@@ -56,8 +56,11 @@ jobs:
       - name: Delete releases and tags
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | [.tag_name, ([.assets[].name] | join(" "))] | @tsv' > releases.tsv
+          if ! gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | [.tag_name, ([.assets[].name] | join(" "))] | @tsv' > releases.tsv; then
+            echo "warning: could not list releases; continuing with repository cleanup"
+            : > releases.tsv
+          fi
           git ls-remote --tags origin | awk '{print $2}' | sed 's#^refs/tags/##' | grep -v '\^{}$' > tags.txt || true
           while read -r slug; do
             [ -n "$slug" ] || continue
