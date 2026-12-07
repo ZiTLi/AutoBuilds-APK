@@ -101,6 +101,7 @@ def github(monkeypatch, tmp_path):
     fake.tmp = tmp_path
     fake.package = PKG
     monkeypatch.setattr(pub, "extract_package_id", lambda apk: fake.package)
+    monkeypatch.setattr(pub, "extract_version_code", lambda apk: 346013387)
     return fake
 
 
