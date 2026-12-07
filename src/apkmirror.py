@@ -891,8 +891,8 @@ def get_download_link(version: str, app_name: str, config: dict, arch: str = Non
                     candidates.append(
                         (
                             _arch_priority(row_text),
-                            _android_priority(row_text),
                             _version_code_priority(row_text),
+                            _android_priority(row_text),
                             idx,
                             link,
                             row_text,
