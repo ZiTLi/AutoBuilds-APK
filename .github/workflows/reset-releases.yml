@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   manage:
@@ -72,10 +73,26 @@ jobs:
             echo "No publication state changes to commit."
           fi
 
+      - name: Clear all GitHub Actions caches
+        if: inputs.mode == 'full_reset'
+        run: |
+          set -euo pipefail
+          gh cache delete --all --repo "$GITHUB_REPOSITORY" --confirm || {
+            echo "::error::Could not clear GitHub Actions caches"
+            exit 1
+          }
+          echo "All repository Actions caches deleted."
+
       - name: Summary
         if: always()
         run: |
           echo "Mode: ${{ inputs.mode }}"
           echo "Confirmation accepted: yes"
           echo "updater-patch is preserved."
-          echo "build-report.json and build-failures.json history is preserved."
+          if [[ "${{ inputs.mode }}" == "full_reset" ]]; then
+            echo "Build history, failed-pair state, generated Obtainium feeds and site catalog were reset."
+            echo "All GitHub Actions caches were cleared."
+            echo "Source configs, app list, patch selections and site metadata were preserved."
+          else
+            echo "Build history and generated site data are preserved."
+          fi
