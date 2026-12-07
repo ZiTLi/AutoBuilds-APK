@@ -159,3 +159,25 @@ def test_resolve_repository_target_requires_mpp_release_asset(monkeypatch):
         assert "no .mpp patch bundle" in str(error)
     else:
         raise AssertionError("Missing .mpp release asset must be rejected")
+
+
+def test_resolve_repo_name_accepts_only_unique_exact_name(monkeypatch):
+    monkeypatch.setattr(prep, "github_api_json", lambda url: {
+        "items": [{"name": "PatchLab", "full_name": "stivencop-lab/PatchLab"}]
+    })
+    assert prep.resolve_repo_name("PatchLab") == "stivencop-lab/PatchLab"
+
+
+def test_resolve_repo_name_rejects_ambiguous_name(monkeypatch):
+    monkeypatch.setattr(prep, "github_api_json", lambda url: {
+        "items": [
+            {"name": "PatchLab", "full_name": "owner-one/PatchLab"},
+            {"name": "PatchLab", "full_name": "owner-two/PatchLab"},
+        ]
+    })
+    try:
+        prep.resolve_repo_name("PatchLab")
+    except ValueError as error:
+        assert "ambiguous" in str(error)
+    else:
+        raise AssertionError("Ambiguous repository name must be rejected")
