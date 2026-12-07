@@ -76,9 +76,9 @@ jobs:
               esac
             done < releases.tsv
             # Tags left without a release: <slug>-v<version>... and dev-<slug>-v...
-            grep -E "^(dev-)?${slug}-v[0-9]" tags.txt | while read -r tag; do
+            while read -r tag; do
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" >/dev/null 2>&1 && echo "deleted tag $tag" || true
-            done
+            done < <(grep -E "^(dev-)?${slug}-v[0-9]" tags.txt || true)
           done < slugs.txt
 
       - name: Delete download caches
