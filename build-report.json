@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T21:31:26Z",
+  "updated_at": "2026-12-07T21:43:48Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -129,9 +129,9 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-07T21:28:25Z",
-      "run_number": 144,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47922910901",
+      "at": "2026-12-07T21:41:23Z",
+      "run_number": 145,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47925257399",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
@@ -229,9 +229,9 @@
       "source": "plusmessenger",
       "channel": "prerelease",
       "status": "failed",
-      "at": "2026-12-07T21:30:36Z",
-      "run_number": 144,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47922910901",
+      "at": "2026-12-07T21:43:07Z",
+      "run_number": 145,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47925257399",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
@@ -523,24 +523,25 @@
       "source": "hxreborn",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T19:15:47Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "at": "2026-12-07T21:42:33Z",
+      "run_number": 145,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47925257399",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "29.6.0.0",
-        "patch_version": "1.100.0-dev.1",
+        "patch_version": "1.100.0-dev.2",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "1.100.0-dev.1",
+        "patch_version": "1.100.0-dev.2",
         "app_version": "29.6.0.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated",
+        "patches-behind-release: 1.100.0-dev.1 < 1.100.0-dev.2"
       ]
     },
     "waze|waze|prerelease": {
