@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "x-new",
+  "app_name": "x-new",
+  "source": "piko-dev",
+  "channel": "prerelease",
+  "package_id": "com.twitter.android",
+  "app_version": "12.48.1-prod.01",
+  "patch_version": "3.12.0",
+  "version_name": "12.48.1-prod.01 v3.12.0",
+  "release_tag": "x-new-v12.48.1-prod.01-v3.12.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/x-new-v12.48.1-prod.01-v3.12.0",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "x-new-v12.48.1-prod.01-v3.12.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/x-new-v12.48.1-prod.01-v3.12.0/x-new-v12.48.1-prod.01-v3.12.0.apk"
+    }
+  ]
+}

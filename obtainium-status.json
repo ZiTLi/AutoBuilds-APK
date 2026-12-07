@@ -1,1 +1,210 @@
-[]
+[
+  {
+    "id": "cn.wps.moffice_eng",
+    "slug": "wps-office",
+    "app_name": "wps-office",
+    "source": "haigh",
+    "channel": "release",
+    "display_name": "WPS Office"
+  },
+  {
+    "id": "app.morphe.android.apps.photos",
+    "slug": "google-photos",
+    "app_name": "google-photos",
+    "source": "akash-sriram",
+    "channel": "release",
+    "display_name": "Google Photos"
+  },
+  {
+    "id": "anddea.youtube",
+    "slug": "youtube",
+    "app_name": "youtube",
+    "source": "rvx",
+    "channel": "release",
+    "display_name": "YouTube"
+  },
+  {
+    "id": "com.reddit.frontpage",
+    "slug": "reddit",
+    "app_name": "reddit",
+    "source": "morphe",
+    "channel": "release",
+    "display_name": "Reddit"
+  },
+  {
+    "id": "anddea.youtube.music",
+    "slug": "youtube-music",
+    "app_name": "youtube-music",
+    "source": "rvx",
+    "channel": "release",
+    "display_name": "YouTube Music"
+  },
+  {
+    "id": "com.rarlab.rar",
+    "slug": "rar",
+    "app_name": "rar",
+    "source": "rushiranpise",
+    "channel": "release",
+    "display_name": "Rar"
+  },
+  {
+    "id": "app.morphe.android.apps.youtube.music",
+    "slug": "youtube-music-morphe",
+    "app_name": "youtube-music",
+    "source": "morphe",
+    "channel": "prerelease",
+    "display_name": "YouTube Music (morphe)"
+  },
+  {
+    "id": "com.pinterest",
+    "slug": "pinterest",
+    "app_name": "pinterest",
+    "source": "hushpinterest",
+    "channel": "prerelease",
+    "display_name": "Pinterest"
+  },
+  {
+    "id": "com.soundcloud.android",
+    "slug": "soundcloud",
+    "app_name": "soundcloud",
+    "source": "2kshoka",
+    "channel": "prerelease",
+    "display_name": "Soundcloud"
+  },
+  {
+    "id": "com.google.android.apps.magazines.morphe",
+    "slug": "google-news",
+    "app_name": "google-news",
+    "source": "waylo",
+    "channel": "prerelease",
+    "display_name": "Google News"
+  },
+  {
+    "id": "com.instagram.barcelona.morphe",
+    "slug": "threads",
+    "app_name": "threads",
+    "source": "chiggi",
+    "channel": "prerelease",
+    "display_name": "Threads"
+  },
+  {
+    "id": "org.telegram.messenger",
+    "slug": "telegram",
+    "app_name": "telegram",
+    "source": "rahul9999xda",
+    "channel": "prerelease",
+    "display_name": "Telegram"
+  },
+  {
+    "id": "com.twitter.android",
+    "slug": "x-new",
+    "app_name": "x-new",
+    "source": "piko-dev",
+    "channel": "prerelease",
+    "display_name": "X New"
+  },
+  {
+    "id": "org.ungoogled.android.apps.maps",
+    "slug": "google-maps",
+    "app_name": "google-maps",
+    "source": "bearinmindcat",
+    "channel": "prerelease",
+    "display_name": "Google Maps"
+  },
+  {
+    "id": "tv.twitch.android.app",
+    "slug": "twitch",
+    "app_name": "twitch",
+    "source": "lurk",
+    "channel": "prerelease",
+    "display_name": "Twitch"
+  },
+  {
+    "id": "com.viber.voip",
+    "slug": "viber",
+    "app_name": "viber",
+    "source": "hxreborn",
+    "channel": "prerelease",
+    "display_name": "Viber"
+  },
+  {
+    "id": "com.truecaller",
+    "slug": "truecaller",
+    "app_name": "truecaller",
+    "source": "heval",
+    "channel": "prerelease",
+    "display_name": "Truecaller"
+  },
+  {
+    "id": "com.instagram.barcelona",
+    "slug": "threads-hush",
+    "app_name": "threads",
+    "source": "hushthreads",
+    "channel": "prerelease",
+    "display_name": "Threads (hush)"
+  },
+  {
+    "id": "org.telegram.plus",
+    "slug": "plus-messenger",
+    "app_name": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "display_name": "Plus Messenger"
+  },
+  {
+    "id": "com.instagram.android",
+    "slug": "instagram-hushgram",
+    "app_name": "instagram",
+    "source": "hushgram",
+    "channel": "prerelease",
+    "display_name": "Instagram (hushgram)"
+  },
+  {
+    "id": "com.zhiliaoapp.musically",
+    "slug": "tiktok-hushfeed",
+    "app_name": "tiktok",
+    "source": "hushfeed",
+    "channel": "prerelease",
+    "display_name": "TikTok (hushfeed)"
+  },
+  {
+    "id": "com.waze",
+    "slug": "waze",
+    "app_name": "waze",
+    "source": "waze",
+    "channel": "prerelease",
+    "display_name": "Waze"
+  },
+  {
+    "id": "app.zaxor.android.apps.maps",
+    "slug": "google-maps-kazexor",
+    "app_name": "google-maps",
+    "source": "kazexor",
+    "channel": "prerelease",
+    "display_name": "Google Maps (kazexor)"
+  },
+  {
+    "id": "net.osmand",
+    "slug": "osmand",
+    "app_name": "osmand",
+    "source": "heval",
+    "channel": "prerelease",
+    "display_name": "Osmand"
+  },
+  {
+    "id": "md.obsidian",
+    "slug": "obsidian",
+    "app_name": "obsidian",
+    "source": "patchlab",
+    "channel": "prerelease",
+    "display_name": "Obsidian"
+  },
+  {
+    "id": "com.samsung.android.app.notes",
+    "slug": "samsung-notes",
+    "app_name": "samsung-notes",
+    "source": "notes-morphe-patches",
+    "channel": "prerelease",
+    "display_name": "Samsung Notes"
+  }
+]

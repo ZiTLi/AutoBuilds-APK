@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "rar",
+  "app_name": "rar",
+  "source": "rushiranpise",
+  "channel": "release",
+  "package_id": "com.rarlab.rar",
+  "app_version": "7.23.build134",
+  "patch_version": "1.23.1",
+  "version_name": "7.23.build134 v1.23.1",
+  "release_tag": "rar-v7.23.build134-v1.23.1",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/rar-v7.23.build134-v1.23.1",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "rar-v7.23.build134-v1.23.1.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/rar-v7.23.build134-v1.23.1/rar-v7.23.build134-v1.23.1.apk"
+    }
+  ]
+}
