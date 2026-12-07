@@ -20,26 +20,6 @@
     ]
   },
   {
-    "app": "instagram",
-    "source": "piko",
-    "channel": "prerelease",
-    "app_version": null,
-    "patch_version": null,
-    "kind": "publish",
-    "failed_patches": [],
-    "error": "ERROR: Planner requested a rebuild for instagram|piko|arm64-v8a, but no build record was produced; refusing to advance source_sig",
-    "at": "2026-12-07T08:02:28Z",
-    "cli": "",
-    "remembered": false,
-    "run_number": 111,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
-    "trigger": "workflow_dispatch",
-    "force": false,
-    "reasons": [
-      "force-rebuild"
-    ]
-  },
-  {
     "app": "dialer",
     "source": "taknok",
     "channel": "prerelease",
@@ -81,26 +61,6 @@
       "channel-migration",
       "force-rebuild",
       "new-entry"
-    ]
-  },
-  {
-    "app": "windy",
-    "source": "fakh",
-    "channel": "prerelease",
-    "app_version": null,
-    "patch_version": null,
-    "kind": "other",
-    "failed_patches": [],
-    "error": "RuntimeError: aapt failed for windy-universal-patch-v51.4.4.apk: 12-07 06:52:37.571 3388 3388 W ResourceType: For resource 0x7f1101fd, entry index(509) is beyond type entryCount(324) AndroidManifest.xml:63: error: ERROR getting 'android:label' attribute: attribute value reference does not exist",
-    "at": "2026-12-07T06:52:37Z",
-    "cli": "morphe-desktop 2.6.3",
-    "remembered": false,
-    "run_number": 110,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
-    "trigger": "workflow_dispatch",
-    "force": true,
-    "reasons": [
-      "full-rebuild: no manifest in existing release (first incremental run)"
     ]
   },
   {

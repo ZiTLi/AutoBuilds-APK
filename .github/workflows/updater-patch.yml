@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
       targets:
-        description: "Test our own builds instead of the open-source apps: app:source pairs, e.g. rar:rushiranpise,instagram:piko (newest release or Manual Patch output)"
+        description: "Test our own builds instead of the open-source apps: app:source pairs, e.g. rar:rushiranpise,instagram:hushgram (newest release or Manual Patch output)"
         type: string
         default: ""
 

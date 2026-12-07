@@ -57,12 +57,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "instagram",
-      "source": "piko",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "pinterest",
       "source": "hushpinterest",
       "channel": "prerelease",
@@ -113,12 +107,6 @@
     {
       "app_name": "threads",
       "source": "chiggi",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
-      "app_name": "windy",
-      "source": "fakh",
       "channel": "prerelease",
       "last_channel": "prerelease"
     },

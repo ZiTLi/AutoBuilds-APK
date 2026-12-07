@@ -23,13 +23,6 @@
     ]
   },
   {
-    "app_name": "instagram",
-    "source": "piko",
-    "arches": [
-      "arm64-v8a"
-    ]
-  },
-  {
     "app_name": "phone",
     "source": "taknok",
     "arches": [

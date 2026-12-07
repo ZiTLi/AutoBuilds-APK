@@ -199,41 +199,6 @@
         "force-rebuild"
       ]
     },
-    "instagram|piko|prerelease": {
-      "app": "instagram",
-      "source": "piko",
-      "channel": "prerelease",
-      "status": "failed",
-      "at": "2026-12-07T07:49:02Z",
-      "run_number": 111,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "456.0.0.53.78",
-        "patch_version": "3.12.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "3.12.0",
-        "app_version": "456.0.0.53.78",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [
-        {
-          "part": "app",
-          "used": "",
-          "newest": "456.0.0.53.78",
-          "code": "other",
-          "detail": "the release could not be published",
-          "failed_patches": [],
-          "error": ""
-        }
-      ],
-      "reasons": [
-        "force-rebuild"
-      ]
-    },
     "lightroom|mightymich|prerelease": {
       "app": "lightroom",
       "source": "mightymich",
@@ -837,52 +802,6 @@
       "behind": [],
       "reasons": [
         "force-rebuild"
-      ]
-    },
-    "windy|fakh|prerelease": {
-      "app": "windy",
-      "source": "fakh",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T08:00:46Z",
-      "run_number": 111,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "51.3.2",
-        "patch_version": "2.18.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "2.26.0",
-        "app_version": "51.4.4",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [
-        {
-          "part": "app",
-          "used": "51.3.2",
-          "newest": "51.4.4",
-          "code": "patch-failed",
-          "detail": "",
-          "failed_patches": [],
-          "error": "aapt failed for windy-universal-patch-v51.4.4.apk: 12-07 07:46:35.721  3044  3044 W ResourceType: For resource 0x7f1101fd, entry index(509) is beyond type entryCount(324)\nAndroidManifest.xml:63: error: ERROR getting 'android:label' attribute: attribute value reference does not exist"
-        },
-        {
-          "part": "patch",
-          "used": "2.18.0",
-          "newest": "2.26.0",
-          "code": "patch-failed",
-          "detail": "",
-          "failed_patches": [],
-          "error": "aapt failed for windy-universal-patch-v51.3.2.apk: 12-07 07:47:30.102  3740  3740 W ResourceType: For resource 0x7f1101fd, entry index(509) is beyond type entryCount(324)\nAndroidManifest.xml:62: error: ERROR getting 'android:label' attribute: attribute value reference does not exist"
-        }
-      ],
-      "reasons": [
-        "channel-migration",
-        "force-rebuild",
-        "new-entry"
       ]
     },
     "wps-office|haigh|release": {
