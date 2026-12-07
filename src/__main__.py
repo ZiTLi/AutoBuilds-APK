@@ -798,10 +798,10 @@ def _run_build_once(
             output_apk.unlink(missing_ok=True)
 
             patch_output = getattr(e, "output", None) or ""
+            previous_code = utils.preferred_version_code(arch, ver)
             required_code = utils.remember_patch_required_version_code(
                 patch_output, ver, arch
             )
-            previous_code = utils.preferred_version_code(arch, ver)
             if required_code is not None and required_code != previous_code:
                 logging.warning(
                     f"Patch metadata requires {app_name} v{ver} APK versionCode "
