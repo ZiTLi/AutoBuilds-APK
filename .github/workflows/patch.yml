@@ -390,7 +390,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: shared-tool-cache-${{ matrix.app_name }}-${{ matrix.source }}
+          name: shared-tool-cache-${{ matrix.app_name }}-${{ matrix.source }}-${{ matrix.arch }}-${{ matrix.channel }}
           path: "$RUNNER_TEMP/shared-tool-cache-delta/"
           if-no-files-found: ignore
           retention-days: 1
