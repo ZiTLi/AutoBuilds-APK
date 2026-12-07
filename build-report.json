@@ -705,31 +705,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "truecaller|loki|prerelease": {
-      "app": "truecaller",
-      "source": "loki",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T08:55:57Z",
-      "run_number": 113,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47784195596",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "26.47.6",
-        "patch_version": "3.8.1",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "3.8.1",
-        "app_version": "26.47.6",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "twitch|lurk|prerelease": {
       "app": "twitch",
       "source": "lurk",

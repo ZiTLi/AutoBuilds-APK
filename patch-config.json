@@ -182,13 +182,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "truecaller",
-      "source": "loki",
-      "slug": "truecaller-loki",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "plus-messenger",
       "source": "plusmessenger",
       "channel": "prerelease",
