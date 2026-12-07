@@ -147,6 +147,14 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(index.count('class="btn btn-sm btn-download"'), index.count('class="app-card"'))
         self.assertIn("apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F", index)
 
+    def test_categories_without_catalog_apps_are_hidden(self):
+        build_site.build(self.tmp / "docs", fake_releases(self.root))
+        index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
+        # Maps exists in site metadata, but none of this fixture's published
+        # apps belongs to it, so the category filter must not be displayed.
+        self.assertNotIn('data-category="Карты"', index)
+        self.assertIn('data-category="Видео и музыка"', index)
+
     def test_check_rejects_extra_apk_link(self):
         feed_apks = [{"url": "https://h/a/app-v1-src-v2.apk"}]
         ok = '<a href="https://h/a/app-v1-src-v2.apk">x</a><a href="https://h/rel/tag">y</a>'
