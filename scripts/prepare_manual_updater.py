@@ -192,7 +192,7 @@ def prepare_target(
         owner, repo = parse_github_repo(source_repo)
         source_path = Path("sources") / f"{source}.json"
         source_data = [
-            {"name": f"morphe-{app}"},
+            {"name": "morphe-patches"},
             {"user": "MorpheApp", "repo": "morphe-cli", "tag": "latest", "role": "tool"},
             {"user": owner, "repo": repo, "tag": ""},
         ]
