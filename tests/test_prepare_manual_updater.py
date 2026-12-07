@@ -29,6 +29,8 @@ def test_prepare_new_target_creates_only_missing_configs(tmp_path, monkeypatch):
     (tmp_path / "sources").mkdir()
     (tmp_path / "apps").mkdir()
     (tmp_path / "patches").mkdir()
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site/meta.json").write_text(json.dumps({"_categories": ["Другое"]}))
     result = prep.prepare_target(
         "sample-app", "sample-source", "com.example.sample",
         "MorpheApp/sample-patches", "sample-app-store",
@@ -41,6 +43,7 @@ def test_prepare_new_target_creates_only_missing_configs(tmp_path, monkeypatch):
         "name": "sample-app-store", "package": "com.example.sample", "version": ""
     }
     assert "default patch selection" in (tmp_path / "patches/sample-app-sample-source.txt").read_text()
+    assert json.loads((tmp_path / "site/meta.json").read_text())["sample-app"]["category"] == "Другое"
 
 
 def test_existing_configs_are_preserved_and_package_checked(tmp_path, monkeypatch):
@@ -48,6 +51,8 @@ def test_existing_configs_are_preserved_and_package_checked(tmp_path, monkeypatc
     (tmp_path / "sources").mkdir()
     (tmp_path / "apps/apkmirror").mkdir(parents=True)
     (tmp_path / "patches").mkdir()
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site/meta.json").write_text(json.dumps({"_categories": ["Другое"], "sample-app": {"category": "Обучение"}}))
     source = [
         {"name": "sample-app"},
         {"user": "MorpheApp", "repo": "morphe-cli", "tag": "latest", "role": "tool"},
