@@ -292,7 +292,7 @@ jobs:
           arch_data = [item for item in arch_data
                        if not (item.get("app_name") == app and item.get("source") == source)]
           arch_data.append({"app_name": app, "source": source, "arches": [arch]})
-          arch_path.write_text(json.dumps(arch_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          arch_path.write_text(json.dumps(arch_data, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
 
           required = [
               data["source_config"],
@@ -306,9 +306,9 @@ jobs:
           if missing:
               raise SystemExit("Required generated configuration files are missing: " + ", ".join(missing))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("files=" + " ".join(required) + "\\n")
+              output.write("files=" + " ".join(required) + chr(10))
           print("Validated persistent configuration set:")
-          print("\\n".join(required))
+          print(chr(10).join(required))
           PY
 
           git add $(python -c 'import json; d=json.load(open("manual-updater-test-preparation.json")); print(" ".join([d["source_config"], d["app_config"], d["patch_selection"], d["site_meta_config"], "patch-config.json", "arch-config.json"]))')
