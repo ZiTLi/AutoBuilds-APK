@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T16:26:05Z",
+  "updated_at": "2026-12-07T16:45:24Z",
   "apps": {
     "discord|venus|prerelease": {
       "app": "discord",
@@ -55,16 +55,15 @@
       "app": "google-maps",
       "source": "kazexor",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T16:23:15Z",
-      "run_number": 138,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47865035673",
+      "status": "skipped",
+      "at": "2026-12-07T16:45:01Z",
+      "run_number": 139,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47869843751",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "26.47.00.1022347503",
-        "patch_version": "1.60.0",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "1.60.0"
       },
       "newest": {
         "patch_version": "1.60.0",
@@ -73,8 +72,7 @@
       },
       "behind": [],
       "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 1.58.0 < 1.59.0"
+        "patch-source-updated"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -132,9 +130,9 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-07T16:21:50Z",
-      "run_number": 138,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47865035673",
+      "at": "2026-12-07T16:45:02Z",
+      "run_number": 139,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47869843751",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
