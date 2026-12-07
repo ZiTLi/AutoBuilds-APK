@@ -226,6 +226,7 @@ jobs:
           PREVIOUS_BUILT_VERSION: ${{ matrix.built_version }}
           PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
           PREVIOUS_TOOL_VERSION: ${{ matrix.built_tool_version }}
+          PREVIOUS_BUILT_VERSION_CODES: ${{ toJSON(matrix.built_version_codes || {}) }}
           # Extra patches: a forced run uses the "updater" checkbox (with or
           # without the updater, for every app it rebuilds), once. A normal
           # run builds Release apps without extras (the updater is still being
