@@ -22,10 +22,7 @@ from src import downloader, utils  # noqa: E402
 APP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
-PROVIDERS = (
-    "apkmirror", "apkpure", "uptodown", "aptoide",
-    "github", "apkcombo", "apkfab", "androidapksbox",
-)
+PROVIDERS = ("apkmirror", "apkpure", "uptodown", "aptoide")
 
 
 def parse_github_repo(value: str) -> tuple[str, str]:
@@ -104,7 +101,7 @@ def prepare_target(
         owner, repo = parse_github_repo(source_repo)
         source_path = Path("sources") / f"{source}.json"
         source_data = [
-            {"name": app},
+            {"name": f"morphe-{app}"},
             {"user": "MorpheApp", "repo": "morphe-cli", "tag": "latest", "role": "tool"},
             {"user": owner, "repo": repo, "tag": ""},
         ]
