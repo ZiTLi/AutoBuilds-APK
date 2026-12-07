@@ -31,12 +31,6 @@
       "last_channel": "release"
     },
     {
-      "app_name": "tiktok",
-      "source": "icysymmetra",
-      "channel": "release",
-      "last_channel": "release"
-    },
-    {
       "app_name": "rar",
       "source": "rushiranpise",
       "channel": "release",

@@ -40,14 +40,6 @@
     "display_name": "YouTube Music"
   },
   {
-    "id": "com.zhiliaoapp.musically",
-    "slug": "tiktok",
-    "app_name": "tiktok",
-    "source": "icysymmetra",
-    "channel": "release",
-    "display_name": "TikTok"
-  },
-  {
     "id": "com.rarlab.rar",
     "slug": "rar",
     "app_name": "rar",

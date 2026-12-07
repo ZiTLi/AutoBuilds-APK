@@ -20,26 +20,6 @@
     ]
   },
   {
-    "app": "tiktok",
-    "source": "icysymmetra",
-    "channel": "release",
-    "app_version": null,
-    "patch_version": null,
-    "kind": "publish",
-    "failed_patches": [],
-    "error": "ERROR: release not found",
-    "at": "2026-12-07T08:02:37Z",
-    "cli": "",
-    "remembered": false,
-    "run_number": 111,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
-    "trigger": "workflow_dispatch",
-    "force": false,
-    "reasons": [
-      "force-rebuild"
-    ]
-  },
-  {
     "app": "twitch",
     "source": "seythegamer",
     "channel": "prerelease",

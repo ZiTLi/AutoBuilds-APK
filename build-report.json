@@ -624,31 +624,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "tiktok|icysymmetra|release": {
-      "app": "tiktok",
-      "source": "icysymmetra",
-      "channel": "release",
-      "status": "published",
-      "at": "2026-12-07T10:27:27Z",
-      "run_number": 116,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47799348206",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "47.4.3",
-        "patch_version": "0.11.0-dev.7",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "0.11.0-dev.7",
-        "app_version": "47.4.3",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "truecaller|heval|prerelease": {
       "app": "truecaller",
       "source": "heval",

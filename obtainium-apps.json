@@ -35,13 +35,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)youtube\\\\-music-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])youtube\\\\-music-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.zhiliaoapp.musically",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/tiktok.html",
-    "author": "ZiTLi",
-    "name": "TikTok",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)tiktok-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])tiktok-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.rarlab.rar",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/rar.html",
     "author": "ZiTLi",
