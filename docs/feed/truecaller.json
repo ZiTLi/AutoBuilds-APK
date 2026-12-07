@@ -6,15 +6,15 @@
   "channel": "prerelease",
   "package_id": "com.truecaller",
   "app_version": "26.46.7",
-  "patch_version": "3.4.0-dev.1",
-  "version_name": "26.46.7 v3.4.0-dev.1",
-  "release_tag": "truecaller-v26.46.7-v3.4.0-dev.1",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/truecaller-v26.46.7-v3.4.0-dev.1",
+  "patch_version": "3.4.0-dev.2",
+  "version_name": "26.46.7 v3.4.0-dev.2",
+  "release_tag": "truecaller-v26.46.7-v3.4.0-dev.2",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/truecaller-v26.46.7-v3.4.0-dev.2",
   "apks": [
     {
       "arch": "universal",
-      "name": "truecaller-v26.46.7-v3.4.0-dev.1.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/truecaller-v26.46.7-v3.4.0-dev.1/truecaller-v26.46.7-v3.4.0-dev.1.apk"
+      "name": "truecaller-v26.46.7-v3.4.0-dev.2.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/truecaller-v26.46.7-v3.4.0-dev.2/truecaller-v26.46.7-v3.4.0-dev.2.apk"
     }
   ]
 }
