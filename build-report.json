@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T15:02:52Z",
+  "updated_at": "2026-12-07T16:26:05Z",
   "apps": {
     "discord|venus|prerelease": {
       "app": "discord",
@@ -56,24 +56,25 @@
       "source": "kazexor",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T14:58:10Z",
-      "run_number": 137,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47847499416",
+      "at": "2026-12-07T16:23:15Z",
+      "run_number": 138,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47865035673",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "26.47.00.1022347503",
-        "patch_version": "1.58.0",
+        "patch_version": "1.60.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "1.58.0",
+        "patch_version": "1.60.0",
         "app_version": "26.47.00.1022347503",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated",
+        "patches-behind-release: 1.58.0 < 1.59.0"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -130,16 +131,15 @@
       "app": "instagram",
       "source": "hushgram",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T14:59:09Z",
-      "run_number": 137,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47847499416",
+      "status": "skipped",
+      "at": "2026-12-07T16:21:50Z",
+      "run_number": 138,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47865035673",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "457.0.0.55.73",
-        "patch_version": "0.0.24",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "0.0.24"
       },
       "newest": {
         "patch_version": "0.0.24",
@@ -148,7 +148,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated"
       ]
     },
     "osmand|heval|prerelease": {
@@ -381,11 +381,11 @@
       "source": "hushfeed",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T15:00:56Z",
-      "run_number": 137,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47847499416",
+      "at": "2026-12-07T16:25:02Z",
+      "run_number": 138,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47865035673",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "48.1.3",
         "patch_version": "0.87.0",
@@ -398,7 +398,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated"
       ]
     },
     "truecaller|heval|prerelease": {
