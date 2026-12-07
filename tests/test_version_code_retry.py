@@ -25,7 +25,7 @@ def test_patch_error_extracts_version_code_for_the_matching_app_version():
 
 def test_supported_version_codes_are_scoped_to_each_app_version():
     utils.remember_version_codes(
-        "26.47.00.1022347503 [versionCodes: ARM64_V8A=1068892333, ARMEABI_V7A=1068892333] (101 patches)\\n"
+        "26.47.00.1022347503 [versionCodes: ARM64_V8A=1068892333, ARMEABI_V7A=1068892333] (101 patches)\n"
         "26.44.06.1006895251 [versionCodes: ARM64_V8A=1068856906, ARMEABI_V7A=1068856906] (101 patches)"
     )
     assert utils.preferred_version_code("universal", "26.47.00.1022347503") == 1068892333
@@ -35,7 +35,7 @@ def test_supported_version_codes_are_scoped_to_each_app_version():
 
 def test_patch_required_version_code_overrides_only_its_version_and_arch():
     utils.remember_version_codes(
-        "580.0.0 [versionCodes: ARM64_V8A=123456789] (33 patches)\\n"
+        "580.0.0 [versionCodes: ARM64_V8A=123456789] (33 patches)\n"
         "581.0.0 [versionCodes: ARM64_V8A=223456789] (33 patches)"
     )
     utils.remember_patch_required_version_code(
