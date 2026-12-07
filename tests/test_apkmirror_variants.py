@@ -183,6 +183,32 @@ def test_patch_declared_version_code_wins_over_row_order():
         utils.remember_version_codes("")
 
 
+
+def test_patch_declared_version_code_beats_newer_android_baseline():
+    from src import utils
+
+    utils.remember_version_codes(
+        "Most common compatible versions:\n\t580.0.0.49.91 "
+        "[versionCodes: ARM64_V8A=346013387] (1 patches)"
+    )
+    try:
+        html = _release_html(
+            _row(
+                "/apk/facebook-2/facebook/messenger-code346213473-a11-download/",
+                "Bundle", "arm64-v8a", "nodpi", "Android 11+", "346213473",
+            ),
+            _row(
+                "/apk/facebook-2/facebook/messenger-code346013387-a9-download/",
+                "Bundle", "arm64-v8a", "nodpi", "Android 9+", "346013387",
+            ),
+        )
+        link = _resolve(CONFIG, html)
+        assert link and "code346013387" in link, (
+            f"expected exact patch-declared versionCode, got {link}"
+        )
+    finally:
+        utils.remember_version_codes("")
+
 def main():
     tests = [
         value
