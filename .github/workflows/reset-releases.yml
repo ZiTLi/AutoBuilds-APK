@@ -1,48 +1,81 @@
 name: Reset Releases
 
-# One-off clean start: deletes every GitHub release and every tag except the
-# ones listed in "keep". Run by hand only; type DELETE to confirm.
+# Maintains dedicated app releases without touching source/configuration dependencies.
 on:
   workflow_dispatch:
     inputs:
-      confirm:
-        description: "Type DELETE to remove all releases and tags (except keep)"
+      mode:
+        description: "Keep newest release per app/channel, or reset all app publications"
         required: true
-        type: string
-      keep:
-        description: "Space-separated tags to keep"
-        required: false
-        default: "updater-patch"
+        type: choice
+        options:
+          - cleanup_old
+          - full_reset
+        default: cleanup_old
+      confirm:
+        description: "Type CLEANUP for cleanup_old or DELETE for full_reset"
+        required: true
         type: string
 
 permissions:
   contents: write
 
 jobs:
-  reset:
+  manage:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    if: inputs.confirm == 'DELETE'
+    timeout-minutes: 30
+    if: ${{ (inputs.mode == 'cleanup_old' && inputs.confirm == 'CLEANUP') || (inputs.mode == 'full_reset' && inputs.confirm == 'DELETE') }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      KEEP: ${{ inputs.keep }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Delete releases and tags
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Fetch release and tag inventory
         run: |
           set -euo pipefail
-          keep() { for k in $KEEP; do [ "$1" = "$k" ] && return 0; done; return 1; }
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' > releases.txt
-          while read -r tag; do
-            [ -n "$tag" ] || continue
-            if keep "$tag"; then echo "keep release $tag"; continue; fi
-            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
-            echo "deleted release $tag"
-          done < releases.txt
-          gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/" --jq '.[].ref' > tags.txt
-          while read -r ref; do
-            tag="${ref#refs/tags/}"
-            [ -n "$tag" ] || continue
-            if keep "$tag"; then continue; fi
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" && echo "deleted tag $tag"
-          done < tags.txt
-          echo "Left:"; gh release list --repo "$GITHUB_REPOSITORY" --limit 100
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/" > tags.json
+          echo "Release objects: $(jq '[.[][]] | length' releases.json)"
+          echo "Tag refs: $(jq '[.[][]] | length' tags.json)"
+
+      - name: Preview deletion plan
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          python scripts/manage_releases.py --mode "$MODE" --releases releases.json --tags tags.json
+
+      - name: Apply release cleanup or full reset
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          python scripts/manage_releases.py --mode "$MODE" --releases releases.json --tags tags.json --apply
+
+      - name: Commit reset publication state
+        if: inputs.mode == 'full_reset'
+        run: |
+          if ! git diff --quiet -- patch-config.json failed-pairs.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add patch-config.json failed-pairs.json
+            git commit -m "Reset dedicated app publication state"
+            git push origin main
+          else
+            echo "No publication state changes to commit."
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "Mode: ${{ inputs.mode }}"
+          echo "Confirmation accepted: yes"
+          echo "updater-patch is preserved."
+          echo "build-report.json and build-failures.json history is preserved."
