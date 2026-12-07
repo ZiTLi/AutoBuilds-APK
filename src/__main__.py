@@ -853,7 +853,28 @@ def _run_build_once(
         # Capture the patched APK baseline after all existing transformations.
         # The universal versionName rewrite must be the final manifest mutation
         # before zipaligning and signing.
-        original_metadata = version_name.read_metadata(output_apk)
+        try:
+            original_metadata = version_name.read_metadata(output_apk)
+        except RuntimeError as e:
+            # A patched APK can be produced successfully but contain an
+            # invalid resource table for a particular app version. Treat an
+            # aapt inspection failure like a version-compatibility failure so
+            # the next compatible APK, then the next patch release, gets a
+            # chance instead of aborting the whole manual build immediately.
+            if "aapt failed" not in str(e).lower():
+                raise
+            logging.warning(
+                f"{app_name} v{version}: patched APK failed aapt validation; "
+                "trying the next compatible version"
+            )
+            output_apk.unlink(missing_ok=True)
+            _journal("patch", version, error=str(e))
+            if attempt_idx < len(versions_to_try) - 1:
+                continue
+            raise _PatchReleaseExhausted(
+                f"All {len(versions_to_try)} candidate versions of {app_name} "
+                "failed APK validation against this patch release"
+            ) from e
         if not original_metadata["version_name"]:
             raise RuntimeError(f"APK for {app_name} has an empty original versionName")
         # Deliberately shorter than the GitHub release title: no app label.
