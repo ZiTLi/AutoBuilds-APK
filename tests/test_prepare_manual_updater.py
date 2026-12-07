@@ -1,3 +1,4 @@
+import base64
 import json
 import sys
 from pathlib import Path
@@ -81,3 +82,75 @@ def test_missing_source_requires_repository_and_package(tmp_path, monkeypatch):
         assert "package_id is required" in str(error)
     else:
         raise AssertionError("Missing package ID must be rejected")
+
+
+
+def test_resolve_repository_target_by_app_name_and_package_id(monkeypatch):
+    metadata = {
+        "patches": [
+            {"name": "Patch A", "compatiblePackages": [
+                {"packageName": "md.obsidian", "name": "Obsidian"}
+            ]},
+            {"name": "Patch B", "compatiblePackages": [
+                {"packageName": "md.obsidian", "name": "Obsidian"}
+            ]},
+        ]
+    }
+    encoded = base64.b64encode(json.dumps(metadata).encode()).decode()
+
+    def fake_api(url):
+        if url.endswith("/contents/patches-list.json"):
+            return {"content": encoded}
+        if url.endswith("/releases/latest"):
+            return {"tag_name": "v1.2.3", "assets": [{"name": "patches-1.2.3.mpp"}]}
+        raise AssertionError(url)
+
+    monkeypatch.setattr(prep, "github_api_json", fake_api)
+    by_name = prep.resolve_repository_target("Obsidian", "https://github.com/stivencop-lab/PatchLab")
+    by_id = prep.resolve_repository_target("md.obsidian", "https://github.com/stivencop-lab/PatchLab")
+    assert by_name["package_id"] == "md.obsidian"
+    assert by_name["app"] == "obsidian"
+    assert by_name["source"] == "patchlab"
+    assert by_name["repository_url"] == "https://github.com/stivencop-lab/PatchLab"
+    assert by_id["package_id"] == "md.obsidian"
+
+
+def test_resolve_repository_target_rejects_unknown_or_ambiguous_app(monkeypatch):
+    metadata = {"patches": [
+        {"compatiblePackages": [{"packageName": "com.example.one", "name": "Example"}]},
+        {"compatiblePackages": [{"packageName": "com.example.two", "name": "Example"}]},
+    ]}
+    encoded = base64.b64encode(json.dumps(metadata).encode()).decode()
+    monkeypatch.setattr(prep, "github_api_json", lambda url: (
+        {"content": encoded} if url.endswith("/contents/patches-list.json")
+        else {"tag_name": "v1", "assets": [{"name": "patches.mpp"}]}
+    ))
+    try:
+        prep.resolve_repository_target("MissingApp", "owner/repo")
+    except ValueError as error:
+        assert "was not found" in str(error)
+    else:
+        raise AssertionError("Unknown app must be rejected")
+    try:
+        prep.resolve_repository_target("Example", "owner/repo")
+    except ValueError as error:
+        assert "multiple package IDs" in str(error)
+    else:
+        raise AssertionError("Ambiguous app name must be rejected")
+
+
+def test_resolve_repository_target_requires_mpp_release_asset(monkeypatch):
+    metadata = {"patches": [
+        {"compatiblePackages": [{"packageName": "com.example.app", "name": "Example"}]}
+    ]}
+    encoded = base64.b64encode(json.dumps(metadata).encode()).decode()
+    monkeypatch.setattr(prep, "github_api_json", lambda url: (
+        {"content": encoded} if url.endswith("/contents/patches-list.json")
+        else {"tag_name": "v1", "assets": [{"name": "source.zip"}]}
+    ))
+    try:
+        prep.resolve_repository_target("com.example.app", "owner/repo")
+    except ValueError as error:
+        assert "no .mpp patch bundle" in str(error)
+    else:
+        raise AssertionError("Missing .mpp release asset must be rejected")
