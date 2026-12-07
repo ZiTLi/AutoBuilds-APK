@@ -74,6 +74,13 @@ def get_apk(app: str, version: str, arch: str, version_code: int | None = None):
     return _copy_out(files[0]), meta
 
 
+def discard_apk(app: str, version: str, arch: str, version_code: int | None = None) -> None:
+    """Remove a cached APK that failed post-download verification."""
+    folder = _apk_dir(app, version, arch, version_code)
+    if folder is not None:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def put_apk(app: str, version: str, arch: str, version_code: int | None,
             path: Path, metadata: dict | None = None) -> None:
     folder = _apk_dir(app, version, arch, version_code)
