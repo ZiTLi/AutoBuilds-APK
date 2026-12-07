@@ -86,11 +86,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "discord",
-      "source": "venus",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "twitch",
       "source": "lurk",
       "channel": "prerelease",

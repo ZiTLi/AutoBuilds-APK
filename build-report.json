@@ -1,27 +1,6 @@
 {
   "updated_at": "2026-12-07T20:45:33Z",
   "apps": {
-    "discord|venus|prerelease": {
-      "app": "discord",
-      "source": "venus",
-      "channel": "prerelease",
-      "status": "failed",
-      "at": "2026-12-07T19:39:01Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {},
-      "newest": {
-        "patch_version": "1.21.1",
-        "app_version": "351.11",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "google-maps|bearinmindcat|prerelease": {
       "app": "google-maps",
       "source": "bearinmindcat",
