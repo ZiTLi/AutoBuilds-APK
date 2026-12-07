@@ -281,7 +281,7 @@ def main() -> int:
         if output_path:
             with open(output_path, "a", encoding="utf-8") as output:
                 output.write("app_name=" + prepared["app"] + "\n")
-                output.write("source=" + prepared["source"] + "\\n")
+                output.write("source=" + prepared["source"] + "\n")
         versions = validate_patch_compatibility(prepared["package_id"], prepared["source"])
         summary = {
             **prepared,
