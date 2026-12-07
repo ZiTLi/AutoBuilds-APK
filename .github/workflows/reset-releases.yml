@@ -77,7 +77,7 @@ jobs:
         if: inputs.mode == 'full_reset'
         run: |
           set -euo pipefail
-          gh cache delete --all --repo "$GITHUB_REPOSITORY" --confirm || {
+          gh cache delete --all --repo "$GITHUB_REPOSITORY" --succeed-on-no-caches || {
             echo "::error::Could not clear GitHub Actions caches"
             exit 1
           }
