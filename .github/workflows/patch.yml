@@ -382,7 +382,7 @@ jobs:
           while IFS= read -r -d '' dir; do
             name=$(basename "$dir")
             previous=$(awk -v name="$name" '$1 == name { print $2; exit }' "$RUNNER_TEMP/shared-tool-cache-before")
-            current=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\\n' | sort | sha256sum | cut -d' ' -f1)
+            current=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\n' | sort | sha256sum | cut -d' ' -f1)
             if [ "$current" != "$previous" ]; then
               cp -a "$dir" "$DELTA_DIR/$name"
               changed=true
@@ -455,7 +455,7 @@ jobs:
             echo "has_files=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          sum=$(cd ./shared-resources && find . -type f -printf '%P %s\\n' | sort | sha256sum | cut -c1-16)
+          sum=$(cd ./shared-resources && find . -type f -printf '%P %s\n' | sort | sha256sum | cut -c1-16)
           echo "key=downloads-tools-$sum" >> "$GITHUB_OUTPUT"
           echo "has_files=true" >> "$GITHUB_OUTPUT"
 
