@@ -245,11 +245,21 @@ def prepare_target(
     else:
         print(f"Using existing patch selection unchanged: {patch_selection}")
 
+    # Ensure every new app has site metadata; preserve existing category/description.
+    site_meta_path = Path("site/meta.json")
+    site_meta = json.loads(site_meta_path.read_text(encoding="utf-8"))
+    if app not in site_meta:
+        site_meta[app] = {"category": "Другое"}
+        site_meta_path.write_text(json.dumps(site_meta, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        created.append(str(site_meta_path))
+        print(f"Created default site category for {app}: Другое")
+
     return {
         "app": app,
         "source": source,
         "package_id": package_id,
         "source_config": str(source_path),
+        "site_meta_config": str(site_meta_path),
         "app_config": str(app_path),
         "patch_selection": str(patch_selection),
         "created": created,
