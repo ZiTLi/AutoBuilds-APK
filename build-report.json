@@ -278,31 +278,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "podcast|waylo|prerelease": {
-      "app": "podcast",
-      "source": "waylo",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T10:46:30Z",
-      "run_number": 117,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47803145575",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "2026.16",
-        "patch_version": "1.4.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "2026.16",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "prime-video|semicoloncolonel|prerelease": {
       "app": "prime-video",
       "source": "semicoloncolonel",

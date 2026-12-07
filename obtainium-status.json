@@ -136,14 +136,6 @@
     "display_name": "Nova"
   },
   {
-    "id": "com.bambuna.podcastaddict",
-    "slug": "podcast",
-    "app_name": "podcast",
-    "source": "waylo",
-    "channel": "prerelease",
-    "display_name": "Podcast"
-  },
-  {
     "id": "com.twitter.android",
     "slug": "x-new",
     "app_name": "x-new",

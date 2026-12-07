@@ -119,13 +119,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)nova-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])nova-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.bambuna.podcastaddict",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/podcast.html",
-    "author": "ZiTLi",
-    "name": "Podcast",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)podcast-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])podcast-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.twitter.android",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/x-new.html",
     "author": "ZiTLi",

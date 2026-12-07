@@ -87,11 +87,6 @@
       "channel": "prerelease"
     },
     {
-      "app_name": "podcast",
-      "source": "waylo",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "x-new",
       "source": "piko-dev",
       "channel": "prerelease"
