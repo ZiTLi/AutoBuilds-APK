@@ -23,15 +23,28 @@ def test_patch_error_extracts_version_code_for_the_matching_app_version():
     ) == 346213494
 
 
-def test_patch_required_version_code_is_scoped_to_version_and_arch():
-    utils.remember_version_codes("580.0.0 [versionCodes: ARM64_V8A=123456789]")
+def test_supported_version_codes_are_scoped_to_each_app_version():
+    utils.remember_version_codes(
+        "26.47.00.1022347503 [versionCodes: ARM64_V8A=1068892333, ARMEABI_V7A=1068892333] (101 patches)\\n"
+        "26.44.06.1006895251 [versionCodes: ARM64_V8A=1068856906, ARMEABI_V7A=1068856906] (101 patches)"
+    )
+    assert utils.preferred_version_code("universal", "26.47.00.1022347503") == 1068892333
+    assert utils.preferred_version_code("universal", "26.44.06.1006895251") == 1068856906
+    assert utils.preferred_version_code("universal", "26.40.00") is None
+
+
+def test_patch_required_version_code_overrides_only_its_version_and_arch():
+    utils.remember_version_codes(
+        "580.0.0 [versionCodes: ARM64_V8A=123456789] (33 patches)\\n"
+        "581.0.0 [versionCodes: ARM64_V8A=223456789] (33 patches)"
+    )
     utils.remember_patch_required_version_code(
         "Use an unmodified Messenger 580.0.0 APK (version code 346013387)",
         "580.0.0",
         "universal",
     )
     assert utils.preferred_version_code("universal", "580.0.0") == 346013387
-    assert utils.preferred_version_code("universal", "581.0.0") == 123456789
+    assert utils.preferred_version_code("universal", "581.0.0") == 223456789
 
 
 def test_patch_error_without_requested_version_code_does_not_pin():
