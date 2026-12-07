@@ -243,6 +243,7 @@ _VERSION_CODE_ARCH = {
     "x86": "x86",
 }
 _supported_version_codes: dict[str, int] = {}
+_required_version_codes: dict[tuple[str, str], int] = {}
 
 
 def remember_version_codes(cli_output: str) -> None:
@@ -255,17 +256,43 @@ def remember_version_codes(cli_output: str) -> None:
     pick the matching variant instead of whichever row happens to be first.
     """
     _supported_version_codes.clear()
+    _required_version_codes.clear()
     for abi, code in _VERSION_CODE_RE.findall(cli_output or ""):
         arch = _VERSION_CODE_ARCH.get(abi.lower())
         if arch:
             _supported_version_codes[arch] = int(code)
 
 
-def preferred_version_code(arch: str | None) -> int | None:
-    """Return the patch-declared versionCode for ``arch``, if the CLI reported one."""
+def remember_patch_required_version_code(output: str, version: str, arch: str | None) -> int | None:
+    """Extract the exact APK build required by a patcher error for one app version."""
+    if not output or not version:
+        return None
+    version_match = re.search(
+        rf"{re.escape(version)}\\s+APK\\s*\\(\\s*version code\\s+(\\d+)",
+        output,
+        re.IGNORECASE,
+    )
+    if not version_match:
+        return None
     normalized = (arch or "universal").strip().lower()
     if normalized in ("universal", "noarch", ""):
         normalized = "arm64-v8a"
+    elif normalized == "arm64":
+        normalized = "arm64-v8a"
+    code = int(version_match.group(1))
+    _required_version_codes[(version, normalized)] = code
+    return code
+
+
+def preferred_version_code(arch: str | None, version: str | None = None) -> int | None:
+    """Return the required versionCode for this version/ABI, if known."""
+    normalized = (arch or "universal").strip().lower()
+    if normalized in ("universal", "noarch", ""):
+        normalized = "arm64-v8a"
+    elif normalized == "arm64":
+        normalized = "arm64-v8a"
+    if version and (version, normalized) in _required_version_codes:
+        return _required_version_codes[(version, normalized)]
     return _supported_version_codes.get(normalized)
 
 
