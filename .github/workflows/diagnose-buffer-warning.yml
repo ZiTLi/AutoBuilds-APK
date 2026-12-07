@@ -55,11 +55,14 @@ jobs:
         with:
           name: shared-tool-cache-diagnostic
           path: test-artifacts/probe.txt
+      - name: Allow artifact indexing
+        run: sleep 10
       - name: Trace shared cache pattern download
         uses: actions/download-artifact@v7
         env:
           NODE_OPTIONS: --trace-deprecation
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           pattern: shared-tool-cache-*
           path: ./resource-deltas
           merge-multiple: true
@@ -68,6 +71,7 @@ jobs:
         env:
           NODE_OPTIONS: --trace-deprecation
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           name: build-plan
           path: ./build-plan
       - name: Trace APK download
@@ -75,6 +79,7 @@ jobs:
         env:
           NODE_OPTIONS: --trace-deprecation
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ./all-apks
           pattern: apk-*
       - name: Trace build records download
@@ -82,6 +87,7 @@ jobs:
         env:
           NODE_OPTIONS: --trace-deprecation
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ./all-records
           pattern: build-records-*
       - name: Trace failed pairs download
@@ -89,6 +95,7 @@ jobs:
         env:
           NODE_OPTIONS: --trace-deprecation
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ./all-failed-pairs
           pattern: failed-pairs-*
       - name: Trace build failures download
@@ -96,6 +103,7 @@ jobs:
         env:
           NODE_OPTIONS: --trace-deprecation
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ./all-build-failures
           pattern: build-failures-*
       - name: Trace build reports download
@@ -103,6 +111,7 @@ jobs:
         env:
           NODE_OPTIONS: --trace-deprecation
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ./all-build-reports
           pattern: build-report-*
       - name: Verify diagnostic downloads
