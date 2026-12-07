@@ -417,7 +417,8 @@ jobs:
         id: shared-cache
         uses: actions/cache/restore@v6
         with:
-          path: ./shared-resources
+          # Match the exact path restored by each build matrix job.
+          path: ~/.cache/autobuilds/resources
           key: downloads-tools-none
           restore-keys: |
             downloads-tools-
@@ -432,7 +433,8 @@ jobs:
       - name: Merge Shared Tool Cache Deltas
         id: shared-key
         run: |
-          mkdir -p ./shared-resources
+          SHARED_DIR="$HOME/.cache/autobuilds/resources"
+          mkdir -p "$SHARED_DIR"
           delta_files=0
           if [ -d ./resource-deltas ]; then
             delta_files=$(find ./resource-deltas -type f ! -name '.keep' | wc -l)
@@ -445,17 +447,17 @@ jobs:
           fi
           while IFS= read -r -d '' dir; do
             name=$(basename "$dir")
-            mkdir -p "./shared-resources/$name"
-            cp -an "$dir/." "./shared-resources/$name/"
+            mkdir -p "$SHARED_DIR/$name"
+            cp -an "$dir/." "$SHARED_DIR/$name/"
           done < <(find ./resource-deltas -mindepth 1 -maxdepth 1 -type d -print0)
-          merged_files=$(find ./shared-resources -type f | wc -l)
+          merged_files=$(find "$SHARED_DIR" -type f | wc -l)
           echo "Merged shared resource cache: $merged_files files"
           if [ "$merged_files" -eq 0 ]; then
             echo "::warning::Shared cache merge produced no files; refusing to save an empty cache."
             echo "has_files=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          sum=$(cd ./shared-resources && find . -type f -printf '%P %s\n' | sort | sha256sum | cut -c1-16)
+          sum=$(cd "$SHARED_DIR" && find . -type f -printf '%P %s\\n' | sort | sha256sum | cut -c1-16)
           echo "key=downloads-tools-$sum" >> "$GITHUB_OUTPUT"
           echo "has_files=true" >> "$GITHUB_OUTPUT"
 
@@ -463,7 +465,8 @@ jobs:
         if: steps.shared-key.outputs.has_files == 'true' && steps.shared-key.outputs.key != steps.shared-cache.outputs.cache-matched-key
         uses: actions/cache/save@v6
         with:
-          path: ./shared-resources
+          # Save the same path restored by the build matrix jobs.
+          path: ~/.cache/autobuilds/resources
           key: ${{ steps.shared-key.outputs.key }}
 
   publish-app-releases:
