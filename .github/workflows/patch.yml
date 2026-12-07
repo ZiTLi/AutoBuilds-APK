@@ -457,7 +457,7 @@ jobs:
             echo "has_files=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          sum=$(cd "$SHARED_DIR" && find . -type f -printf '%P %s\\n' | sort | sha256sum | cut -c1-16)
+          sum=$(cd "$SHARED_DIR" && find . -type f -printf '%P %s\n' | sort | sha256sum | cut -c1-16)
           echo "key=downloads-tools-$sum" >> "$GITHUB_OUTPUT"
           echo "has_files=true" >> "$GITHUB_OUTPUT"
 
