@@ -151,6 +151,27 @@ def find_aapt() -> str | None:
     return None
 
 
+def extract_version_code(apk_path: str | Path) -> int:
+    """Read the actual versionCode from the final APK's compiled manifest."""
+    apk = Path(apk_path)
+    if not apk.is_file():
+        raise RuntimeError(f"APK does not exist: {apk}")
+    aapt = find_aapt()
+    if not aapt:
+        raise RuntimeError("Android aapt was not found; cannot determine APK versionCode.")
+    result = subprocess.run(
+        [aapt, "dump", "badging", str(apk)],
+        capture_output=True, text=True, errors="replace", timeout=60, check=False,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "no diagnostic output").strip()
+        raise RuntimeError(f"aapt could not inspect {apk.name}: {detail}")
+    match = re.search(r"(?m)^package:.*?\bversionCode='(\d+)'", result.stdout)
+    if not match:
+        raise RuntimeError(f"No versionCode found in AndroidManifest.xml: {apk.name}")
+    return int(match.group(1))
+
+
 def extract_package_id(apk_path: str | Path) -> str:
     """Read the actual applicationId from the final APK's compiled manifest.
 
@@ -213,6 +234,7 @@ def main() -> int:
     # Read the real Package ID from the final signed APK. This is the source
     # of truth used later by Obtainium; never infer it from app_name.
     package_id = extract_package_id(apk_path) if apk_path else ""
+    version_code = extract_version_code(apk_path) if apk_path else None
 
     # Extract the resolved app version from the filename so the manifest can
     # compare it on the next run and detect when a newer version is available
@@ -255,6 +277,7 @@ def main() -> int:
         "key": f"{app}|{src}|{arch}",
         "apk": apk_name,
         "package_id": package_id,
+        "built_version_code": version_code,
         "built_at": kyiv_now,
         "timezone": "Europe/Kyiv",
         "dates": dates,
