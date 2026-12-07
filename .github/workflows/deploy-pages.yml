@@ -15,7 +15,7 @@ on:
       - "build-report.json"
       - ".github/workflows/deploy-pages.yml"
   workflow_run:
-    workflows: ["Auto Build and Release Morphe", "Manual Patch and Update"]
+    workflows: ["Auto Build and Release Morphe", "Manual Patch and Update", "Manual Updater"]
     types: [completed]
   workflow_dispatch:
 
