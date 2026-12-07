@@ -64,8 +64,12 @@ jobs:
             while IFS=$'\t' read -r tag assets; do
               case " $assets " in
                 *" manifest-$slug.json "*|*" manifest-dev-$slug.json "*)
-                  gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
-                  echo "deleted release $tag";;
+                  if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                    gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+                    echo "deleted release $tag"
+                  else
+                    echo "release already absent: $tag"
+                  fi;;
               esac
             done < releases.tsv
             # Tags left without a release: <slug>-v<version>... and dev-<slug>-v...
