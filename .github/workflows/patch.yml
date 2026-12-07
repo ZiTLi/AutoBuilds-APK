@@ -203,16 +203,6 @@ jobs:
             sleep 5
           done
 
-      - name: Restore APK Cache
-        # APKs remain isolated per app/source because each matrix job owns its cache.
-        id: apk-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.cache/autobuilds/apks
-          key: downloads-apks-${{ matrix.app_name }}-${{ matrix.source }}-none
-          restore-keys: |
-            downloads-apks-${{ matrix.app_name }}-${{ matrix.source }}-
-
       - name: Restore Shared Tool Cache
         # Release assets (patch bundles, Morphe Desktop, CLI, APKEditor) are shared across apps.
         id: tools-cache
@@ -224,15 +214,35 @@ jobs:
             downloads-tools-
 
       - name: Snapshot Shared Tool Cache
-        # Record file metadata so only newly downloaded/updated resources are uploaded as deltas.
+        # Snapshot the shared cache before importing old per-app caches, so their assets can be migrated.
         run: |
           mkdir -p ~/.cache/autobuilds/resources
           : > "$RUNNER_TEMP/shared-tool-cache-before"
           while IFS= read -r -d '' dir; do
             name=$(basename "$dir")
-            signature=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\n' | sort | sha256sum | cut -d' ' -f1)
-            printf '%s %s\n' "$name" "$signature" >> "$RUNNER_TEMP/shared-tool-cache-before"
+            signature=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\\n' | sort | sha256sum | cut -d' ' -f1)
+            printf '%s %s\\n' "$name" "$signature" >> "$RUNNER_TEMP/shared-tool-cache-before"
           done < <(find ~/.cache/autobuilds/resources -mindepth 1 -maxdepth 1 -type d -print0)
+
+      - name: Restore Legacy Per-App Download Cache
+        # One-time migration from the previous cache layout (apks + resources under one per-app key).
+        id: legacy-dl-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/autobuilds
+          key: downloads-${{ matrix.app_name }}-${{ matrix.source }}-none
+          restore-keys: |
+            downloads-${{ matrix.app_name }}-${{ matrix.source }}-
+
+      - name: Restore APK Cache
+        # APKs are isolated per app/source; new cache layout excludes shared resources.
+        id: apk-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/autobuilds/apks
+          key: downloads-apks-${{ matrix.app_name }}-${{ matrix.source }}-none
+          restore-keys: |
+            downloads-apks-${{ matrix.app_name }}-${{ matrix.source }}-
 
       - name: Build APK
         env:
@@ -423,7 +433,7 @@ jobs:
               cp -an "$dir/." "./shared-resources/$name/"
             done < <(find ./resource-deltas -mindepth 1 -maxdepth 1 -type d -print0)
           fi
-          sum=$(cd ./shared-resources && find . -type f -printf '%P %s\\n' | sort | sha256sum | cut -c1-16)
+          sum=$(cd ./shared-resources && find . -type f -printf '%P %s\n' | sort | sha256sum | cut -c1-16)
           echo "key=downloads-tools-$sum" >> "$GITHUB_OUTPUT"
 
       - name: Save Shared Tool Cache
