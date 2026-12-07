@@ -914,41 +914,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "youtube|morphe|prerelease": {
-      "app": "youtube",
-      "source": "morphe",
-      "channel": "prerelease",
-      "status": "failed",
-      "at": "2026-12-07T10:02:52Z",
-      "run_number": 114,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47795613147",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "21.49.124",
-        "patch_version": "2.6.0-dev.2",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "2.6.0-dev.2",
-        "app_version": "21.49.124",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [
-        {
-          "part": "app",
-          "used": "",
-          "newest": "21.49.124",
-          "code": "other",
-          "detail": "the release could not be published",
-          "failed_patches": [],
-          "error": ""
-        }
-      ],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "youtube|rvx|release": {
       "app": "youtube",
       "source": "rvx",

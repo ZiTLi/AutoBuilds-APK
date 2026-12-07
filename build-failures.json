@@ -1,25 +1,5 @@
 [
   {
-    "app": "youtube",
-    "source": "morphe",
-    "channel": "prerelease",
-    "app_version": null,
-    "patch_version": null,
-    "kind": "publish",
-    "failed_patches": [],
-    "error": "ERROR: HTTP 500 (https://api.github.com/repos/ZiTLi/AutoBuilds-APK/releases)",
-    "at": "2026-12-07T10:09:17Z",
-    "cli": "",
-    "remembered": false,
-    "run_number": 114,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47795613147",
-    "trigger": "workflow_dispatch",
-    "force": false,
-    "reasons": [
-      "full-rebuild: no manifest in existing release (first incremental run)"
-    ]
-  },
-  {
     "app": "dialer",
     "source": "taknok",
     "channel": "prerelease",

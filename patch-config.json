@@ -43,12 +43,6 @@
       "last_channel": "release"
     },
     {
-      "app_name": "youtube",
-      "source": "morphe",
-      "slug": "youtube-morphe",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "youtube-music",
       "source": "morphe",
       "slug": "youtube-music-morphe",
