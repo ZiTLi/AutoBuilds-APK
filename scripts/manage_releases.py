@@ -18,6 +18,33 @@ def load_pages(path):
     return data
 
 
+def reset_generated_state(root=ROOT):
+    """Remove publication/build history while preserving source configuration."""
+    files = {
+        "build-failures.json": "[]\n",
+        "build-report.json": json.dumps({"apps": {}}, ensure_ascii=False, indent=2) + "\n",
+        "failed-pairs.json": "{}\n",
+        "obtainium-apps.json": "[]\n",
+        "obtainium-status.json": "[]\n",
+    }
+    for name, value in files.items():
+        (root / name).write_text(value, encoding="utf-8")
+        print(f"Reset {name}")
+
+    # These are generated per-app feed pages/data. Keep the directory marker.
+    feed_dir = root / "docs" / "feed"
+    if feed_dir.is_dir():
+        for path in feed_dir.iterdir():
+            if path.is_file() and path.suffix.lower() in {".html", ".json"}:
+                path.unlink()
+                print(f"Removed generated feed: {path.relative_to(root)}")
+
+    # The catalog is generated from Obtainium entries and releases.
+    catalog = root / "docs" / "index.html"
+    if catalog.is_file():
+        catalog.unlink()
+        print("Removed generated docs/index.html")
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("cleanup_old", "full_reset"), required=True)
@@ -134,14 +161,7 @@ def main():
             CONFIG.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print("Reset last_channel publication markers in patch-config.json")
 
-        if FAILED_PAIRS.exists():
-            try:
-                failed = json.loads(FAILED_PAIRS.read_text(encoding="utf-8"))
-            except Exception:
-                failed = None
-            if failed:
-                FAILED_PAIRS.write_text("{}\n", encoding="utf-8")
-                print("Cleared failed-pairs.json (operational retry suppression state)")
+        reset_generated_state()
 
     print("Release management completed.")
 
