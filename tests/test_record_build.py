@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 helpers = runpy.run_path(str(ROOT / "scripts" / "record_build.py"))
 is_app_build_output = helpers["is_app_build_output"]
 extract_version = helpers["extract_version_from_filename"]
-parse_version_code = helpers["extract_version_code"]
+parse_version_code = helpers["parse_version_code"]
 
 
 def _load_check_app_updates():
@@ -21,6 +21,17 @@ def _load_check_app_updates():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_aapt_version_code_is_parsed_from_the_package_line():
+    output = "package: name='com.example.app' versionCode='346013387' versionName='580.0.0.49.91'\n"
+    assert parse_version_code(output) == 346013387
+
+
+def test_missing_aapt_version_code_is_rejected():
+    import pytest
+    with pytest.raises(RuntimeError, match="No versionCode"):
+        parse_version_code("package: name='com.example.app' versionName='1.0'\n")
 
 
 def test_real_build_outputs_are_recognised():
