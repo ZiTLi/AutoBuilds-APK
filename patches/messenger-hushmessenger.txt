@@ -1,2 +1,1 @@
-- Allow chat bubbles
-- Allow landscape
+
