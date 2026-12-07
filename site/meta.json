@@ -1,42 +1,297 @@
 {
   "_comment": "Описание и категория приложений для сайта. Ключ: имя приложения (app_name из patch-config.json) или app_name-source для конкретной сборки. Поля: description, category, icon (URL картинки, необязательно). Ключи, начинающиеся с _, игнорируются.",
-  "_categories": ["Видео и музыка", "Соцсети и общение", "Фото", "Офис и документы", "Утилиты", "Обучение", "Спорт и здоровье", "Карты и путешествия", "Персонализация", "Другое"],
-  "_categories_en": {"Видео и музыка": "Video & music", "Соцсети и общение": "Social & messaging", "Фото": "Photos", "Офис и документы": "Office & documents", "Утилиты": "Utilities", "Обучение": "Education", "Спорт и здоровье": "Sports & health", "Карты и путешествия": "Maps & travel", "Персонализация": "Personalization", "Другое": "Other"},
-  "youtube": {"category": "Видео и музыка", "description": "YouTube без рекламы, с фоновым воспроизведением, SponsorBlock, Return YouTube Dislike и десятками настроек интерфейса и плеера.", "description_en": "YouTube without ads, with background playback, SponsorBlock, Return YouTube Dislike and dozens of settings."},
-  "youtube-music": {"category": "Видео и музыка", "description": "YouTube Music без рекламы, с фоновым воспроизведением и дополнительными настройками интерфейса.", "description_en": "YouTube Music without ads, with background playback and extra settings."},
-  "tiktok": {"category": "Видео и музыка", "description": "TikTok без рекламы, со скачиванием видео без водяного знака и дополнительными настройками.", "description_en": "TikTok without ads, with watermark-free video downloads and extra settings."},
-  "reddit": {"category": "Соцсети и общение", "description": "Официальный клиент Reddit без рекламы и навязчивых рекомендаций.", "description_en": "The official Reddit client without ads or pushy recommendations."},
-  "google-photos": {"category": "Фото", "description": "Google Фото с разблокированными функциями Pixel, вход через MicroG RE.", "description_en": "Google Photos with Pixel features unlocked, sign-in via MicroG RE."},
-  "wps-office": {"category": "Офис и документы", "description": "WPS Office с разблокированными премиум-функциями для работы с документами, таблицами, презентациями и PDF.", "description_en": "WPS Office with premium document features unlocked."},
-  "rar": {"category": "Утилиты", "description": "Архиватор RAR без рекламы, с разблокированными функциями.", "description_en": "RAR archiver without ads, with features unlocked."},
-  "soundcloud": {"category": "Видео и музыка"}, "spotify": {"category": "Видео и музыка"}, "pandora": {"category": "Видео и музыка"},
-  "crunchyroll": {"category": "Видео и музыка"}, "disney-plus": {"category": "Видео и музыка"}, 
-  "twitch": {"category": "Видео и музыка"}, "vn": {"category": "Видео и музыка"}, "xrecorder": {"category": "Видео и музыка"},
-  "instagram": {"category": "Соцсети и общение"}, 
-  "threads": {"category": "Соцсети и общение"}, "x-new": {"category": "Соцсети и общение", "description": "X (Twitter) с патчами piko: без рекламы, со скачиванием медиа и дополнительными настройками.", "description_en": "X (Twitter) with piko patches: no ads, media downloads and extra settings."}, "tumblr": {"category": "Соцсети и общение"},
-  "pinterest": {"category": "Соцсети и общение"}, "discord": {"category": "Соцсети и общение"}, "telegram": {"category": "Соцсети и общение"},
-  "viber": {"category": "Соцсети и общение", "description": "Viber без рекламы и аналитики: сохранение удалённых сообщений и исчезающих медиа, функции Viber Plus, скрытие лишних вкладок и промо.", "description_en": "Viber without ads or analytics: keeps deleted messages and disappearing media, Viber Plus features, hides extra tabs and promos."}, "kakaotalk": {"category": "Соцсети и общение"}, "pixiv": {"category": "Соцсети и общение"},
-  "letterboxd": {"category": "Соцсети и общение"}, "truecaller": {"category": "Соцсети и общение"}, "eyecon": {"category": "Соцсети и общение"},
-  "proton-mail": {"category": "Соцсети и общение"},
-  "meme": {"category": "Фото"}, "wallcraft": {"category": "Персонализация"},
-  "documentscanner": {"category": "Офис и документы"}, "camscanner": {"category": "Офис и документы"}, "xodo": {"category": "Офис и документы"},
-  "ticktick": {"category": "Офис и документы"}, "my-expenses": {"category": "Офис и документы"}, "splitwise": {"category": "Офис и документы"},
-  "prompter": {"category": "Офис и документы"}, "mark": {"category": "Офис и документы"},
-  "duolingo": {"category": "Обучение"}, "bussu": {"category": "Обучение"}, "cake": {"category": "Обучение"},
-  "eggbun": {"category": "Обучение"}, "hellochinese": {"category": "Обучение"}, "mimo": {"category": "Обучение"}, "mirinae": {"category": "Обучение"},
-  "teuida": {"category": "Обучение"}, "photomath": {"category": "Обучение"}, "webster": {"category": "Обучение"}, "avocards": {"category": "Обучение"},
-  "mladinska": {"category": "Обучение"}, "pydroid": {"category": "Обучение"}, "starsense": {"category": "Обучение"},
-  "strava": {"category": "Спорт и здоровье"}, "hevy": {"category": "Спорт и здоровье"}, "lyfta": {"category": "Спорт и здоровье"},
-  "macrofactor": {"category": "Спорт и здоровье"}, "macrofactor-workout": {"category": "Спорт и здоровье"}, "myfitnesspal": {"category": "Спорт и здоровье"},
-  "calistree": {"category": "Спорт и здоровье"}, "snorelab": {"category": "Спорт и здоровье"}, "alarmo": {"category": "Спорт и здоровье"},
-  "fotmob": {"category": "Спорт и здоровье"}, "sofascore": {"category": "Спорт и здоровье"}, "kicker": {"category": "Спорт и здоровье"}, "crex": {"category": "Спорт и здоровье"},
-  "google-maps": {"category": "Карты и путешествия"}, "komoot": {"category": "Карты и путешествия"}, "mapy": {"category": "Карты и путешествия"},
-  "park4night": {"category": "Карты и путешествия"}, "geocaching": {"category": "Карты и путешествия"}, 
-  "ventusky": {"category": "Карты и путешествия"}, "chargeprice": {"category": "Карты и путешествия"},
-  "nova": {"category": "Персонализация"}, "niagara": {"category": "Персонализация"}, "smart_launcher": {"category": "Персонализация"},
-  "lumina": {"category": "Персонализация"}, "icon-pack-studio": {"category": "Персонализация"}, "icon-packer": {"category": "Персонализация"},
-  "gboard": {"category": "Персонализация"},
-  "tasker": {"category": "Утилиты"}, "macrodroid": {"category": "Утилиты"}, "fing": {"category": "Утилиты"}, 
-  "solid": {"category": "Утилиты"}, "windscribe": {"category": "Утилиты"}, "nomone": {"category": "Утилиты"},
-  "gamehub": {"category": "Утилиты"}, "google-news": {"category": "Другое"}, "trakt": {"category": "Видео и музыка"}, "pokecardex": {"category": "Другое"}
+  "_categories": [
+    "Видео и музыка",
+    "Соцсети и общение",
+    "Фото",
+    "Офис и документы",
+    "Утилиты",
+    "Обучение",
+    "Спорт и здоровье",
+    "Карты",
+    "Персонализация",
+    "Другое"
+  ],
+  "_categories_en": {
+    "Видео и музыка": "Video & music",
+    "Соцсети и общение": "Social & messaging",
+    "Фото": "Photos",
+    "Офис и документы": "Office & documents",
+    "Утилиты": "Utilities",
+    "Обучение": "Education",
+    "Спорт и здоровье": "Sports & health",
+    "Персонализация": "Personalization",
+    "Другое": "Other",
+    "Карты": "Maps"
+  },
+  "youtube": {
+    "category": "Видео и музыка"
+  },
+  "youtube-music": {
+    "category": "Видео и музыка"
+  },
+  "tiktok": {
+    "category": "Видео и музыка"
+  },
+  "reddit": {
+    "category": "Соцсети и общение"
+  },
+  "google-photos": {
+    "category": "Фото"
+  },
+  "wps-office": {
+    "category": "Офис и документы"
+  },
+  "rar": {
+    "category": "Утилиты"
+  },
+  "soundcloud": {
+    "category": "Видео и музыка"
+  },
+  "spotify": {
+    "category": "Видео и музыка"
+  },
+  "pandora": {
+    "category": "Видео и музыка"
+  },
+  "crunchyroll": {
+    "category": "Видео и музыка"
+  },
+  "disney-plus": {
+    "category": "Видео и музыка"
+  },
+  "twitch": {
+    "category": "Видео и музыка"
+  },
+  "vn": {
+    "category": "Видео и музыка"
+  },
+  "xrecorder": {
+    "category": "Видео и музыка"
+  },
+  "instagram": {
+    "category": "Соцсети и общение"
+  },
+  "threads": {
+    "category": "Соцсети и общение"
+  },
+  "x-new": {
+    "category": "Соцсети и общение"
+  },
+  "tumblr": {
+    "category": "Соцсети и общение"
+  },
+  "pinterest": {
+    "category": "Соцсети и общение"
+  },
+  "discord": {
+    "category": "Соцсети и общение"
+  },
+  "telegram": {
+    "category": "Соцсети и общение"
+  },
+  "viber": {
+    "category": "Соцсети и общение"
+  },
+  "kakaotalk": {
+    "category": "Соцсети и общение"
+  },
+  "pixiv": {
+    "category": "Соцсети и общение"
+  },
+  "letterboxd": {
+    "category": "Соцсети и общение"
+  },
+  "truecaller": {
+    "category": "Соцсети и общение"
+  },
+  "eyecon": {
+    "category": "Соцсети и общение"
+  },
+  "proton-mail": {
+    "category": "Соцсети и общение"
+  },
+  "meme": {
+    "category": "Фото"
+  },
+  "wallcraft": {
+    "category": "Персонализация"
+  },
+  "documentscanner": {
+    "category": "Офис и документы"
+  },
+  "camscanner": {
+    "category": "Офис и документы"
+  },
+  "xodo": {
+    "category": "Офис и документы"
+  },
+  "ticktick": {
+    "category": "Офис и документы"
+  },
+  "my-expenses": {
+    "category": "Офис и документы"
+  },
+  "splitwise": {
+    "category": "Офис и документы"
+  },
+  "prompter": {
+    "category": "Офис и документы"
+  },
+  "mark": {
+    "category": "Офис и документы"
+  },
+  "duolingo": {
+    "category": "Обучение"
+  },
+  "bussu": {
+    "category": "Обучение"
+  },
+  "cake": {
+    "category": "Обучение"
+  },
+  "eggbun": {
+    "category": "Обучение"
+  },
+  "hellochinese": {
+    "category": "Обучение"
+  },
+  "mimo": {
+    "category": "Обучение"
+  },
+  "mirinae": {
+    "category": "Обучение"
+  },
+  "teuida": {
+    "category": "Обучение"
+  },
+  "photomath": {
+    "category": "Обучение"
+  },
+  "webster": {
+    "category": "Обучение"
+  },
+  "avocards": {
+    "category": "Обучение"
+  },
+  "mladinska": {
+    "category": "Обучение"
+  },
+  "pydroid": {
+    "category": "Обучение"
+  },
+  "starsense": {
+    "category": "Обучение"
+  },
+  "strava": {
+    "category": "Спорт и здоровье"
+  },
+  "hevy": {
+    "category": "Спорт и здоровье"
+  },
+  "lyfta": {
+    "category": "Спорт и здоровье"
+  },
+  "macrofactor": {
+    "category": "Спорт и здоровье"
+  },
+  "macrofactor-workout": {
+    "category": "Спорт и здоровье"
+  },
+  "myfitnesspal": {
+    "category": "Спорт и здоровье"
+  },
+  "calistree": {
+    "category": "Спорт и здоровье"
+  },
+  "snorelab": {
+    "category": "Спорт и здоровье"
+  },
+  "alarmo": {
+    "category": "Спорт и здоровье"
+  },
+  "fotmob": {
+    "category": "Спорт и здоровье"
+  },
+  "sofascore": {
+    "category": "Спорт и здоровье"
+  },
+  "kicker": {
+    "category": "Спорт и здоровье"
+  },
+  "crex": {
+    "category": "Спорт и здоровье"
+  },
+  "google-maps": {
+    "category": "Карты"
+  },
+  "komoot": {
+    "category": "Карты"
+  },
+  "mapy": {
+    "category": "Карты"
+  },
+  "park4night": {
+    "category": "Карты"
+  },
+  "geocaching": {
+    "category": "Карты"
+  },
+  "ventusky": {
+    "category": "Карты"
+  },
+  "chargeprice": {
+    "category": "Карты"
+  },
+  "nova": {
+    "category": "Персонализация"
+  },
+  "niagara": {
+    "category": "Персонализация"
+  },
+  "smart_launcher": {
+    "category": "Персонализация"
+  },
+  "lumina": {
+    "category": "Персонализация"
+  },
+  "icon-pack-studio": {
+    "category": "Персонализация"
+  },
+  "icon-packer": {
+    "category": "Персонализация"
+  },
+  "gboard": {
+    "category": "Персонализация"
+  },
+  "tasker": {
+    "category": "Утилиты"
+  },
+  "macrodroid": {
+    "category": "Утилиты"
+  },
+  "fing": {
+    "category": "Утилиты"
+  },
+  "solid": {
+    "category": "Утилиты"
+  },
+  "windscribe": {
+    "category": "Утилиты"
+  },
+  "nomone": {
+    "category": "Утилиты"
+  },
+  "gamehub": {
+    "category": "Утилиты"
+  },
+  "google-news": {
+    "category": "Другое"
+  },
+  "trakt": {
+    "category": "Видео и музыка"
+  },
+  "pokecardex": {
+    "category": "Другое"
+  }
 }
