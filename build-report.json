@@ -197,31 +197,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "instagram|piko|prerelease": {
-      "app": "instagram",
-      "source": "piko",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T08:54:38Z",
-      "run_number": 113,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47784195596",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "456.0.0.53.78",
-        "patch_version": "3.12.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "3.12.0",
-        "app_version": "456.0.0.53.78",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "lightroom|mightymich|prerelease": {
       "app": "lightroom",
       "source": "mightymich",

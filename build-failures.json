@@ -40,26 +40,6 @@
     ]
   },
   {
-    "app": "instagram",
-    "source": "piko",
-    "channel": "prerelease",
-    "app_version": null,
-    "patch_version": null,
-    "kind": "publish",
-    "failed_patches": [],
-    "error": "ERROR: Planner requested a rebuild for instagram|piko|arm64-v8a, but no build record was produced; refusing to advance source_sig",
-    "at": "2026-12-07T08:42:40Z",
-    "cli": "",
-    "remembered": false,
-    "run_number": 112,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47780352735",
-    "trigger": "workflow_dispatch",
-    "force": false,
-    "reasons": [
-      "force-rebuild"
-    ]
-  },
-  {
     "app": "dialer",
     "source": "taknok",
     "channel": "prerelease",
@@ -91,26 +71,6 @@
     "failed_patches": [],
     "error": "ERROR: release not found",
     "at": "2026-12-07T08:02:37Z",
-    "cli": "",
-    "remembered": false,
-    "run_number": 111,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
-    "trigger": "workflow_dispatch",
-    "force": false,
-    "reasons": [
-      "force-rebuild"
-    ]
-  },
-  {
-    "app": "instagram",
-    "source": "piko",
-    "channel": "prerelease",
-    "app_version": null,
-    "patch_version": null,
-    "kind": "publish",
-    "failed_patches": [],
-    "error": "ERROR: Planner requested a rebuild for instagram|piko|arm64-v8a, but no build record was produced; refusing to advance source_sig",
-    "at": "2026-12-07T08:02:28Z",
     "cli": "",
     "remembered": false,
     "run_number": 111,
