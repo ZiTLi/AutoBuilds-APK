@@ -445,13 +445,21 @@ def _run_build_once(
         if no mirror had a usable copy of this version."""
         compat_errors: list[Exception] = []
         # A download of the right version name but another build (versionCode)
-        # than the patches declare: kept only in case no mirror has the declared one.
-        other_build: tuple[Path, object] | None = None
+        # is not patch-compatible. Never reuse an unverified or mismatched cache hit.
         wanted_code = utils.preferred_version_code(arch)
         cached, cached_meta = download_cache.get_apk(app_name, ver, arch, wanted_code)
         if cached is not None:
-            downloader.set_apk_metadata(cached_meta)
-            return cached, "cache", compat_errors
+            cached_code = utils.downloaded_version_code(cached)
+            if wanted_code and cached_code != wanted_code:
+                logging.warning(
+                    f"Discarding cached APK for {app_name} v{ver}: versionCode "
+                    f"{cached_code if cached_code is not None else 'unknown'}, "
+                    f"patches require {wanted_code}"
+                )
+                cached.unlink(missing_ok=True)
+            else:
+                downloader.set_apk_metadata(cached_meta)
+                return cached, "cache", compat_errors
         for method in download_methods:
             try:
                 apk_path, got_ver, _ = method(app_name, str(cli), str(patches), arch, override_version=ver)
@@ -494,34 +502,19 @@ def _run_build_once(
             # every other one, so try the next mirror for the declared build.
             if wanted_code:
                 got_code = utils.downloaded_version_code(apk_path)
-                if got_code is not None and got_code != wanted_code:
+                if got_code != wanted_code:
                     logging.warning(
-                        f"{method.__name__} served versionCode {got_code}, the patches declare "
-                        f"{wanted_code}; trying the next source for that build"
+                        f"{method.__name__} served versionCode "
+                        f"{got_code if got_code is not None else 'unknown'}, "
+                        f"but the patches require {wanted_code}; discarding this APK "
+                        f"and trying the next source"
                     )
-                    if other_build is None:
-                        kept = apk_path.with_name(f"other-build-{got_code}-{apk_path.name}")
-                        apk_path.replace(kept)
-                        other_build = (kept, method)
-                    else:
-                        apk_path.unlink(missing_ok=True)
+                    apk_path.unlink(missing_ok=True)
                     continue
-                if got_code == wanted_code:
-                    logging.info(f"✓ {method.__name__} served the declared versionCode {wanted_code}")
-            if other_build is not None:
-                other_build[0].unlink(missing_ok=True)
+                logging.info(f"✓ {method.__name__} served the declared versionCode {wanted_code}")
             download_cache.put_apk(app_name, ver, arch, wanted_code, apk_path,
                                    downloader.get_apk_metadata())
             return apk_path, method, compat_errors
-        if other_build is not None:
-            logging.warning(
-                f"No source had versionCode {wanted_code}; using {other_build[0].name} "
-                f"from {other_build[1].__name__}"
-            )
-            original = other_build[0].with_name(other_build[0].name.split("-", 3)[3])
-            other_build[0].replace(original)
-            # Not cached: a later run should look for the declared build again.
-            return original, other_build[1], compat_errors
         return None, None, compat_errors
 
     versions_to_try: list[str] = list(candidates) if candidates else []
