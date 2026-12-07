@@ -152,31 +152,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "lightroom|mightymich|prerelease": {
-      "app": "lightroom",
-      "source": "mightymich",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T10:47:15Z",
-      "run_number": 117,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47803145575",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "12.0.02",
-        "patch_version": "1.19.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.19.0",
-        "app_version": "12.0.02",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "nova|dropped|prerelease": {
       "app": "nova",
       "source": "dropped",

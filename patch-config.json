@@ -47,11 +47,6 @@
       "channel": "prerelease"
     },
     {
-      "app_name": "lightroom",
-      "source": "mightymich",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "xrecorder",
       "source": "rimixyz",
       "channel": "prerelease"

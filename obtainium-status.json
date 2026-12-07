@@ -72,14 +72,6 @@
     "display_name": "Soundcloud"
   },
   {
-    "id": "com.adobe.lrmobile",
-    "slug": "lightroom",
-    "app_name": "lightroom",
-    "source": "mightymich",
-    "channel": "prerelease",
-    "display_name": "Lightroom"
-  },
-  {
     "id": "videoeditor.videorecorder.screenrecorder",
     "slug": "xrecorder",
     "app_name": "xrecorder",

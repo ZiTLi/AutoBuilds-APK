@@ -63,13 +63,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)soundcloud-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])soundcloud-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.adobe.lrmobile",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/lightroom.html",
-    "author": "ZiTLi",
-    "name": "Lightroom",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)lightroom-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])lightroom-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "videoeditor.videorecorder.screenrecorder",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/xrecorder.html",
     "author": "ZiTLi",
