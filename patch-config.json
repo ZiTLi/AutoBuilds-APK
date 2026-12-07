@@ -172,7 +172,8 @@
     {
       "app_name": "twitch",
       "source": "lurk",
-      "channel": "prerelease"
+      "channel": "prerelease",
+      "last_channel": "prerelease"
     },
     {
       "app_name": "viber",

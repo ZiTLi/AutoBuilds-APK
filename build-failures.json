@@ -1,5 +1,47 @@
 [
   {
+    "app": "instagram",
+    "source": "piko",
+    "channel": "prerelease",
+    "app_version": null,
+    "patch_version": null,
+    "kind": "publish",
+    "failed_patches": [],
+    "error": "ERROR: Planner requested a rebuild for instagram|piko|arm64-v8a, but no build record was produced; refusing to advance source_sig",
+    "at": "2026-12-07T08:42:40Z",
+    "cli": "",
+    "remembered": false,
+    "run_number": 112,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47780352735",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "force-rebuild"
+    ]
+  },
+  {
+    "app": "dialer",
+    "source": "taknok",
+    "channel": "prerelease",
+    "app_version": "20.3.0",
+    "patch_version": "1.2.0-dev.2",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T08:31:07Z",
+    "cli": "revanced-cli 6.0.0",
+    "remembered": false,
+    "run_number": 112,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47780352735",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "channel-migration",
+      "force-rebuild",
+      "new-entry"
+    ]
+  },
+  {
     "app": "tiktok",
     "source": "icysymmetra",
     "channel": "release",
