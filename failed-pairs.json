@@ -2,13 +2,6 @@
   "messenger|hushmessenger|prerelease": [
     {
       "app_version": "588.1.0.66.98",
-      "patch_version": "0.32.0",
-      "tool": "morphe-desktop@2.6.3",
-      "reason": "patch failed: ERROR: Failed: Allow landscape",
-      "failed_at": "2026-12-07T11:09:02Z"
-    },
-    {
-      "app_version": "588.1.0.66.98",
       "patch_version": "0.31.0",
       "tool": "morphe-desktop@2.6.3",
       "reason": "patch failed: ERROR: Failed: Allow landscape",
