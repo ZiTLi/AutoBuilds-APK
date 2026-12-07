@@ -230,8 +230,8 @@ jobs:
           : > "$RUNNER_TEMP/shared-tool-cache-before"
           while IFS= read -r -d '' dir; do
             name=$(basename "$dir")
-            signature=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\\n' | sort | sha256sum | cut -d' ' -f1)
-            printf '%s %s\\n' "$name" "$signature" >> "$RUNNER_TEMP/shared-tool-cache-before"
+            signature=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\n' | sort | sha256sum | cut -d' ' -f1)
+            printf '%s %s\n' "$name" "$signature" >> "$RUNNER_TEMP/shared-tool-cache-before"
           done < <(find ~/.cache/autobuilds/resources -mindepth 1 -maxdepth 1 -type d -print0)
 
       - name: Build APK
@@ -347,7 +347,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ~/.cache/autobuilds/apks
-          sum=$(cd ~/.cache/autobuilds/apks && find . -type f -printf '%P %s\\n' | sort | sha256sum | cut -c1-16)
+          sum=$(cd ~/.cache/autobuilds/apks && find . -type f -printf '%P %s\n' | sort | sha256sum | cut -c1-16)
           echo "key=downloads-apks-${{ matrix.app_name }}-${{ matrix.source }}-$sum" >> "$GITHUB_OUTPUT"
 
       - name: Save APK Cache
@@ -363,11 +363,12 @@ jobs:
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/shared-tool-cache-delta"
+          touch "$RUNNER_TEMP/shared-tool-cache-delta/.keep"
           changed=false
           while IFS= read -r -d '' dir; do
             name=$(basename "$dir")
             previous=$(awk -v name="$name" '$1 == name { print $2; exit }' "$RUNNER_TEMP/shared-tool-cache-before")
-            current=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\\n' | sort | sha256sum | cut -d' ' -f1)
+            current=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\n' | sort | sha256sum | cut -d' ' -f1)
             if [ "$current" != "$previous" ]; then
               cp -a "$dir" "$RUNNER_TEMP/shared-tool-cache-delta/$name"
               changed=true
@@ -376,7 +377,7 @@ jobs:
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
       - name: Upload Shared Tool Cache Delta
-        if: always() && steps.tools-delta.outputs.changed == 'true'
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: shared-tool-cache-${{ matrix.app_name }}-${{ matrix.source }}
