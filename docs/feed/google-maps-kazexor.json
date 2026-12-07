@@ -6,15 +6,15 @@
   "channel": "prerelease",
   "package_id": "app.zaxor.android.apps.maps",
   "app_version": "26.47.00.1022347503",
-  "patch_version": "1.48.0",
-  "version_name": "26.47.00.1022347503 v1.48.0",
-  "release_tag": "google-maps-kazexor-v26.47.00.1022347503-v1.48.0",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-maps-kazexor-v26.47.00.1022347503-v1.48.0",
+  "patch_version": "1.53.0",
+  "version_name": "26.47.00.1022347503 v1.53.0",
+  "release_tag": "google-maps-kazexor-v26.47.00.1022347503-v1.53.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-maps-kazexor-v26.47.00.1022347503-v1.53.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "google-maps-kazexor-v26.47.00.1022347503-v1.48.0.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-maps-kazexor-v26.47.00.1022347503-v1.48.0/google-maps-kazexor-v26.47.00.1022347503-v1.48.0.apk"
+      "name": "google-maps-kazexor-v26.47.00.1022347503-v1.53.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-maps-kazexor-v26.47.00.1022347503-v1.53.0/google-maps-kazexor-v26.47.00.1022347503-v1.53.0.apk"
     }
   ]
 }
