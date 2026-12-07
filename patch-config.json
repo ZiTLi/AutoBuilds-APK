@@ -116,11 +116,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "windy",
-      "source": "fakh",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "telegram",
       "source": "rahul9999xda",
       "channel": "prerelease",

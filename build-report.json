@@ -849,27 +849,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "windy|fakh|prerelease": {
-      "app": "windy",
-      "source": "fakh",
-      "channel": "prerelease",
-      "status": "failed",
-      "at": "2026-12-07T09:31:05Z",
-      "run_number": 113,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47784195596",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {},
-      "newest": {
-        "patch_version": "2.26.0",
-        "app_version": "51.4.4",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "wps-office|haigh|release": {
       "app": "wps-office",
       "source": "haigh",
