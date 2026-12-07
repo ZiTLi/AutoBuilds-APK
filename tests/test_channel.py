@@ -247,3 +247,30 @@ def test_planner_prefers_the_recorded_patch_version():
         assert planner._published_patch_version(entry) == "1.0.0"
         # New Pre-release of a "1.0.0-dev" patch bundle: the manifest says so.
         assert planner._published_patch_version({**entry, "patch_version": "1.0.0-dev"}) == "1.0.0-dev"
+
+def test_new_manual_target_is_not_marked_as_previously_published(tmp_path, monkeypatch):
+    """A newly registered manual target has no last_channel until a release succeeds."""
+    import sys
+    from scripts import resolve_manual_channel
+
+    (tmp_path / "sources").mkdir()
+    (tmp_path / "apps" / "apkpure").mkdir(parents=True)
+    (tmp_path / "sources" / "patchlab.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "apps" / "apkpure" / "obsidian.json").write_text(
+        json.dumps({"name": "obsidian", "package": "md.obsidian", "version": ""}),
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "patch-config.json"
+    config_path.write_text(json.dumps({"patch_list": []}), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", [
+        "resolve_manual_channel.py", "--app", "obsidian", "--source", "patchlab"
+    ])
+
+    resolve_manual_channel.main()
+
+    entry = json.loads(config_path.read_text(encoding="utf-8"))["patch_list"][0]
+    assert entry["app_name"] == "obsidian"
+    assert entry["source"] == "patchlab"
+    assert entry["channel"] == "prerelease"
+    assert "last_channel" not in entry
