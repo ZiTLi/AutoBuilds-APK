@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T10:52:14Z",
+  "updated_at": "2026-12-07T11:13:32Z",
   "apps": {
     "discord|venus|prerelease": {
       "app": "discord",
@@ -205,16 +205,15 @@
       "app": "messenger",
       "source": "hushmessenger",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T10:50:36Z",
-      "run_number": 117,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47803145575",
+      "status": "failed",
+      "at": "2026-12-07T11:13:03Z",
+      "run_number": 118,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47806797085",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "580.0.0.49.91",
-        "patch_version": "0.0.5",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "0.0.5"
       },
       "newest": {
         "patch_version": "0.32.0",
@@ -229,9 +228,9 @@
           "code": "patch-failed",
           "detail": "",
           "failed_patches": [
-            "Allow chat bubbles"
+            "Allow landscape"
           ],
-          "error": "The patch \"Allow chat bubbles\" depends on \"MessengerControlsPatch.settingsExtension\", which raised an exception"
+          "error": "The patch \"Allow landscape\" depends on \"MessengerControlsPatch.settingsExtension\", which raised an exception"
         },
         {
           "part": "patch",
@@ -240,13 +239,13 @@
           "code": "patch-failed",
           "detail": "",
           "failed_patches": [
-            "Allow chat bubbles"
+            "Allow landscape"
           ],
-          "error": "The patch \"Allow chat bubbles\" depends on \"MessengerControlsPatch.settingsExtension\", which raised an exception"
+          "error": "The patch \"Allow landscape\" depends on \"MessengerControlsPatch.settingsExtension\", which raised an exception"
         }
       ],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patches-behind-release: 0.0.5 < 0.32.0"
       ]
     },
     "nova|dropped|prerelease": {
