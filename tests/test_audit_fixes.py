@@ -192,8 +192,8 @@ class BotPushRetryTest(unittest.TestCase):
     during the run and a plain `git push` was rejected."""
 
     def test_workflows_never_push_without_rebase_retry(self):
-        for name in ("patch.yml", "manual-patch.yml"):
+        for name in ("patch.yml", "manual-updater.yml"):
             text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-            plain = [l for l in text.splitlines() if l.strip() == "git push"]
+            plain = [l for l in text.splitlines() if l.strip().startswith("git push")]
             self.assertEqual(plain, [], name)
             self.assertIn("scripts/git_push_retry.sh", text)
