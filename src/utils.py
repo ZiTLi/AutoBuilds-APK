@@ -302,7 +302,13 @@ def preferred_version_code(arch: str | None, version: str | None = None) -> int 
         return _required_version_codes[(version, normalized)]
     if version:
         return _supported_version_codes.get((version, normalized))
-    return None
+    # Backwards-compatible arch-only lookup is safe only when the CLI output
+    # declares one unambiguous code for that ABI across all listed versions.
+    codes = {
+        code for (_app_version, app_arch), code in _supported_version_codes.items()
+        if app_arch == normalized
+    }
+    return next(iter(codes)) if len(codes) == 1 else None
 
 
 def downloaded_version_code(path: Path) -> int | None:
