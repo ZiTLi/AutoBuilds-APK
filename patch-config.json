@@ -160,6 +160,11 @@
       "source": "patchlab",
       "channel": "prerelease",
       "last_channel": "prerelease"
+    },
+    {
+      "app_name": "samsung-notes",
+      "source": "notes-morphe-patches",
+      "channel": "prerelease"
     }
   ]
 }

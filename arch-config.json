@@ -64,5 +64,12 @@
     "arches": [
       "universal"
     ]
+  },
+  {
+    "app_name": "samsung-notes",
+    "source": "notes-morphe-patches",
+    "arches": [
+      "universal"
+    ]
   }
 ]
