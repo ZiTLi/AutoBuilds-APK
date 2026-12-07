@@ -15,6 +15,7 @@ import base64
 import os
 import urllib.error
 import urllib.request
+import urllib.parse
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -27,6 +28,24 @@ APP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 PROVIDERS = ("apkmirror", "apkpure", "uptodown", "aptoide")
+
+
+def resolve_repo_name(value: str) -> str:
+    """Resolve a repository name only when GitHub returns one exact match."""
+    raw = (value or "").strip()
+    if "/" in raw or "://" in raw:
+        return raw
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", raw):
+        raise ValueError("Source repo must be a GitHub URL, owner/repository, or exact repository name")
+    query = urllib.parse.quote(f"{raw} in:name", safe="")
+    result = github_api_json(f"https://api.github.com/search/repositories?q={query}&per_page=100")
+    matches = [item for item in result.get("items", []) if str(item.get("name", "")).casefold() == raw.casefold()]
+    if not matches:
+        raise ValueError(f"No GitHub repository named '{raw}' was found")
+    if len(matches) > 1:
+        choices = ", ".join(item.get("full_name", "") for item in matches[:10])
+        raise ValueError(f"Repository name '{raw}' is ambiguous. Use its full URL or owner/repository. Matches: {choices}")
+    return str(matches[0]["full_name"])
 
 
 def parse_github_repo(value: str) -> tuple[str, str]:
@@ -64,6 +83,7 @@ def github_api_json(url: str) -> dict:
 
 def resolve_repository_target(identifier: str, source_repo: str) -> dict:
     """Resolve an app name or package ID against the exact supplied patch repository."""
+    source_repo = resolve_repo_name(source_repo)
     owner, repo = parse_github_repo(source_repo)
     api_root = f"https://api.github.com/repos/{owner}/{repo}"
     metadata_response = github_api_json(f"{api_root}/contents/patches-list.json")
