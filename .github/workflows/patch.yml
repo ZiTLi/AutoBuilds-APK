@@ -220,8 +220,8 @@ jobs:
           : > "$RUNNER_TEMP/shared-tool-cache-before"
           while IFS= read -r -d '' dir; do
             name=$(basename "$dir")
-            signature=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\\n' | sort | sha256sum | cut -d' ' -f1)
-            printf '%s %s\\n' "$name" "$signature" >> "$RUNNER_TEMP/shared-tool-cache-before"
+            signature=$(cd "$dir" && find . -type f -printf '%P:%s:%T@\n' | sort | sha256sum | cut -d' ' -f1)
+            printf '%s %s\n' "$name" "$signature" >> "$RUNNER_TEMP/shared-tool-cache-before"
           done < <(find ~/.cache/autobuilds/resources -mindepth 1 -maxdepth 1 -type d -print0)
 
       - name: Restore Legacy Per-App Download Cache
