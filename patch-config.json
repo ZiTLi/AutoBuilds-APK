@@ -154,6 +154,12 @@
       "source": "heval",
       "channel": "prerelease",
       "last_channel": "prerelease"
+    },
+    {
+      "app_name": "obsidian",
+      "source": "patchlab",
+      "channel": "prerelease",
+      "last_channel": "prerelease"
     }
   ]
 }
