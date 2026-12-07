@@ -1,6 +1,28 @@
 {
-  "updated_at": "2026-12-07T20:45:33Z",
+  "updated_at": "2026-12-07T20:55:58Z",
   "apps": {
+    "discord|bettercord-patches|prerelease": {
+      "app": "discord",
+      "source": "bettercord-patches",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-07T20:54:55Z",
+      "run_number": 7,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47916493982",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "355.10",
+        "patch_version": "0.0.11",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "newest": {
+        "patch_version": "0.0.11",
+        "app_version": "355.10",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": []
+    },
     "google-maps|bearinmindcat|prerelease": {
       "app": "google-maps",
       "source": "bearinmindcat",

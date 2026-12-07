@@ -180,5 +180,12 @@
     "author": "ZiTLi",
     "name": "Samsung Notes",
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)samsung\\\\-notes-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])samsung\\\\-notes-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
+    "id": "com.discord",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/discord.html",
+    "author": "ZiTLi",
+    "name": "Discord",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)discord-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])discord-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]
