@@ -118,7 +118,15 @@ def test_matrix_entry_carries_published_version():
     build, _, _ = _plan(_entry(built="1.0"), store_latest="1.0", current_sig="sig-2")
     assert build == [{"app_name": "app", "source": "src", "channel": "release",
                       "built_version": "1.0", "built_patch_version": "",
-                      "built_tool_version": "", "extra_patches": ""}]
+                      "built_tool_version": "", "built_version_codes": {},
+                      "extra_patches": ""}]
+
+
+def test_matrix_entry_carries_published_version_codes_by_arch():
+    entry = _entry(apk="app-universal-src-v1.0.apk", built="1.0")
+    entry["built_version_code"] = 346013387
+    build, _, _ = _plan(entry, store_latest="1.0", current_sig="sig-2")
+    assert build[0]["built_version_codes"] == {"universal": 346013387}
 
 
 def test_matrix_entry_carries_published_patch_version_and_extras():
