@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       source_repo:
-        description: 'Required exact GitHub repository URL containing Morphe patches (e.g. https://github.com/stivencop-lab/PatchLab)'
+        description: 'GitHub patch repository URL or exact repository name (e.g. https://github.com/stivencop-lab/PatchLab or PatchLab)'
         required: true
         type: string
       version:
@@ -52,13 +52,13 @@ jobs:
           - 8192:8191
         options: --shm-size=1gb
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Install Python
         uses: actions/setup-python@v6
@@ -261,6 +261,65 @@ jobs:
             cp build_report/*.json manual-output/build_report/
           fi
           echo "Prepared ${#apks[@]} APK(s) and build records."
+
+      - name: Persist app/source configuration after successful build
+        if: success()
+        env:
+          APP_NAME: ${{ steps.resolve-target.outputs.app_name }}
+          SOURCE: ${{ steps.resolve-target.outputs.source }}
+          ARCH: ${{ inputs.architecture }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = Path("manual-updater-test-preparation.json")
+          if not report.is_file():
+              raise SystemExit("Preparation report is missing; refusing to persist configuration")
+          data = json.loads(report.read_text(encoding="utf-8"))
+          if not data.get("compatibility_validated"):
+              raise SystemExit("Morphe compatibility was not validated; refusing to persist configuration")
+
+          app = os.environ["APP_NAME"]
+          source = os.environ["SOURCE"]
+          arch = os.environ["ARCH"]
+          arch_path = Path("arch-config.json")
+          arch_data = json.loads(arch_path.read_text(encoding="utf-8"))
+          if not isinstance(arch_data, list):
+              raise SystemExit("arch-config.json must be a JSON array")
+          arch_data = [item for item in arch_data
+                       if not (item.get("app_name") == app and item.get("source") == source)]
+          arch_data.append({"app_name": app, "source": source, "arches": [arch]})
+          arch_path.write_text(json.dumps(arch_data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
+          required = [
+              data["source_config"],
+              data["app_config"],
+              data["patch_selection"],
+              "patch-config.json",
+              "arch-config.json",
+          ]
+          missing = [name for name in required if not Path(name).is_file()]
+          if missing:
+              raise SystemExit("Required generated configuration files are missing: " + ", ".join(missing))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("files=" + " ".join(required) + "\\n")
+          print("Validated persistent configuration set:")
+          print("\\n".join(required))
+          PY
+
+          git add $(python -c 'import json; d=json.load(open("manual-updater-test-preparation.json")); print(" ".join([d["source_config"], d["app_config"], d["patch_selection"], "patch-config.json", "arch-config.json"]))')
+          if git diff --cached --quiet; then
+            echo "No repository configuration changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add verified app configuration: $APP_NAME ($SOURCE)"
+            git push
+            echo "Successfully committed verified app/source configuration."
+          fi
 
       - name: Compute Download Cache Key
         id: dl-key
