@@ -10,7 +10,7 @@
   "wps-office": {"category": "Офис и документы", "description": "WPS Office с разблокированными премиум-функциями для работы с документами, таблицами, презентациями и PDF.", "description_en": "WPS Office with premium document features unlocked."},
   "rar": {"category": "Утилиты", "description": "Архиватор RAR без рекламы, с разблокированными функциями.", "description_en": "RAR archiver without ads, with features unlocked."},
   "soundcloud": {"category": "Видео и музыка"}, "spotify": {"category": "Видео и музыка"}, "pandora": {"category": "Видео и музыка"},
-  "crunchyroll": {"category": "Видео и музыка"}, "disney-plus": {"category": "Видео и музыка"}, "prime-video": {"category": "Видео и музыка"},
+  "crunchyroll": {"category": "Видео и музыка"}, "disney-plus": {"category": "Видео и музыка"}, 
   "twitch": {"category": "Видео и музыка"}, "vn": {"category": "Видео и музыка"}, "xrecorder": {"category": "Видео и музыка"},
   "instagram": {"category": "Соцсети и общение"}, 
   "threads": {"category": "Соцсети и общение"}, "x-new": {"category": "Соцсети и общение", "description": "X (Twitter) с патчами piko: без рекламы, со скачиванием медиа и дополнительными настройками.", "description_en": "X (Twitter) with piko patches: no ads, media downloads and extra settings."}, "tumblr": {"category": "Соцсети и общение"},

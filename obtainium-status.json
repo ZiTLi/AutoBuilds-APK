@@ -88,14 +88,6 @@
     "display_name": "Google News"
   },
   {
-    "id": "com.amazon.avod.thirdpartyclient",
-    "slug": "prime-video",
-    "app_name": "prime-video",
-    "source": "semicoloncolonel",
-    "channel": "prerelease",
-    "display_name": "Prime Video"
-  },
-  {
     "id": "com.instagram.barcelona.morphe",
     "slug": "threads",
     "app_name": "threads",

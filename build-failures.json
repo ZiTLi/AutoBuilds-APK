@@ -84,48 +84,6 @@
     ]
   },
   {
-    "app": "prime-video",
-    "source": "semicoloncolonel",
-    "channel": "prerelease",
-    "app_version": "3.0.483.1847",
-    "patch_version": "1.3.0-dev.82",
-    "kind": "download",
-    "failed_patches": [],
-    "error": "no mirror had this app version",
-    "at": "2026-12-07T12:24:15Z",
-    "cli": "morphe-desktop 2.6.3",
-    "remembered": false,
-    "run_number": 135,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47819117928",
-    "trigger": "workflow_dispatch",
-    "force": false,
-    "reasons": [
-      "patch-source-updated",
-      "patches-behind-release: 1.3.0-dev.82 < 1.3.0-dev.83"
-    ]
-  },
-  {
-    "app": "prime-video",
-    "source": "semicoloncolonel",
-    "channel": "prerelease",
-    "app_version": "3.0.483.1847",
-    "patch_version": "1.3.0-dev.83",
-    "kind": "download",
-    "failed_patches": [],
-    "error": "no mirror had this app version",
-    "at": "2026-12-07T12:23:39Z",
-    "cli": "morphe-desktop 2.6.3",
-    "remembered": false,
-    "run_number": 135,
-    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47819117928",
-    "trigger": "workflow_dispatch",
-    "force": false,
-    "reasons": [
-      "patch-source-updated",
-      "patches-behind-release: 1.3.0-dev.82 < 1.3.0-dev.83"
-    ]
-  },
-  {
     "app": "google-maps",
     "source": "kazexor",
     "channel": "prerelease",

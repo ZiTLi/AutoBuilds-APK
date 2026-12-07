@@ -77,13 +77,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-news-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-news-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.amazon.avod.thirdpartyclient",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/prime-video.html",
-    "author": "ZiTLi",
-    "name": "Prime Video",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)prime\\\\-video-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])prime\\\\-video-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.instagram.barcelona.morphe",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/threads.html",
     "author": "ZiTLi",
