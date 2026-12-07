@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T21:43:48Z",
+  "updated_at": "2026-12-07T21:52:43Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -129,9 +129,9 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-07T21:41:23Z",
-      "run_number": 145,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47925257399",
+      "at": "2026-12-07T21:49:48Z",
+      "run_number": 146,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47926861205",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
@@ -229,9 +229,9 @@
       "source": "plusmessenger",
       "channel": "prerelease",
       "status": "failed",
-      "at": "2026-12-07T21:43:07Z",
-      "run_number": 145,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47925257399",
+      "at": "2026-12-07T21:52:14Z",
+      "run_number": 146,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47926861205",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
