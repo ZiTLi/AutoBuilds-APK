@@ -92,7 +92,13 @@ class ReleaseFloor:
         cmp = compare_patch_versions(patch_version, self.patch_version)
         return cmp is None or cmp >= 0
 
-    def pair_allowed(self, app_version: str, patch_version: str) -> bool:
+    def pair_allowed(
+        self,
+        app_version: str,
+        patch_version: str,
+        candidate_version_code: int | None = None,
+        published_version_code: int | None = None,
+    ) -> bool:
         if not self.app_version:
             return True
         if not self.patch_allowed(patch_version):
@@ -104,11 +110,16 @@ class ReleaseFloor:
             return False
         if app_cmp > 0:
             return True
-        # Same app version: only a newer patch makes it a new build.
         patch_cmp = compare_patch_versions(patch_version, self.patch_version)
-        if patch_cmp is None:
+        if patch_cmp is None or patch_cmp > 0 or self.force or self.tool_upgraded:
             return True
-        return patch_cmp > 0 or self.force or self.tool_upgraded
+        # The same version/patch pair may need rebuilding when the patch CLI
+        # declares a different APK build (rollout versionCode). Older manifests
+        # do not contain built_version_code; allow one migration/rebuild when
+        # the expected code is known, then persist it in the new manifest.
+        if patch_cmp == 0 and candidate_version_code is not None:
+            return published_version_code != candidate_version_code
+        return False
 
     def with_tool(self, tool_file: str) -> "ReleaseFloor":
         """This floor, knowing the build tool file used now."""
