@@ -3,211 +3,177 @@
     {
       "app_name": "wps-office",
       "source": "haigh",
-      "channel": "release",
-      "last_channel": "release"
+      "channel": "release"
     },
     {
       "app_name": "google-photos",
       "source": "akash-sriram",
-      "channel": "release",
-      "last_channel": "release"
+      "channel": "release"
     },
     {
       "app_name": "youtube",
       "source": "rvx",
-      "channel": "release",
-      "last_channel": "release"
+      "channel": "release"
     },
     {
       "app_name": "reddit",
       "source": "morphe",
-      "channel": "release",
-      "last_channel": "release"
+      "channel": "release"
     },
     {
       "app_name": "youtube-music",
       "source": "rvx",
-      "channel": "release",
-      "last_channel": "release"
+      "channel": "release"
     },
     {
       "app_name": "tiktok",
       "source": "icysymmetra",
-      "channel": "release",
-      "last_channel": "release"
+      "channel": "release"
     },
     {
       "app_name": "rar",
       "source": "rushiranpise",
-      "channel": "release",
-      "last_channel": "release"
+      "channel": "release"
     },
     {
       "app_name": "youtube-music",
       "source": "morphe",
       "slug": "youtube-music-morphe",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "pinterest",
       "source": "hushpinterest",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "soundcloud",
       "source": "2kshoka",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "lightroom",
       "source": "mightymich",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "xrecorder",
       "source": "rimixyz",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "google-news",
       "source": "waylo",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "messenger",
       "source": "hushmessenger",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "prime-video",
       "source": "semicoloncolonel",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "proton-vpn",
       "source": "hxreborn",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "threads",
       "source": "chiggi",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "telegram",
       "source": "rahul9999xda",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "nova",
       "source": "dropped",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "podcast",
       "source": "waylo",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "x-new",
       "source": "piko-dev",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "google-maps",
       "source": "bearinmindcat",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "facebook",
       "source": "hushfacebook",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "discord",
       "source": "venus",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "twitch",
       "source": "lurk",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "viber",
       "source": "hxreborn",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "truecaller",
       "source": "heval",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "threads",
       "source": "hushthreads",
       "slug": "threads-hush",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "plus-messenger",
       "source": "plusmessenger",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "instagram",
       "source": "hushgram",
       "slug": "instagram-hushgram",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "tiktok",
       "source": "hushfeed",
       "slug": "tiktok-hushfeed",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "waze",
       "source": "waze",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "google-maps",
       "source": "kazexor",
       "slug": "google-maps-kazexor",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     },
     {
       "app_name": "osmand",
       "source": "heval",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
+      "channel": "prerelease"
     }
   ]
 }
