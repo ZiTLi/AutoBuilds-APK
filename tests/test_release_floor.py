@@ -39,6 +39,18 @@ def test_same_pair_is_skipped_unless_forced():
     assert ReleaseFloor("21.45.90", "1.59.0", force=True).pair_allowed("21.45.90", "1.59.0")
 
 
+def test_same_pair_rebuilds_only_when_patch_declares_a_different_version_code():
+    floor = ReleaseFloor("580.0.0.49.91", "0.0.5", force=False)
+    # The published APK used a different rollout build; Morphe requires this exact code.
+    assert floor.pair_allowed("580.0.0.49.91", "0.0.5", 346013387, 346213473)
+    # A legacy manifest without versionCode gets one corrective rebuild.
+    assert floor.pair_allowed("580.0.0.49.91", "0.0.5", 346013387, None)
+    # Once the correct build is recorded, the same pair is skipped again.
+    assert not floor.pair_allowed("580.0.0.49.91", "0.0.5", 346013387, 346013387)
+    # Without a patch-declared versionCode, the ordinary floor remains intact.
+    assert not floor.pair_allowed("580.0.0.49.91", "0.0.5")
+
+
 @pytest.mark.parametrize("force", [False, True])
 def test_older_app_or_patch_is_never_allowed(force):
     floor = ReleaseFloor("21.45.90", "1.59.0", force=force)
