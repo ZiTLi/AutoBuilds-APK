@@ -1,1 +1,402 @@
-[]
+[
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.4.4",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:39:01Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.5.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:37:50Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.6.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:36:39Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.7.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:35:29Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.8.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:34:17Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.9.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:33:06Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.10.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:31:53Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.11.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:30:42Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.12.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:29:29Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.13.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:28:18Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.14.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:27:08Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "348.10",
+    "patch_version": "1.15.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:25:57Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "349.9",
+    "patch_version": "1.16.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:24:46Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "349.9",
+    "patch_version": "1.16.1",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:23:35Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "349.9",
+    "patch_version": "1.17.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:22:24Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "350.8",
+    "patch_version": "1.18.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:21:14Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "350.8",
+    "patch_version": "1.19.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:19:58Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "350.8",
+    "patch_version": "1.20.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:18:47Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "351.11",
+    "patch_version": "1.21.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:17:35Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  },
+  {
+    "app": "discord",
+    "source": "venus",
+    "channel": "prerelease",
+    "app_version": "351.11",
+    "patch_version": "1.21.1",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T19:16:08Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 141,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+    "trigger": "workflow_dispatch",
+    "force": true,
+    "reasons": [
+      "full-rebuild: no manifest in existing release (first incremental run)"
+    ]
+  }
+]
