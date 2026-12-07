@@ -11,6 +11,10 @@ import argparse
 import json
 import re
 import sys
+import base64
+import os
+import urllib.error
+import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -40,6 +44,73 @@ def parse_github_repo(value: str) -> tuple[str, str]:
         raise ValueError(f"Invalid GitHub repository: {value!r}; expected owner/repository")
     parts[1] = parts[1].removesuffix(".git")
     return parts[0], parts[1]
+
+
+
+def github_api_json(url: str) -> dict:
+    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            raise ValueError(f"GitHub resource not found: {url}") from error
+        raise RuntimeError(f"GitHub API request failed ({error.code}) for {url}") from error
+
+
+def resolve_repository_target(identifier: str, source_repo: str) -> dict:
+    """Resolve an app name or package ID against the exact supplied patch repository."""
+    owner, repo = parse_github_repo(source_repo)
+    api_root = f"https://api.github.com/repos/{owner}/{repo}"
+    metadata_response = github_api_json(f"{api_root}/contents/patches-list.json")
+    try:
+        metadata = json.loads(base64.b64decode(metadata_response["content"]).decode("utf-8"))
+    except (KeyError, ValueError, UnicodeDecodeError) as error:
+        raise ValueError("Repository patches-list.json is missing or is not valid JSON") from error
+    patches = metadata.get("patches") if isinstance(metadata, dict) else None
+    if not isinstance(patches, list):
+        raise ValueError("Repository patches-list.json does not contain a valid patches array")
+    needle = identifier.strip().casefold()
+    if not needle:
+        raise ValueError("Enter an application name or Android package ID")
+    matches = {}
+    for patch in patches:
+        if not isinstance(patch, dict):
+            continue
+        compatible = patch.get("compatiblePackages", [])
+        if not isinstance(compatible, list):
+            continue
+        for item in compatible:
+            if not isinstance(item, dict):
+                continue
+            package = str(item.get("packageName") or "").strip()
+            name = str(item.get("name") or "").strip()
+            if package and (needle == package.casefold() or (name and needle == name.casefold())):
+                matches[package] = {"package_id": package, "display_name": name or package}
+    if not matches:
+        raise ValueError(f"'{identifier}' was not found in {owner}/{repo}/patches-list.json")
+    if len(matches) > 1:
+        choices = ", ".join(f"{v['display_name']} ({k})" for k, v in sorted(matches.items()))
+        raise ValueError(f"'{identifier}' matches multiple package IDs: {choices}. Enter the exact package ID.")
+    target = next(iter(matches.values()))
+    app_slug = re.sub(r"[^a-z0-9_-]+", "-", target["display_name"].casefold()).strip("-")
+    source_slug = re.sub(r"[^a-z0-9._-]+", "-", repo.casefold()).strip("-")
+    if not APP_RE.fullmatch(app_slug) or not APP_RE.fullmatch(source_slug):
+        raise ValueError("Could not derive safe app/source slugs from repository metadata")
+    release = github_api_json(f"{api_root}/releases/latest")
+    bundles = [a.get("name", "") for a in release.get("assets", [])
+               if str(a.get("name", "")).lower().endswith(".mpp")]
+    if not bundles:
+        raise ValueError(f"The latest release of {owner}/{repo} has no .mpp patch bundle")
+    print(f"Verified patch repository: https://github.com/{owner}/{repo}")
+    print(f"Resolved app: {target['display_name']} ({target['package_id']})")
+    print(f"Latest release: {release.get('tag_name', 'unknown')}; bundle(s): {', '.join(bundles)}")
+    return {**target, "app": app_slug, "source": source_slug,
+            "repository_url": f"https://github.com/{owner}/{repo}"}
 
 
 def find_app_config(app: str) -> tuple[str, Path, dict] | None:
@@ -195,17 +266,22 @@ def validate_patch_compatibility(package_id: str, source: str) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app", required=True)
-    parser.add_argument("--source", required=True)
-    parser.add_argument("--package-id", default="")
-    parser.add_argument("--source-repo", default="")
-    parser.add_argument("--app-store-slug", default="")
+    parser.add_argument("--app-identifier", required=True, help="Application name or Android package ID")
+    parser.add_argument("--source-repo", required=True, help="Exact GitHub patch repository URL")
     args = parser.parse_args()
 
     try:
+        target = resolve_repository_target(args.app_identifier, args.source_repo)
         prepared = prepare_target(
-            args.app, args.source, args.package_id, args.source_repo, args.app_store_slug
+            target["app"], target["source"], target["package_id"], args.source_repo, target["app"]
         )
+        prepared["display_name"] = target["display_name"]
+        prepared["repository_url"] = target["repository_url"]
+        output_path = os.environ.get("GITHUB_OUTPUT")
+        if output_path:
+            with open(output_path, "a", encoding="utf-8") as output:
+                output.write("app_name=" + prepared["app"] + "\\n")
+                output.write("source=" + prepared["source"] + "\\n")
         versions = validate_patch_compatibility(prepared["package_id"], prepared["source"])
         summary = {
             **prepared,
