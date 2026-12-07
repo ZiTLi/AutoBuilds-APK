@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "google-photos",
+  "app_name": "google-photos",
+  "source": "akash-sriram",
+  "channel": "release",
+  "package_id": "app.morphe.android.apps.photos",
+  "app_version": "8.3.0.1035852144",
+  "patch_version": "1.20.0-dev.7",
+  "version_name": "8.3.0.1035852144 v1.20.0-dev.7",
+  "release_tag": "google-photos-v8.3.0.1035852144-v1.20.0-dev.7",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-photos-v8.3.0.1035852144-v1.20.0-dev.7",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "google-photos-v8.3.0.1035852144-v1.20.0-dev.7.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-photos-v8.3.0.1035852144-v1.20.0-dev.7/google-photos-v8.3.0.1035852144-v1.20.0-dev.7.apk"
+    }
+  ]
+}
