@@ -8,6 +8,48 @@
     "kind": "download",
     "failed_patches": [],
     "error": "no mirror had this app version",
+    "at": "2026-12-07T21:15:40Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 143,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.6.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-07T21:14:56Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 143,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.6.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.5.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
     "at": "2026-12-07T20:41:30Z",
     "cli": "morphe-desktop 2.6.3",
     "remembered": false,

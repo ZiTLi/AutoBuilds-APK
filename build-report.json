@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T20:55:58Z",
+  "updated_at": "2026-12-07T21:16:13Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -52,16 +52,15 @@
       "app": "google-maps",
       "source": "kazexor",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T19:15:45Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "status": "skipped",
+      "at": "2026-12-07T21:14:13Z",
+      "run_number": 143,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "26.49.00.1032234246",
-        "patch_version": "1.62.0",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "1.62.0"
       },
       "newest": {
         "patch_version": "1.62.0",
@@ -70,7 +69,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -128,9 +127,9 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-07T20:39:48Z",
-      "run_number": 142,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47913558902",
+      "at": "2026-12-07T21:14:28Z",
+      "run_number": 143,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
@@ -228,9 +227,9 @@
       "source": "plusmessenger",
       "channel": "prerelease",
       "status": "failed",
-      "at": "2026-12-07T20:41:35Z",
-      "run_number": 142,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47913558902",
+      "at": "2026-12-07T21:15:45Z",
+      "run_number": 143,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
       "trigger": "workflow_dispatch",
       "force": false,
       "used": {
