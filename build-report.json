@@ -279,31 +279,6 @@
         "patches-behind-release: 1.3.0-dev.82 < 1.3.0-dev.83"
       ]
     },
-    "proton-vpn|hxreborn|prerelease": {
-      "app": "proton-vpn",
-      "source": "hxreborn",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T13:29:42Z",
-      "run_number": 136,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47830678998",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "5.22.3.0",
-        "patch_version": "1.99.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.99.0",
-        "app_version": "5.22.3.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "rar|rushiranpise|prerelease": {
       "app": "rar",
       "source": "rushiranpise",

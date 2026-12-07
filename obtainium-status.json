@@ -96,14 +96,6 @@
     "display_name": "Prime Video"
   },
   {
-    "id": "ch.protonvpn.android",
-    "slug": "proton-vpn",
-    "app_name": "proton-vpn",
-    "source": "hxreborn",
-    "channel": "prerelease",
-    "display_name": "Proton Vpn"
-  },
-  {
     "id": "com.instagram.barcelona.morphe",
     "slug": "threads",
     "app_name": "threads",

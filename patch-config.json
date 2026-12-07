@@ -62,11 +62,6 @@
       "channel": "prerelease"
     },
     {
-      "app_name": "proton-vpn",
-      "source": "hxreborn",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "threads",
       "source": "chiggi",
       "channel": "prerelease"

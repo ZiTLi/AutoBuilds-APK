@@ -84,13 +84,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)prime\\\\-video-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])prime\\\\-video-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "ch.protonvpn.android",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/proton-vpn.html",
-    "author": "ZiTLi",
-    "name": "Proton Vpn",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)proton\\\\-vpn-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])proton\\\\-vpn-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.instagram.barcelona.morphe",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/threads.html",
     "author": "ZiTLi",
