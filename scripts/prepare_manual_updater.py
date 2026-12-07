@@ -250,7 +250,7 @@ def prepare_target(
     site_meta = json.loads(site_meta_path.read_text(encoding="utf-8"))
     if app not in site_meta:
         site_meta[app] = {"category": "Другое"}
-        site_meta_path.write_text(json.dumps(site_meta, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        site_meta_path.write_text(json.dumps(site_meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         created.append(str(site_meta_path))
         print(f"Created default site category for {app}: Другое")
 
