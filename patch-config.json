@@ -160,6 +160,11 @@
       "source": "notes-morphe-patches",
       "channel": "prerelease",
       "last_channel": "prerelease"
+    },
+    {
+      "app_name": "discord",
+      "source": "bettercord-patches",
+      "channel": "prerelease"
     }
   ]
 }
