@@ -188,7 +188,7 @@ def test_patch_declared_version_code_beats_newer_android_baseline():
     from src import utils
 
     utils.remember_version_codes(
-        "Most common compatible versions:\n\t580.0.0.49.91 "
+        "Most common compatible versions:\n\t588.0.0.42.55 "
         "[versionCodes: ARM64_V8A=346013387] (1 patches)"
     )
     try:
