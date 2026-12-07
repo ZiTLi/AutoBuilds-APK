@@ -15,6 +15,11 @@ def _copy_repo(tmp: Path) -> Path:
         shutil.copytree(ROOT / name, tmp / name)
     for name in ("patch-config.json", "arch-config.json"):
         shutil.copy(ROOT / name, tmp / name)
+    # Keep hxreborn referenced by another app so this test verifies shared-source retention.
+    config_path = tmp / "patch-config.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config["patch_list"].append({"app_name": "other-app", "source": "hxreborn", "channel": "prerelease"})
+    config_path.write_text(json.dumps(config), encoding="utf-8")
     (tmp / "docs" / "feed").mkdir(parents=True)
     for slug in ("viber", "youtube", "youtube-morphe"):
         (tmp / "docs" / "feed" / f"{slug}.html").write_text("x")
