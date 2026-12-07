@@ -1,0 +1,16 @@
+[
+  {
+    "name": "morphe-patches"
+  },
+  {
+    "user": "MorpheApp",
+    "repo": "morphe-cli",
+    "tag": "latest",
+    "role": "tool"
+  },
+  {
+    "user": "stivencop-lab",
+    "repo": "PatchLab",
+    "tag": ""
+  }
+]
