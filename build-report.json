@@ -1,26 +1,27 @@
 {
-  "updated_at": "2026-12-07T19:40:37Z",
+  "updated_at": "2026-12-07T21:16:13Z",
   "apps": {
-    "discord|venus|prerelease": {
+    "discord|bettercord-patches|prerelease": {
       "app": "discord",
-      "source": "venus",
+      "source": "bettercord-patches",
       "channel": "prerelease",
-      "status": "failed",
-      "at": "2026-12-07T19:39:01Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "status": "published",
+      "at": "2026-12-07T20:54:55Z",
+      "run_number": 7,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47916493982",
       "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {},
-      "newest": {
-        "patch_version": "1.21.1",
-        "app_version": "351.11",
+      "force": false,
+      "used": {
+        "app_version": "355.10",
+        "patch_version": "0.0.11",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
+      "newest": {
+        "patch_version": "0.0.11",
+        "app_version": "355.10",
+        "cli": "morphe-desktop 2.6.3"
+      },
+      "behind": []
     },
     "google-maps|bearinmindcat|prerelease": {
       "app": "google-maps",
@@ -51,16 +52,15 @@
       "app": "google-maps",
       "source": "kazexor",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T19:15:45Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "status": "skipped",
+      "at": "2026-12-07T21:14:13Z",
+      "run_number": 143,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "26.49.00.1032234246",
-        "patch_version": "1.62.0",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "1.62.0"
       },
       "newest": {
         "patch_version": "1.62.0",
@@ -69,7 +69,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -126,16 +126,15 @@
       "app": "instagram",
       "source": "hushgram",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T19:16:13Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "status": "skipped",
+      "at": "2026-12-07T21:14:28Z",
+      "run_number": 143,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "457.0.0.55.73",
-        "patch_version": "0.0.24",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "0.0.24"
       },
       "newest": {
         "patch_version": "0.0.24",
@@ -144,7 +143,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated"
       ]
     },
     "obsidian|patchlab|prerelease": {
@@ -152,24 +151,25 @@
       "source": "patchlab",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T19:16:42Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "at": "2026-12-07T20:39:49Z",
+      "run_number": 142,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47913558902",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "1.15.1",
-        "patch_version": "0.20.0",
+        "patch_version": "0.21.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "0.20.0",
+        "patch_version": "0.21.0",
         "app_version": "1.15.1",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated",
+        "patches-behind-release: 0.20.0 < 0.21.0"
       ]
     },
     "osmand|heval|prerelease": {
@@ -226,19 +226,18 @@
       "app": "plus-messenger",
       "source": "plusmessenger",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T19:16:01Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "status": "failed",
+      "at": "2026-12-07T21:15:45Z",
+      "run_number": 143,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47920118853",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "13.4.3.0",
-        "patch_version": "2.4.0",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "2.4.0"
       },
       "newest": {
-        "patch_version": "2.5.0",
+        "patch_version": "2.6.0",
         "app_version": "13.4.4.0",
         "cli": "morphe-desktop 2.6.3"
       },
@@ -255,7 +254,7 @@
         {
           "part": "patch",
           "used": "2.4.0",
-          "newest": "2.5.0",
+          "newest": "2.6.0",
           "code": "download-failed",
           "detail": "",
           "failed_patches": [],
@@ -263,7 +262,8 @@
         }
       ],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated",
+        "patches-behind-release: 2.4.0 < 2.6.0"
       ]
     },
     "rar|rushiranpise|release": {
@@ -446,11 +446,11 @@
       "source": "hushfeed",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T19:17:27Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
+      "at": "2026-12-07T20:43:21Z",
+      "run_number": 142,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47913558902",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "48.1.3",
         "patch_version": "0.87.0",
@@ -463,7 +463,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "patch-source-updated"
       ]
     },
     "truecaller|heval|prerelease": {

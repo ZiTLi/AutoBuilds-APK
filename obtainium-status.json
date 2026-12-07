@@ -206,5 +206,13 @@
     "source": "notes-morphe-patches",
     "channel": "prerelease",
     "display_name": "Samsung Notes"
+  },
+  {
+    "id": "com.discord",
+    "slug": "discord",
+    "app_name": "discord",
+    "source": "bettercord-patches",
+    "channel": "prerelease",
+    "display_name": "Discord"
   }
 ]

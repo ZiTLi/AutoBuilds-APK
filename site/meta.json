@@ -84,9 +84,6 @@
   "pinterest": {
     "category": "Соцсети и общение"
   },
-  "discord": {
-    "category": "Соцсети и общение"
-  },
   "telegram": {
     "category": "Соцсети и общение"
   },
@@ -298,6 +295,9 @@
     "category": "Офис и документы"
   },
   "samsung-notes": {
+    "category": "Другое"
+  },
+  "discord": {
     "category": "Другое"
   }
 }

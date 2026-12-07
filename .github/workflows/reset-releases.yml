@@ -68,7 +68,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Reset generated publication and site state"
-            git push origin main
+            bash scripts/git_push_retry.sh main
           else
             echo "No publication state changes to commit."
           fi

@@ -86,11 +86,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "discord",
-      "source": "venus",
-      "channel": "prerelease"
-    },
-    {
       "app_name": "twitch",
       "source": "lurk",
       "channel": "prerelease",
@@ -163,6 +158,12 @@
     {
       "app_name": "samsung-notes",
       "source": "notes-morphe-patches",
+      "channel": "prerelease",
+      "last_channel": "prerelease"
+    },
+    {
+      "app_name": "discord",
+      "source": "bettercord-patches",
       "channel": "prerelease",
       "last_channel": "prerelease"
     }

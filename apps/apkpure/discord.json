@@ -1,5 +1,5 @@
 {
-    "name": "discord-talk-chat-hang-out",
-    "package" : "com.discord",
-    "version" : ""
+  "name": "discord",
+  "package": "com.discord",
+  "version": ""
 }
