@@ -1,14 +1,14 @@
 {
-  "updated_at": "2026-12-07T07:00:46Z",
+  "updated_at": "2026-12-07T08:02:45Z",
   "apps": {
     "dialer|taknok|prerelease": {
       "app": "dialer",
       "source": "taknok",
       "channel": "prerelease",
       "status": "failed",
-      "at": "2026-12-07T06:51:21Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:48:35Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {},
@@ -19,7 +19,9 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "channel-migration",
+        "force-rebuild",
+        "new-entry"
       ]
     },
     "discord|venus|prerelease": {
@@ -27,9 +29,9 @@
       "source": "venus",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:51:12Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:48:30Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -44,7 +46,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "facebook|hushfacebook|prerelease": {
@@ -52,9 +54,9 @@
       "source": "hushfacebook",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:52:06Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:49:11Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -69,7 +71,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "google-maps|bearinmindcat|prerelease": {
@@ -77,9 +79,9 @@
       "source": "bearinmindcat",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:51:38Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:49:52Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -94,7 +96,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "google-maps|kazexor|prerelease": {
@@ -102,9 +104,9 @@
       "source": "kazexor",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:55:39Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:50:31Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -119,7 +121,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -127,9 +129,9 @@
       "source": "waylo",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:50:32Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:48:59Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -144,7 +146,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "google-photos|akash-sriram|release": {
@@ -152,9 +154,9 @@
       "source": "akash-sriram",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-07T06:51:04Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:10Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -177,9 +179,9 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:54:04Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:50:27Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -194,17 +196,17 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "instagram|piko|prerelease": {
       "app": "instagram",
       "source": "piko",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T06:53:24Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "status": "failed",
+      "at": "2026-12-07T07:49:02Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -217,9 +219,19 @@
         "app_version": "456.0.0.53.78",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [],
+      "behind": [
+        {
+          "part": "app",
+          "used": "",
+          "newest": "456.0.0.53.78",
+          "code": "other",
+          "detail": "the release could not be published",
+          "failed_patches": [],
+          "error": ""
+        }
+      ],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "lightroom|mightymich|prerelease": {
@@ -227,9 +239,9 @@
       "source": "mightymich",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:52:42Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:54Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -244,7 +256,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "messenger|hushmessenger|prerelease": {
@@ -252,9 +264,9 @@
       "source": "hushmessenger",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:58:35Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:50:23Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -292,7 +304,8 @@
         }
       ],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild",
+        "patches-behind-release: 0.0.5 < 0.32.0"
       ]
     },
     "nova|dropped|prerelease": {
@@ -300,9 +313,9 @@
       "source": "dropped",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:50:49Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:49:38Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -317,7 +330,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "osmand|heval|prerelease": {
@@ -325,9 +338,9 @@
       "source": "heval",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:52:13Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:48:56Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -342,7 +355,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "pinterest|hushpinterest|prerelease": {
@@ -350,9 +363,9 @@
       "source": "hushpinterest",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:53:50Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:56Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -367,7 +380,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "plus-messenger|plusmessenger|prerelease": {
@@ -375,9 +388,9 @@
       "source": "plusmessenger",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:53:48Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:56Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -392,7 +405,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "podcast|waylo|prerelease": {
@@ -400,9 +413,9 @@
       "source": "waylo",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:53:21Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:26Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -417,7 +430,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "prime-video|semicoloncolonel|prerelease": {
@@ -425,24 +438,26 @@
       "source": "semicoloncolonel",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:51:31Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:49:22Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
         "app_version": "3.0.483.1847",
-        "patch_version": "1.3.0-dev.76",
+        "patch_version": "1.3.0-dev.77",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "1.3.0-dev.76",
+        "patch_version": "1.3.0-dev.77",
         "app_version": "3.0.483.1847",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild",
+        "patch-source-updated",
+        "patches-behind-release: 1.3.0-dev.76 < 1.3.0-dev.77"
       ]
     },
     "proton-vpn|hxreborn|prerelease": {
@@ -450,9 +465,9 @@
       "source": "hxreborn",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:54:04Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:37Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -467,7 +482,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "rar|rushiranpise|prerelease": {
@@ -500,9 +515,9 @@
       "source": "rushiranpise",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-07T06:52:18Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:12Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -525,9 +540,9 @@
       "source": "morphe",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-07T06:50:54Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:34Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -550,9 +565,9 @@
       "source": "2kshoka",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:50:45Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:34Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -567,7 +582,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "telegram|rahul9999xda|prerelease": {
@@ -575,9 +590,9 @@
       "source": "rahul9999xda",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:53:05Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:40Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -592,7 +607,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "threads|chiggi|prerelease": {
@@ -600,9 +615,9 @@
       "source": "chiggi",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:51:00Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:48:57Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -617,7 +632,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "threads|hushthreads|prerelease": {
@@ -625,9 +640,9 @@
       "source": "hushthreads",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:53:21Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:51Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -642,7 +657,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "tiktok|hushfeed|prerelease": {
@@ -650,9 +665,9 @@
       "source": "hushfeed",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:56:29Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:50:53Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -667,17 +682,17 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "tiktok|icysymmetra|release": {
       "app": "tiktok",
       "source": "icysymmetra",
       "channel": "release",
-      "status": "published",
-      "at": "2026-12-07T06:55:28Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "status": "failed",
+      "at": "2026-12-07T07:49:58Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -690,10 +705,19 @@
         "app_version": "47.4.3",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [],
+      "behind": [
+        {
+          "part": "app",
+          "used": "",
+          "newest": "47.4.3",
+          "code": "other",
+          "detail": "the release could not be published",
+          "failed_patches": [],
+          "error": ""
+        }
+      ],
       "reasons": [
-        "force-rebuild",
-        "patch-source-updated"
+        "force-rebuild"
       ]
     },
     "truecaller|heval|prerelease": {
@@ -701,9 +725,9 @@
       "source": "heval",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:51:22Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:49:15Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -718,7 +742,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "truecaller|loki|prerelease": {
@@ -726,9 +750,9 @@
       "source": "loki",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:53:12Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:54Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -743,7 +767,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "twitch|seythegamer|prerelease": {
@@ -751,16 +775,18 @@
       "source": "seythegamer",
       "channel": "prerelease",
       "status": "failed",
-      "at": "2026-12-07T06:50:16Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:08Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {},
       "newest": {},
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "channel-migration",
+        "force-rebuild",
+        "new-entry"
       ]
     },
     "viber|hxreborn|prerelease": {
@@ -768,9 +794,9 @@
       "source": "hxreborn",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:54:15Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:48Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -785,7 +811,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "waze|waze|prerelease": {
@@ -793,9 +819,9 @@
       "source": "waze",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:52:04Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:49:08Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -810,28 +836,53 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "windy|fakh|prerelease": {
       "app": "windy",
       "source": "fakh",
       "channel": "prerelease",
-      "status": "failed",
-      "at": "2026-12-07T06:52:37Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "status": "published",
+      "at": "2026-12-07T08:00:46Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
-      "used": {},
+      "used": {
+        "app_version": "51.3.2",
+        "patch_version": "2.18.0",
+        "cli": "morphe-desktop 2.6.3"
+      },
       "newest": {
         "patch_version": "2.26.0",
         "app_version": "51.4.4",
         "cli": "morphe-desktop 2.6.3"
       },
-      "behind": [],
+      "behind": [
+        {
+          "part": "app",
+          "used": "51.3.2",
+          "newest": "51.4.4",
+          "code": "patch-failed",
+          "detail": "",
+          "failed_patches": [],
+          "error": "aapt failed for windy-universal-patch-v51.4.4.apk: 12-07 07:46:35.721  3044  3044 W ResourceType: For resource 0x7f1101fd, entry index(509) is beyond type entryCount(324)\nAndroidManifest.xml:63: error: ERROR getting 'android:label' attribute: attribute value reference does not exist"
+        },
+        {
+          "part": "patch",
+          "used": "2.18.0",
+          "newest": "2.26.0",
+          "code": "patch-failed",
+          "detail": "",
+          "failed_patches": [],
+          "error": "aapt failed for windy-universal-patch-v51.3.2.apk: 12-07 07:47:30.102  3740  3740 W ResourceType: For resource 0x7f1101fd, entry index(509) is beyond type entryCount(324)\nAndroidManifest.xml:62: error: ERROR getting 'android:label' attribute: attribute value reference does not exist"
+        }
+      ],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "channel-migration",
+        "force-rebuild",
+        "new-entry"
       ]
     },
     "wps-office|haigh|release": {
@@ -839,9 +890,9 @@
       "source": "haigh",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-07T06:52:03Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:48:41Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -864,9 +915,9 @@
       "source": "piko-dev",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:53:17Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:31Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -881,7 +932,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "xrecorder|rimixyz|prerelease": {
@@ -889,9 +940,9 @@
       "source": "rimixyz",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:51:06Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:58Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -906,7 +957,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "youtube-music|morphe|prerelease": {
@@ -914,9 +965,9 @@
       "source": "morphe",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:50:43Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:35Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -931,7 +982,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "youtube-music|rvx|release": {
@@ -939,9 +990,9 @@
       "source": "rvx",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-07T06:52:49Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:01Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -956,7 +1007,8 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild"
+        "force-rebuild",
+        "patch-source-updated"
       ]
     },
     "youtube|morphe|prerelease": {
@@ -964,9 +1016,9 @@
       "source": "morphe",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-07T06:51:30Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:46:58Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -981,7 +1033,7 @@
       },
       "behind": [],
       "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
+        "force-rebuild"
       ]
     },
     "youtube|rvx|release": {
@@ -989,9 +1041,9 @@
       "source": "rvx",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-07T06:51:06Z",
-      "run_number": 110,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47766641952",
+      "at": "2026-12-07T07:47:47Z",
+      "run_number": 111,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47774128815",
       "trigger": "workflow_dispatch",
       "force": true,
       "used": {
@@ -1006,7 +1058,8 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild"
+        "force-rebuild",
+        "patch-source-updated"
       ]
     }
   }

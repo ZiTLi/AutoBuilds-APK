@@ -119,7 +119,8 @@
     {
       "app_name": "windy",
       "source": "fakh",
-      "channel": "prerelease"
+      "channel": "prerelease",
+      "last_channel": "prerelease"
     },
     {
       "app_name": "telegram",
