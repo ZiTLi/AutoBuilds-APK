@@ -74,12 +74,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "messenger",
-      "source": "hushmessenger",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "prime-video",
       "source": "semicoloncolonel",
       "channel": "prerelease",

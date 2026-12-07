@@ -96,14 +96,6 @@
     "display_name": "Google News"
   },
   {
-    "id": "com.facebook.orca",
-    "slug": "messenger",
-    "app_name": "messenger",
-    "source": "hushmessenger",
-    "channel": "prerelease",
-    "display_name": "Messenger"
-  },
-  {
     "id": "com.amazon.avod.thirdpartyclient",
     "slug": "prime-video",
     "app_name": "prime-video",

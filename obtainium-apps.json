@@ -84,13 +84,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-news-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-news-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.facebook.orca",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/messenger.html",
-    "author": "ZiTLi",
-    "name": "Messenger",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)messenger-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])messenger-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.amazon.avod.thirdpartyclient",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/prime-video.html",
     "author": "ZiTLi",
