@@ -160,14 +160,6 @@
     "display_name": "Google Maps"
   },
   {
-    "id": "com.facebook.katana",
-    "slug": "facebook",
-    "app_name": "facebook",
-    "source": "hushfacebook",
-    "channel": "prerelease",
-    "display_name": "Facebook"
-  },
-  {
     "id": "com.discord",
     "slug": "discord",
     "app_name": "discord",

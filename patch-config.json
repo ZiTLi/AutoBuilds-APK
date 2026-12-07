@@ -122,12 +122,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "facebook",
-      "source": "hushfacebook",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "discord",
       "source": "venus",
       "channel": "prerelease",

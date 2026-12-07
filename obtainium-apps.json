@@ -140,13 +140,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-maps-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-maps-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.facebook.katana",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/facebook.html",
-    "author": "ZiTLi",
-    "name": "Facebook",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)facebook-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])facebook-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.discord",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/discord.html",
     "author": "ZiTLi",

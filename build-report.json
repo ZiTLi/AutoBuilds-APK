@@ -26,31 +26,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "facebook|hushfacebook|prerelease": {
-      "app": "facebook",
-      "source": "hushfacebook",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T10:47:51Z",
-      "run_number": 117,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47803145575",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "589.0.0.103.55",
-        "patch_version": "0.27.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "0.27.0",
-        "app_version": "589.0.0.103.55",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "google-maps|bearinmindcat|prerelease": {
       "app": "google-maps",
       "source": "bearinmindcat",
