@@ -183,17 +183,19 @@ class DeployPagesRefTest(unittest.TestCase):
         self.assertNotIn("github.event.workflow_run.head_sha", text)
 
 
+class BotPushRetryTest(unittest.TestCase):
+    """Every workflow that commits generated state must use the retry helper."""
+
+    def test_state_committing_workflows_use_rebase_retry(self):
+        import re
+
+        for name in ("patch.yml", "manual-updater.yml", "remove-app.yml", "reset-releases.yml"):
+            text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            plain = [line for line in text.splitlines()
+                     if re.match(r"^\\s*git push(?:\\s|$)", line)]
+            self.assertEqual(plain, [], name)
+            self.assertIn("scripts/git_push_retry.sh", text, name)
+
+
 if __name__ == "__main__":
     unittest.main()
-
-
-class BotPushRetryTest(unittest.TestCase):
-    """Run #87 published releases but lost its state commit: main had moved
-    during the run and a plain `git push` was rejected."""
-
-    def test_workflows_never_push_without_rebase_retry(self):
-        for name in ("patch.yml", "manual-patch.yml"):
-            text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-            plain = [l for l in text.splitlines() if l.strip() == "git push"]
-            self.assertEqual(plain, [], name)
-            self.assertIn("scripts/git_push_retry.sh", text)
