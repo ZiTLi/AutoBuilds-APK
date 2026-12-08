@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.channel import channel_for_entry, normalize_channel
+from src.channel import normalize_channel
 
 CONFIG = Path("patch-config.json")
 
@@ -31,12 +31,9 @@ def main():
             f"found {len(matches)}"
         )
     item = matches[0]
-    configured_channel = channel_for_entry(item)
-    if configured_channel != channel:
-        raise ValueError(
-            f"Refusing to record {channel} publication while {args.app}/{args.source} "
-            f"is configured for {configured_channel}"
-        )
+    # A manual run may publish to either channel without changing the
+    # pair's configured channel for automatic updates. last_channel records
+    # the destination of the most recent successful publication only.
     if item.get("last_channel") != channel:
         item["last_channel"] = channel
         CONFIG.write_text(
