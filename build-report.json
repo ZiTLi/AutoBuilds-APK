@@ -521,32 +521,6 @@
         "force-rebuild"
       ]
     },
-    "waze|waze|prerelease": {
-      "app": "waze",
-      "source": "waze",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T17:44:40Z",
-      "run_number": 156,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "5.29.0.0",
-        "patch_version": "0.30.75-dev.1",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "0.30.75-dev.1",
-        "app_version": "5.29.0.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 0.30.74.1 < 0.30.75-dev.1"
-      ]
-    },
     "wps-office|haigh|release": {
       "app": "wps-office",
       "source": "haigh",

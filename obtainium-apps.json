@@ -140,13 +140,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)tiktok\\\\-hushfeed-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])tiktok\\\\-hushfeed-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.waze",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/waze.html",
-    "author": "ZiTLi",
-    "name": "Waze",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)waze-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])waze-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "app.zaxor.android.apps.maps",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-maps-kazexor.html",
     "author": "ZiTLi",

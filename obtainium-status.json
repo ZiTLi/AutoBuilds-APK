@@ -160,14 +160,6 @@
     "display_name": "TikTok (hushfeed)"
   },
   {
-    "id": "com.waze",
-    "slug": "waze",
-    "app_name": "waze",
-    "source": "waze",
-    "channel": "prerelease",
-    "display_name": "Waze"
-  },
-  {
     "id": "app.zaxor.android.apps.maps",
     "slug": "google-maps-kazexor",
     "app_name": "google-maps",

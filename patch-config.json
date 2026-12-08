@@ -125,12 +125,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "waze",
-      "source": "waze",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "google-maps",
       "source": "kazexor",
       "slug": "google-maps-kazexor",

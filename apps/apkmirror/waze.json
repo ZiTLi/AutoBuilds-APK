@@ -1,9 +1,0 @@
-{
-  "org": "waze",
-  "name": "waze",
-  "type": "APK",
-  "arch": "universal",
-  "dpi": "nodpi",
-  "package": "com.waze",
-  "version": ""
-}
