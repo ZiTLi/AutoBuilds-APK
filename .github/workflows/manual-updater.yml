@@ -20,9 +20,9 @@ on:
         required: true
         type: choice
         options:
-          - prerelease
-          - release
-        default: prerelease
+          - Пре-релиз
+          - Релиз
+        default: Пре-релиз
       version:
         description: 'Specific app version (leave empty for latest)'
         required: false
