@@ -1134,6 +1134,32 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         }
 
         reasons: List[str] = []
+        if ONLY_MISSING_UPDATER:
+            # This mode is a convergence pass, not a force-rebuild mode:
+            # rebuild when updater is absent OR when normal update detection
+            # finds a newer app/patch/tool. Existing updater must be preserved
+            # by the build step's published extra-patch set.
+            expected_arches = {
+                str(item["arch"]).lower()
+                for item in full_matrix
+                if item["app_name"].lower() == app.lower()
+                and item["source"].lower() == src.lower()
+            }
+            published_rows = {
+                str(value.get("arch", "universal")).lower(): value
+                for value in old_entries.values()
+                if str(value.get("app_name", "")).lower() == app.lower()
+                and str(value.get("source", "")).lower() == src.lower()
+            }
+            updater_present = bool(expected_arches) and set(published_rows) == expected_arches and all(
+                "updater" in {
+                    str(name).strip().lower()
+                    for name in _extra_patches_of(published_rows[expected_arch])
+                }
+                for expected_arch in expected_arches
+            )
+            if not updater_present:
+                reasons.append("updater-missing")
         if (app, src) in CHANNEL_MIGRATIONS:
             reasons.append("channel-migration")
         if FORCE_FULL:
@@ -1406,39 +1432,6 @@ def main() -> int:
         if UNPUBLISHED_PAIRS:
             full = [e for e in full
                     if (e["app_name"].lower(), e["source"].lower()) not in UNPUBLISHED_PAIRS]
-
-        if ONLY_MISSING_UPDATER:
-            old_entries = (old_manifest or {}).get("entries", {})
-            def has_updater(pair: tuple[str, str]) -> bool:
-                expected_arches = {
-                    str(entry["arch"]).lower()
-                    for entry in full
-                    if (entry["app_name"].lower(), entry["source"].lower()) == pair
-                }
-                rows = {
-                    str(value.get("arch", "universal")).lower(): value
-                    for value in old_entries.values()
-                    if str(value.get("app_name", "")).lower() == pair[0]
-                    and str(value.get("source", "")).lower() == pair[1]
-                }
-                if not expected_arches or set(rows) != expected_arches:
-                    return False
-                return all(
-                    "updater" in {
-                        str(name).strip().lower()
-                        for name in _extra_patches_of(rows[arch])
-                    }
-                    for arch in expected_arches
-                )
-
-            before = len(full)
-            full = [
-                entry for entry in full
-                if not has_updater((entry["app_name"].lower(), entry["source"].lower()))
-            ]
-            logging.info(
-                f"Updater mode: selected {len(full)} of {before} pairs without the updater"
-            )
 
         logging.info(f"Existing release has {len(existing_apks)} APK assets")
 
