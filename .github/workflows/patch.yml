@@ -99,7 +99,8 @@ jobs:
               ;;
             "Апдейтер наш")
               CHANNELS=(release)
-              FORCE_REBUILD=true
+              # Incremental detection remains enabled: rebuild for missing
+              # updater OR a normal app/patch update, never force every app.
               ONLY_MISSING_UPDATER=true
               ;;
             *)
