@@ -7,21 +7,17 @@ concurrency:
 on:
   workflow_dispatch:
     inputs:
-      force_full_rebuild:
-        description: "Force: rebuild every Release app; also every Pre-release app when Update all is selected"
-        type: boolean
-        required: false
-        default: false
-      updater:
-        description: "Force: rebuild and publish every Release app + add the in-app updater (unticked: build them without it)"
-        type: boolean
-        required: false
-        default: false
-      update_manual:
-        description: "Update all (Pre-release)"
-        type: boolean
-        required: false
-        default: false
+      mode:
+        description: "What to update and publish"
+        type: choice
+        required: true
+        default: update_releases
+        options:
+          - update_releases
+          - force_releases
+          - update_prereleases
+          - force_prereleases
+          - our_updater
   schedule:
     # 04:47, not on the hour: GitHub delays scheduled runs most at :00.
     - cron: '47 4 * * *'  # Daily at 04:47 Kyiv time
@@ -71,42 +67,45 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FORCE_FULL_REBUILD: ${{ inputs.force_full_rebuild || 'false' }}
-          UPDATE_MANUAL: ${{ inputs.update_manual || 'false' }}
-        run: |
-          set -euo pipefail
-          FINAL_OUTPUT="$GITHUB_OUTPUT"
-          out_value() { grep -m1 "^$2=" "$1" | cut -d= -f2- || true; }
+          BUILD_MODE="$BUILD_MODE"
+          case "$BUILD_MODE" in
+            update_releases)
+              TARGET_CHANNEL=release; FORCE_REBUILD=false; SKIP_UNPUBLISHED_FLAG=""
+              ;;
+            force_releases)
+              TARGET_CHANNEL=release; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
+              ;;
+            update_prereleases)
+              TARGET_CHANNEL=prerelease; FORCE_REBUILD=false; SKIP_UNPUBLISHED_FLAG=true
+              ;;
+            force_prereleases)
+              TARGET_CHANNEL=prerelease; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
+              ;;
+            our_updater)
+              TARGET_CHANNEL=release; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
+              ;;
+            *)
+              echo "::error::Unknown build mode: $BUILD_MODE"
+              exit 1
+              ;;
+          esac
 
-          AUTO_DIR="$RUNNER_TEMP/plan-release"
-          mkdir -p "$AUTO_DIR"
-          CHANNEL=release GITHUB_OUTPUT="$AUTO_DIR/out" python scripts/check_app_updates.py
-          total=$(out_value "$AUTO_DIR/out" total_count)
-          carry=$(out_value "$AUTO_DIR/out" carry_count)
-          incremental=$(out_value "$AUTO_DIR/out" incremental)
+          GITHUB_OUTPUT="$RUNNER_TEMP/plan-$TARGET_CHANNEL/out" \
+            CHANNEL="$TARGET_CHANNEL" FORCE_FULL_REBUILD="$FORCE_REBUILD" \
+            SKIP_UNPUBLISHED="$SKIP_UNPUBLISHED_FLAG" \
+            python scripts/check_app_updates.py
+          PLAN_DIR="$RUNNER_TEMP/plan-$TARGET_CHANNEL"
+          mkdir -p "$PLAN_DIR"
+          for f in build_matrix.json carry_over.json new_manifest.json; do
+            mv "$f" "$PLAN_DIR/$f"
+          done
+          cp "$PLAN_DIR/build_matrix.json" build_matrix.json
+          cp "$PLAN_DIR/carry_over.json" carry_over.json
+          cp "$PLAN_DIR/new_manifest.json" new_manifest.json
 
-          if [ "$UPDATE_MANUAL" = "true" ]; then
-            # Manual (Pre-release) builds that already have a release: same rules,
-            # published as GitHub pre-releases. Their "channel": "prerelease"
-            # in patch-config.json is never changed by this run.
-            DEV_DIR="$RUNNER_TEMP/plan-prerelease"
-            mkdir -p "$DEV_DIR"
-            for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$AUTO_DIR/$f"; done
-            # A forced rebuild includes every configured Pre-release pair,
-            # including pairs that have never been published. Without force,
-            # keep the daily/manual refresh limited to existing publications.
-            if [ "${{ inputs.force_full_rebuild }}" = "true" ]; then
-              CHANNEL=prerelease FORCE_FULL_REBUILD=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
-            else
-              CHANNEL=prerelease SKIP_UNPUBLISHED=true GITHUB_OUTPUT="$DEV_DIR/out" python scripts/check_app_updates.py
-            fi
-            for f in build_matrix.json carry_over.json new_manifest.json; do mv "$f" "$DEV_DIR/$f"; done
-            jq -c -s 'add' "$AUTO_DIR/build_matrix.json" "$DEV_DIR/build_matrix.json" > build_matrix.json
-            jq -c -s 'add' "$AUTO_DIR/carry_over.json" "$DEV_DIR/carry_over.json" > carry_over.json
-            jq -s '{entries: (.[0].entries + .[1].entries)}' "$AUTO_DIR/new_manifest.json" "$DEV_DIR/new_manifest.json" > new_manifest.json
-            total=$(( total + $(out_value "$DEV_DIR/out" total_count) ))
-            carry=$(( carry + $(out_value "$DEV_DIR/out" carry_count) ))
-          fi
+          total=$(out_value "$PLAN_DIR/out" total_count)
+          carry=$(out_value "$PLAN_DIR/out" carry_count)
+          incremental=$(out_value "$PLAN_DIR/out" incremental)
 
           count=$(jq 'length' build_matrix.json)
           {
@@ -142,9 +141,11 @@ jobs:
           MATRIX='${{ steps.check.outputs.build_matrix }}'
           if [ -z "$MATRIX" ] || [ "$MATRIX" = "null" ]; then
             echo "Empty matrix from check; falling back to full patch-config.json"
-            # Release entries only: "channel": "release", or the old field
-            # "auto" not set to false (jq's `//` would also replace false).
-            MATRIX=$(jq -c '[.patch_list[] | select(((.channel // (if .auto == false then "prerelease" else "release" end)) | ascii_downcase) as $c | $c == "release" or $c == "auto") | . + {channel:"release"}]' patch-config.json)
+            TARGET_CHANNEL=release
+            case "${{ inputs.mode || 'update_releases' }}" in
+              update_prereleases|force_prereleases) TARGET_CHANNEL=prerelease ;;
+            esac
+            MATRIX=$(jq -c --arg channel "$TARGET_CHANNEL" '[.patch_list[] | select(((.channel // (if .auto == false then "prerelease" else "release" end)) | ascii_downcase) as $c | ($c == $channel or ($channel == "release" and $c == "auto"))) | . + {channel:$channel}]' patch-config.json)
           fi
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Matrix: $MATRIX" | head -c 1000
@@ -253,17 +254,15 @@ jobs:
           # Release floor (src/release_floor.py): never older than the
           # published app + patch pair; the same pair only when forced or
           # when the build tool is newer than the published build's.
-          RELEASE_POLICY: ${{ inputs.force_full_rebuild && 'force' || 'auto' }}
+          RELEASE_POLICY: ${{ (inputs.mode == 'force_releases' || inputs.mode == 'force_prereleases' || inputs.mode == 'our_updater') && 'force' || 'auto' }}
           PREVIOUS_BUILT_VERSION: ${{ matrix.built_version }}
           PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
           PREVIOUS_TOOL_VERSION: ${{ matrix.built_tool_version }}
           PREVIOUS_BUILT_VERSION_CODES: '${{ toJSON(matrix.built_version_codes) }}'
-          # Extra patches: a forced run uses the "updater" checkbox (with or
-          # without the updater, for every app it rebuilds), once. A normal
-          # run builds Release apps without extras (the updater is still being
-          # tested), and repeats a manual (Pre-release) build's own extras.
-          FORCE_RUN: ${{ inputs.force_full_rebuild && 'true' || 'false' }}
-          UPDATER_INPUT: ${{ inputs.updater && 'true' || 'false' }}
+          # Force modes bypass the release floor. Only "our_updater" adds
+          # the updater patch; Pre-release builds retain their configured extras.
+          FORCE_RUN: ${{ (inputs.mode == 'force_releases' || inputs.mode == 'force_prereleases' || inputs.mode == 'our_updater') && 'true' || 'false' }}
+          UPDATER_INPUT: ${{ inputs.mode == 'our_updater' && 'true' || 'false' }}
           PUBLISHED_EXTRAS: ${{ matrix.extra_patches }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -272,8 +271,8 @@ jobs:
           echo "Building ${{ matrix.app_name }} with ${{ matrix.source }}..."
           sleep $((RANDOM % 30)).$((RANDOM % 100))
 
-          if [ "$FORCE_RUN" = "true" ]; then
-            extras=$([ "$UPDATER_INPUT" = "true" ] && echo updater || echo "")
+          if [ "$UPDATER_INPUT" = "true" ]; then
+            extras=updater
           elif [ "$CHANNEL" = "prerelease" ] || [ "$CHANNEL" = "dev" ]; then
             extras="$PUBLISHED_EXTRAS"
           else
