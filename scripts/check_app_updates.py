@@ -60,7 +60,12 @@ ONLY_SOURCE = os.environ.get("ONLY_SOURCE", "").strip().lower()
 # daily run also refreshes the manual (Pre-release) builds: a manual pair that was
 # never published is not rebuilt by it.
 SKIP_UNPUBLISHED = os.environ.get("SKIP_UNPUBLISHED", "").strip().lower() in ("true", "1", "yes")
-ONLY_MISSING_UPDATER = os.environ.get("ONLY_MISSING_UPDATER", "").strip().lower() in ("true", "1", "yes")
+_UPDATER_MODE_RAW = (os.environ.get("UPDATER_MODE") or "auto").strip().lower()
+UPDATER_MODE = {
+    "auto": "auto", "авто": "auto",
+    "install": "install", "установить": "install",
+    "remove": "remove", "удалить": "remove",
+}.get(_UPDATER_MODE_RAW, _UPDATER_MODE_RAW)
 UNPUBLISHED_PAIRS: set[tuple[str, str]] = set()
 # Releases of manual builds made before manifests recorded extra patches were
 # all built with the in-app updater (the manual workflow's "updater" switch).
@@ -1134,11 +1139,13 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
         }
 
         reasons: List[str] = []
-        if ONLY_MISSING_UPDATER:
-            # This mode is a convergence pass, not a force-rebuild mode:
-            # rebuild when updater is absent OR when normal update detection
-            # finds a newer app/patch/tool. Existing updater must be preserved
-            # by the build step's published extra-patch set.
+        if UPDATER_MODE not in {"auto", "install", "remove"}:
+            raise ValueError(
+                f"Unsupported UPDATER_MODE={_UPDATER_MODE_RAW!r}; use auto, install or remove"
+            )
+        if UPDATER_MODE in {"install", "remove"}:
+            # Install must be present on every published architecture. Remove
+            # rebuilds the app/source pair if updater exists on any architecture.
             expected_arches = {
                 str(item["arch"]).lower()
                 for item in full_matrix
@@ -1151,15 +1158,23 @@ def plan_incremental(full_matrix: List[dict], old_manifest: Optional[dict],
                 if str(value.get("app_name", "")).lower() == app.lower()
                 and str(value.get("source", "")).lower() == src.lower()
             }
-            updater_present = bool(expected_arches) and set(published_rows) == expected_arches and all(
-                "updater" in {
+            updater_arches = {
+                arch for arch, row in published_rows.items()
+                if "updater" in {
                     str(name).strip().lower()
-                    for name in _extra_patches_of(published_rows[expected_arch])
+                    for name in _extra_patches_of(row)
                 }
-                for expected_arch in expected_arches
-            )
-            if not updater_present:
-                reasons.append("updater-missing")
+            }
+            if UPDATER_MODE == "install":
+                updater_complete = (
+                    bool(expected_arches)
+                    and set(published_rows) == expected_arches
+                    and expected_arches.issubset(updater_arches)
+                )
+                if not updater_complete:
+                    reasons.append("updater-missing")
+            elif updater_arches:
+                reasons.append("updater-present")
         if (app, src) in CHANNEL_MIGRATIONS:
             reasons.append("channel-migration")
         if FORCE_FULL:
@@ -1421,6 +1436,10 @@ def emit_full_rebuild(reason: str, matrix: Optional[List[dict]] = None) -> None:
 
 def main() -> int:
     try:
+        if UPDATER_MODE not in {"auto", "install", "remove"}:
+            raise ValueError(
+                f"Unsupported UPDATER_MODE={_UPDATER_MODE_RAW!r}; use auto, install or remove"
+            )
         full = build_full_matrix()
         logging.info(f"Full matrix: {len(full)} (app, source, arch) entries")
 
