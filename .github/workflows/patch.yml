@@ -74,19 +74,19 @@ jobs:
           out_value() { grep -m1 "^$2=" "$1" | cut -d= -f2- || true; }
 
           case "$BUILD_MODE" in
-            Обновление всех релизов)
+            "Обновление всех релизов")
               TARGET_CHANNEL=release; FORCE_REBUILD=false; SKIP_UNPUBLISHED_FLAG=""
               ;;
-            Принудительное обновление релизов)
+            "Принудительное обновление релизов")
               TARGET_CHANNEL=release; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
               ;;
-            Обновление всех пре-релизов)
+            "Обновление всех пре-релизов")
               TARGET_CHANNEL=prerelease; FORCE_REBUILD=false; SKIP_UNPUBLISHED_FLAG=true
               ;;
-            Принудительное обновление пре-релизов)
+            "Принудительное обновление пре-релизов")
               TARGET_CHANNEL=prerelease; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
               ;;
-            Апдейтер наш)
+            "Апдейтер наш")
               TARGET_CHANNEL=release; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
               ;;
             *)
@@ -147,7 +147,7 @@ jobs:
             echo "Empty matrix from check; falling back to full patch-config.json"
             TARGET_CHANNEL=release
             case "${{ inputs.mode || 'Обновление всех релизов' }}" in
-              Обновление всех пре-релизов|Принудительное обновление пре-релизов) TARGET_CHANNEL=prerelease ;;
+              "Обновление всех пре-релизов"|"Принудительное обновление пре-релизов") TARGET_CHANNEL=prerelease ;;
             esac
             MATRIX=$(jq -c --arg channel "$TARGET_CHANNEL" '[.patch_list[] | select(((.channel // (if .auto == false then "prerelease" else "release" end)) | ascii_downcase) as $c | ($c == $channel or ($channel == "release" and $c == "auto"))) | . + {channel:$channel}]' patch-config.json)
           fi
