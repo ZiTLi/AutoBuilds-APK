@@ -126,17 +126,24 @@ jobs:
             done
           done
 
-          PLAN_FILES=()
+          MATRIX_FILES=()
+          CARRY_FILES=()
+          MANIFEST_FILES=()
+          REASON_FILES=()
           for channel in "${CHANNELS[@]}"; do
-            PLAN_FILES+=("$RUNNER_TEMP/channel-plans/$channel")
+            PLAN_DIR="$RUNNER_TEMP/channel-plans/$channel"
+            MATRIX_FILES+=("$PLAN_DIR/build_matrix.json")
+            CARRY_FILES+=("$PLAN_DIR/carry_over.json")
+            MANIFEST_FILES+=("$PLAN_DIR/new_manifest.json")
+            REASON_FILES+=("$PLAN_DIR/plan_reasons.json")
           done
 
-          jq -s 'add' "${PLAN_FILES[@]/%//build_matrix.json}" > build_matrix.json
-          jq -s 'add | unique' "${PLAN_FILES[@]/%//carry_over.json}" > carry_over.json
+          jq -s 'add' "${MATRIX_FILES[@]}" > build_matrix.json
+          jq -s 'add | unique' "${CARRY_FILES[@]}" > carry_over.json
           jq -s '{entries: (reduce .[] as $manifest ({}; . * $manifest.entries))}' \
-            "${PLAN_FILES[@]/%//new_manifest.json}" > new_manifest.json
+            "${MANIFEST_FILES[@]}" > new_manifest.json
           jq -s 'reduce .[] as $reasons ({}; . * $reasons)' \
-            "${PLAN_FILES[@]/%//plan_reasons.json}" > plan_reasons.json
+            "${REASON_FILES[@]}" > plan_reasons.json
 
           total=0
           carry=0
