@@ -1,8 +1,9 @@
 """Which extra patch sources a build applies (see src/extra_patches.py).
 
 Only the ``EXTRA_PATCH_SOURCES`` environment variable turns them on. The
-Manual Patch and Update workflow sets it from its "updater" switch; the daily
-automatic build never sets it, so its builds are unchanged.
+manual workflow sets it from its updater switch; the automatic workflow restores
+the exact extra-patch set recorded in the published manifest and may add the
+updater in its dedicated "Наш апдейтер" mode.
 """
 from __future__ import annotations
 
