@@ -105,10 +105,8 @@ jobs:
               echo "::error::Выберите обычное ИЛИ принудительное обновление пре-релизов, не оба режима."
               exit 1
             fi
-            if [ "$OUR_UPDATER" = "true" ] && [ "$FORCE_UPDATE_RELEASES" = "true" ]; then
-              echo "::error::«Апдейтер наш» нельзя совмещать с принудительным обновлением релизов: принудительный режим сохраняет текущий набор патчей."
-              exit 1
-            fi
+            # When both are selected, force the Release rebuild and add the
+            # updater only to apps that do not already contain it.
             if [ "$UPDATE_ALL_RELEASES" = "true" ] || [ "$FORCE_UPDATE_RELEASES" = "true" ] || [ "$OUR_UPDATER" = "true" ]; then
               CHANNELS+=(release)
             fi
