@@ -27,11 +27,15 @@ on:
         type: boolean
         required: false
         default: false
-      our_updater:
-        description: "Апдейтер наш"
-        type: boolean
+      updater_mode:
+        description: "Режим нашего апдейтера"
+        type: choice
         required: false
-        default: false
+        options:
+          - Авто
+          - Установить
+          - Удалить
+        default: Авто
   schedule:
     # 04:47, not on the hour: GitHub delays scheduled runs most at :00.
     - cron: '47 4 * * *'  # Daily at 04:47 Kyiv time
@@ -86,7 +90,7 @@ jobs:
           FORCE_UPDATE_RELEASES: ${{ inputs.force_update_releases }}
           UPDATE_ALL_PRERELEASES: ${{ inputs.update_all_prereleases }}
           FORCE_UPDATE_PRERELEASES: ${{ inputs.force_update_prereleases }}
-          OUR_UPDATER: ${{ inputs.our_updater }}
+          UPDATER_MODE: ${{ github.event_name == 'schedule' && 'Авто' || inputs.updater_mode || 'Авто' }}
         run: |
           set -euo pipefail
           FINAL_OUTPUT="$GITHUB_OUTPUT"
@@ -105,9 +109,8 @@ jobs:
               echo "::error::Выберите обычное ИЛИ принудительное обновление пре-релизов, не оба режима."
               exit 1
             fi
-            # When both are selected, force the Release rebuild and add the
-            # updater only to apps that do not already contain it.
-            if [ "$UPDATE_ALL_RELEASES" = "true" ] || [ "$FORCE_UPDATE_RELEASES" = "true" ] || [ "$OUR_UPDATER" = "true" ]; then
+            # Any non-default updater mode operates on the Release channel.
+            if [ "$UPDATE_ALL_RELEASES" = "true" ] || [ "$FORCE_UPDATE_RELEASES" = "true" ] || [ "$UPDATER_MODE" != "Авто" ]; then
               CHANNELS+=(release)
             fi
             if [ "$UPDATE_ALL_PRERELEASES" = "true" ] || [ "$FORCE_UPDATE_PRERELEASES" = "true" ]; then
@@ -123,11 +126,11 @@ jobs:
           for channel in "${CHANNELS[@]}"; do
             FORCE_REBUILD=false
             SKIP_UNPUBLISHED_FLAG=""
-            ONLY_MISSING_UPDATER=false
+            UPDATER_MODE_FOR_CHANNEL="Авто"
             if [ "$BUILD_MODE" != "daily_both_channels" ]; then
               if [ "$channel" = "release" ]; then
                 [ "$FORCE_UPDATE_RELEASES" = "true" ] && FORCE_REBUILD=true
-                [ "$OUR_UPDATER" = "true" ] && ONLY_MISSING_UPDATER=true
+                UPDATER_MODE_FOR_CHANNEL="$UPDATER_MODE"
               else
                 [ "$FORCE_UPDATE_PRERELEASES" = "true" ] && FORCE_REBUILD=true
                 [ "$UPDATE_ALL_PRERELEASES" = "true" ] && SKIP_UNPUBLISHED_FLAG=true
@@ -136,12 +139,12 @@ jobs:
             PLAN_DIR="$RUNNER_TEMP/channel-plans/$channel"
             mkdir -p "$PLAN_DIR"
             rm -f build_matrix.json carry_over.json new_manifest.json plan_reasons.json
-            echo "Planning $channel (force=$FORCE_REBUILD, only_missing_updater=$ONLY_MISSING_UPDATER)"
+            echo "Planning $channel (force=$FORCE_REBUILD, updater_mode=$UPDATER_MODE_FOR_CHANNEL)"
             GITHUB_OUTPUT="$PLAN_DIR/out" \
               CHANNEL="$channel" \
               FORCE_FULL_REBUILD="$FORCE_REBUILD" \
               SKIP_UNPUBLISHED="$SKIP_UNPUBLISHED_FLAG" \
-              ONLY_MISSING_UPDATER="$ONLY_MISSING_UPDATER" \
+              UPDATER_MODE="$UPDATER_MODE_FOR_CHANNEL" \
               python scripts/check_app_updates.py
             for file in build_matrix.json carry_over.json new_manifest.json plan_reasons.json; do
               test -s "$file" || { echo "::error::Planner did not produce $file for $channel"; exit 1; }
@@ -212,7 +215,7 @@ jobs:
           if [ -z "$MATRIX" ] || [ "$MATRIX" = "null" ]; then
             echo "Empty matrix from check; falling back to full patch-config.json"
             TARGET_CHANNEL=release
-            if [ "$BUILD_MODE" = "manual" ] && [ "$UPDATE_ALL_RELEASES" != "true" ] && [ "$FORCE_UPDATE_RELEASES" != "true" ] && [ "$OUR_UPDATER" != "true" ]; then
+            if [ "$BUILD_MODE" = "manual" ] && [ "$UPDATE_ALL_RELEASES" != "true" ] && [ "$FORCE_UPDATE_RELEASES" != "true" ] && [ "$UPDATER_MODE" = "Авто" ]; then
               TARGET_CHANNEL=prerelease
             fi
             MATRIX=$(jq -c --arg channel "$TARGET_CHANNEL" '[.patch_list[] | select(((.channel // (if .auto == false then "prerelease" else "release" end)) | ascii_downcase) as $c | ($c == $channel or ($channel == "release" and $c == "auto"))) | . + {channel:$channel}]' patch-config.json)
@@ -329,9 +332,9 @@ jobs:
           PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
           PREVIOUS_TOOL_VERSION: ${{ matrix.built_tool_version }}
           PREVIOUS_BUILT_VERSION_CODES: '${{ toJSON(matrix.built_version_codes) }}'
-          # Force modes bypass the release floor. Every rebuild preserves the
-          # manifest's extra patches; only "Апдейтер наш" adds the updater.
-          UPDATER_INPUT: ${{ matrix.channel == 'release' && inputs.our_updater && 'true' || 'false' }}
+          # The selected updater mode changes only the updater extra patch;
+          # all other published extra patches are preserved.
+          UPDATER_MODE: ${{ matrix.channel == 'release' && (inputs.updater_mode || 'Авто') || 'Авто' }}
           PUBLISHED_EXTRAS: ${{ matrix.extra_patches }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -340,17 +343,35 @@ jobs:
           echo "Building ${{ matrix.app_name }} with ${{ matrix.source }}..."
           sleep $((RANDOM % 30)).$((RANDOM % 100))
 
-          # Preserve the exact extra-patch set already published for this app,
-          # regardless of channel. Forced rebuilds do not add/remove the updater.
+          # Start from the exact published extra-patch set. The updater mode
+          # changes only "updater"; every other extra patch remains untouched.
           extras="$PUBLISHED_EXTRAS"
-          if [ "$UPDATER_INPUT" = "true" ]; then
-            case ",$extras," in
-              *,updater,*) ;;
-              *) extras="${extras:+$extras,}updater" ;;
-            esac
-          fi
+          case "$UPDATER_MODE" in
+            "Авто") ;;
+            "Установить")
+              case ",$extras," in
+                *,updater,*) ;;
+                *) extras="${extras:+$extras,}updater" ;;
+              esac
+              ;;
+            "Удалить")
+              filtered=""
+              IFS=',' read -ra extra_items <<< "$extras"
+              for extra in "${extra_items[@]}"; do
+                [ -z "$extra" ] && continue
+                [ "${extra,,}" = "updater" ] && continue
+                filtered="${filtered:+$filtered,}$extra"
+              done
+              extras="$filtered"
+              ;;
+            *)
+              echo "::error::Неизвестный режим апдейтера: $UPDATER_MODE"
+              exit 1
+              ;;
+          esac
           export EXTRA_PATCH_SOURCES="$extras"
           export EXTRA_PATCHES_STRICT=$([ -n "$extras" ] && echo 1 || echo "")
+          echo "Updater mode: $UPDATER_MODE"
           echo "Extra patches: ${extras:-none}"
 
           python -m src
