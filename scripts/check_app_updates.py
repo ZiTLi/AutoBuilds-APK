@@ -1410,17 +1410,25 @@ def main() -> int:
         if ONLY_MISSING_UPDATER:
             old_entries = (old_manifest or {}).get("entries", {})
             def has_updater(pair: tuple[str, str]) -> bool:
-                rows = [
-                    value for value in old_entries.values()
+                expected_arches = {
+                    str(entry["arch"]).lower()
+                    for entry in full
+                    if (entry["app_name"].lower(), entry["source"].lower()) == pair
+                }
+                rows = {
+                    str(value.get("arch", "universal")).lower(): value
+                    for value in old_entries.values()
                     if str(value.get("app_name", "")).lower() == pair[0]
                     and str(value.get("source", "")).lower() == pair[1]
-                ]
-                return bool(rows) and all(
+                }
+                if not expected_arches or set(rows) != expected_arches:
+                    return False
+                return all(
                     "updater" in {
                         str(name).strip().lower()
-                        for name in _extra_patches_of(value)
+                        for name in _extra_patches_of(rows[arch])
                     }
-                    for value in rows
+                    for arch in expected_arches
                 )
 
             before = len(full)
