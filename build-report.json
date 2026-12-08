@@ -151,32 +151,6 @@
         "patch-source-updated"
       ]
     },
-    "obsidian|patchlab|prerelease": {
-      "app": "obsidian",
-      "source": "patchlab",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T17:44:05Z",
-      "run_number": 156,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "1.15.1",
-        "patch_version": "0.28.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "0.28.0",
-        "app_version": "1.15.1",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 0.27.0 < 0.28.0"
-      ]
-    },
     "osmand|heval|prerelease": {
       "app": "osmand",
       "source": "heval",

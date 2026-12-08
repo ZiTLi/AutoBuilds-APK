@@ -176,14 +176,6 @@
     "display_name": "Osmand"
   },
   {
-    "id": "md.obsidian",
-    "slug": "obsidian",
-    "app_name": "obsidian",
-    "source": "patchlab",
-    "channel": "prerelease",
-    "display_name": "Obsidian"
-  },
-  {
     "id": "com.samsung.android.app.notes",
     "slug": "samsung-notes",
     "app_name": "samsung-notes",

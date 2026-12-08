@@ -154,13 +154,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)osmand-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])osmand-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "md.obsidian",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/obsidian.html",
-    "author": "ZiTLi",
-    "name": "Obsidian",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)obsidian-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])obsidian-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.samsung.android.app.notes",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/samsung-notes.html",
     "author": "ZiTLi",
