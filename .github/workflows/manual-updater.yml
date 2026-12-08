@@ -15,6 +15,14 @@ on:
         description: 'GitHub patch repository URL or exact repository name (e.g. https://github.com/stivencop-lab/PatchLab or PatchLab)'
         required: true
         type: string
+      channel:
+        description: 'Where to publish the built app'
+        required: true
+        type: choice
+        options:
+          - prerelease
+          - release
+        default: prerelease
       version:
         description: 'Specific app version (leave empty for latest)'
         required: false
@@ -123,10 +131,12 @@ jobs:
         env:
           APP_NAME: ${{ steps.resolve-target.outputs.app_name }}
           SOURCE: ${{ steps.resolve-target.outputs.source }}
+          CHANNEL: ${{ inputs.channel }}
         run: |
           set -euo pipefail
-          # Add new pairs locally for planning; persist them only after a release succeeds.
-          python scripts/resolve_manual_channel.py --app "$APP_NAME" --source "$SOURCE"
+          # Keep the configured automation channel unchanged; this selects only
+          # the destination of this manual publication.
+          python scripts/resolve_manual_channel.py --app "$APP_NAME" --source "$SOURCE" --channel "$CHANNEL"
 
       - name: Plan, Build and Record
         env:
