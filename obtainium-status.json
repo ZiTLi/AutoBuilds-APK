@@ -80,14 +80,6 @@
     "display_name": "Google News"
   },
   {
-    "id": "com.instagram.barcelona.morphe",
-    "slug": "threads",
-    "app_name": "threads",
-    "source": "chiggi",
-    "channel": "prerelease",
-    "display_name": "Threads"
-  },
-  {
     "id": "org.telegram.messenger",
     "slug": "telegram",
     "app_name": "telegram",

@@ -396,31 +396,6 @@
         "full-rebuild: no manifest in existing release (first incremental run)"
       ]
     },
-    "threads|chiggi|prerelease": {
-      "app": "threads",
-      "source": "chiggi",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-07T19:15:28Z",
-      "run_number": 141,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/47899555518",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "434.0.0.41.74",
-        "patch_version": "1.27.8",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.27.8",
-        "app_version": "434.0.0.41.74",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "full-rebuild: no manifest in existing release (first incremental run)"
-      ]
-    },
     "threads|hushthreads|prerelease": {
       "app": "threads",
       "source": "hushthreads",

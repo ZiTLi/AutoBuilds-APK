@@ -62,12 +62,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "threads",
-      "source": "chiggi",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "telegram",
       "source": "rahul9999xda",
       "channel": "prerelease",

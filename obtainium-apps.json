@@ -70,13 +70,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-news-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-news-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.instagram.barcelona.morphe",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/threads.html",
-    "author": "ZiTLi",
-    "name": "Threads",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)threads-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])threads-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "org.telegram.messenger",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/telegram.html",
     "author": "ZiTLi",
