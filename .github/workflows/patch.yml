@@ -134,7 +134,6 @@ jobs:
 
           jq -s 'add' "${PLAN_FILES[@]/%//build_matrix.json}" > build_matrix.json
           jq -s 'add | unique' "${PLAN_FILES[@]/%//carry_over.json}" > carry_over.json
-          jq -s '{entries: (.[].entries) }' /dev/null >/dev/null 2>&1 || true
           jq -s '{entries: (reduce .[] as $manifest ({}; . * $manifest.entries))}' \
             "${PLAN_FILES[@]/%//new_manifest.json}" > new_manifest.json
           jq -s 'reduce .[] as $reasons ({}; . * $reasons)' \
@@ -312,12 +311,14 @@ jobs:
           echo "Building ${{ matrix.app_name }} with ${{ matrix.source }}..."
           sleep $((RANDOM % 30)).$((RANDOM % 100))
 
+          # Preserve the exact extra-patch set already published for this app,
+          # regardless of channel. Forced rebuilds do not add/remove the updater.
+          extras="$PUBLISHED_EXTRAS"
           if [ "$UPDATER_INPUT" = "true" ]; then
-            extras=updater
-          elif [ "$CHANNEL" = "prerelease" ] || [ "$CHANNEL" = "dev" ]; then
-            extras="$PUBLISHED_EXTRAS"
-          else
-            extras=""
+            case ",$extras," in
+              *,updater,*) ;;
+              *) extras="${extras:+$extras,}updater" ;;
+            esac
           fi
           export EXTRA_PATCH_SOURCES="$extras"
           export EXTRA_PATCHES_STRICT=$([ -n "$extras" ] && echo 1 || echo "")
