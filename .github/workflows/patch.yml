@@ -67,7 +67,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILD_MODE="$BUILD_MODE"
+          BUILD_MODE: ${{ inputs.mode || 'update_releases' }}
+        run: |
+          set -euo pipefail
+          FINAL_OUTPUT="$GITHUB_OUTPUT"
+          out_value() { grep -m1 "^$2=" "$1" | cut -d= -f2- || true; }
+
           case "$BUILD_MODE" in
             update_releases)
               TARGET_CHANNEL=release; FORCE_REBUILD=false; SKIP_UNPUBLISHED_FLAG=""
@@ -90,12 +95,12 @@ jobs:
               ;;
           esac
 
-          GITHUB_OUTPUT="$RUNNER_TEMP/plan-$TARGET_CHANNEL/out" \
+          PLAN_DIR="$RUNNER_TEMP/plan-$TARGET_CHANNEL"
+          mkdir -p "$PLAN_DIR"
+          GITHUB_OUTPUT="$PLAN_DIR/out" \
             CHANNEL="$TARGET_CHANNEL" FORCE_FULL_REBUILD="$FORCE_REBUILD" \
             SKIP_UNPUBLISHED="$SKIP_UNPUBLISHED_FLAG" \
             python scripts/check_app_updates.py
-          PLAN_DIR="$RUNNER_TEMP/plan-$TARGET_CHANNEL"
-          mkdir -p "$PLAN_DIR"
           for f in build_matrix.json carry_over.json new_manifest.json; do
             mv "$f" "$PLAN_DIR/$f"
           done
@@ -106,7 +111,6 @@ jobs:
           total=$(out_value "$PLAN_DIR/out" total_count)
           carry=$(out_value "$PLAN_DIR/out" carry_count)
           incremental=$(out_value "$PLAN_DIR/out" incremental)
-
           count=$(jq 'length' build_matrix.json)
           {
             echo "build_matrix=$(jq -c . build_matrix.json)"
