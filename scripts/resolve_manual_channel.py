@@ -18,9 +18,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--app", required=True)
     parser.add_argument("--source", required=True)
-    parser.add_argument("--channel", choices=("release", "prerelease"), default="prerelease")
+    parser.add_argument("--channel", choices=("release", "prerelease", "Релиз", "Пре-релиз"), default="Пре-релиз")
     args = parser.parse_args()
-    requested_channel = normalize_channel(args.channel)
+    requested_channel = normalize_channel({
+        "Релиз": "release",
+        "Пре-релиз": "prerelease",
+    }.get(args.channel, args.channel))
     app, source = args.app.strip().lower(), args.source.strip().lower()
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", app):
         raise ValueError(f"Invalid app name: {app!r}")
