@@ -60,6 +60,7 @@ ONLY_SOURCE = os.environ.get("ONLY_SOURCE", "").strip().lower()
 # daily run also refreshes the manual (Pre-release) builds: a manual pair that was
 # never published is not rebuilt by it.
 SKIP_UNPUBLISHED = os.environ.get("SKIP_UNPUBLISHED", "").strip().lower() in ("true", "1", "yes")
+ONLY_MISSING_UPDATER = os.environ.get("ONLY_MISSING_UPDATER", "").strip().lower() in ("true", "1", "yes")
 UNPUBLISHED_PAIRS: set[tuple[str, str]] = set()
 # Releases of manual builds made before manifests recorded extra patches were
 # all built with the in-app updater (the manual workflow's "updater" switch).
@@ -1405,6 +1406,32 @@ def main() -> int:
         if UNPUBLISHED_PAIRS:
             full = [e for e in full
                     if (e["app_name"].lower(), e["source"].lower()) not in UNPUBLISHED_PAIRS]
+
+        if ONLY_MISSING_UPDATER:
+            old_entries = (old_manifest or {}).get("entries", {})
+            def has_updater(pair: tuple[str, str]) -> bool:
+                rows = [
+                    value for value in old_entries.values()
+                    if str(value.get("app_name", "")).lower() == pair[0]
+                    and str(value.get("source", "")).lower() == pair[1]
+                ]
+                return bool(rows) and all(
+                    "updater" in {
+                        str(name).strip().lower()
+                        for name in _extra_patches_of(value)
+                    }
+                    for value in rows
+                )
+
+            before = len(full)
+            full = [
+                entry for entry in full
+                if not has_updater((entry["app_name"].lower(), entry["source"].lower()))
+            ]
+            logging.info(
+                f"Updater mode: selected {len(full)} of {before} pairs without the updater"
+            )
+
         logging.info(f"Existing release has {len(existing_apks)} APK assets")
 
         if old_manifest is None:
