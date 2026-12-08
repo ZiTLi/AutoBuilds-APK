@@ -306,8 +306,8 @@ jobs:
           PREVIOUS_PATCH_VERSION: ${{ matrix.built_patch_version }}
           PREVIOUS_TOOL_VERSION: ${{ matrix.built_tool_version }}
           PREVIOUS_BUILT_VERSION_CODES: '${{ toJSON(matrix.built_version_codes) }}'
-          # Force modes bypass the release floor. Only "Апдейтер наш" adds
-          # the updater patch; Pre-release builds retain their configured extras.
+          # Force modes bypass the release floor. Every rebuild preserves the
+          # manifest's extra patches; only "Апдейтер наш" adds the updater.
           UPDATER_INPUT: ${{ inputs.mode == 'Апдейтер наш' && 'true' || 'false' }}
           PUBLISHED_EXTRAS: ${{ matrix.extra_patches }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
