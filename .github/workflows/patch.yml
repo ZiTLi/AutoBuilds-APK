@@ -67,27 +67,41 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILD_MODE: ${{ inputs.mode || 'Обновление всех релизов' }}
+          BUILD_MODE: ${{ github.event_name == 'schedule' && 'daily_both_channels' || inputs.mode || 'Обновление всех релизов' }}
         run: |
           set -euo pipefail
           FINAL_OUTPUT="$GITHUB_OUTPUT"
           out_value() { grep -m1 "^$2=" "$1" | cut -d= -f2- || true; }
 
+          CHANNELS=()
+          FORCE_REBUILD=false
+          SKIP_UNPUBLISHED_FLAG=""
+          ONLY_MISSING_UPDATER=false
+
           case "$BUILD_MODE" in
+            "daily_both_channels")
+              CHANNELS=(release prerelease)
+              SKIP_UNPUBLISHED_FLAG=true
+              ;;
             "Обновление всех релизов")
-              TARGET_CHANNEL=release; FORCE_REBUILD=false; SKIP_UNPUBLISHED_FLAG=""
+              CHANNELS=(release)
               ;;
             "Принудительное обновление релизов")
-              TARGET_CHANNEL=release; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
+              CHANNELS=(release)
+              FORCE_REBUILD=true
               ;;
             "Обновление всех пре-релизов")
-              TARGET_CHANNEL=prerelease; FORCE_REBUILD=false; SKIP_UNPUBLISHED_FLAG=true
+              CHANNELS=(prerelease)
+              SKIP_UNPUBLISHED_FLAG=true
               ;;
             "Принудительное обновление пре-релизов")
-              TARGET_CHANNEL=prerelease; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
+              CHANNELS=(prerelease)
+              FORCE_REBUILD=true
               ;;
             "Апдейтер наш")
-              TARGET_CHANNEL=release; FORCE_REBUILD=true; SKIP_UNPUBLISHED_FLAG=""
+              CHANNELS=(release)
+              FORCE_REBUILD=true
+              ONLY_MISSING_UPDATER=true
               ;;
             *)
               echo "::error::Unknown build mode: $BUILD_MODE"
@@ -95,22 +109,46 @@ jobs:
               ;;
           esac
 
-          PLAN_DIR="$RUNNER_TEMP/plan-$TARGET_CHANNEL"
-          mkdir -p "$PLAN_DIR"
-          GITHUB_OUTPUT="$PLAN_DIR/out" \
-            CHANNEL="$TARGET_CHANNEL" FORCE_FULL_REBUILD="$FORCE_REBUILD" \
-            SKIP_UNPUBLISHED="$SKIP_UNPUBLISHED_FLAG" \
-            python scripts/check_app_updates.py
-          for f in build_matrix.json carry_over.json new_manifest.json; do
-            mv "$f" "$PLAN_DIR/$f"
+          mkdir -p "$RUNNER_TEMP/channel-plans"
+          for channel in "${CHANNELS[@]}"; do
+            PLAN_DIR="$RUNNER_TEMP/channel-plans/$channel"
+            mkdir -p "$PLAN_DIR"
+            rm -f build_matrix.json carry_over.json new_manifest.json plan_reasons.json
+            echo "Planning $channel (force=$FORCE_REBUILD, only_missing_updater=$ONLY_MISSING_UPDATER)"
+            GITHUB_OUTPUT="$PLAN_DIR/out" \
+              CHANNEL="$channel" \
+              FORCE_FULL_REBUILD="$FORCE_REBUILD" \
+              SKIP_UNPUBLISHED="$SKIP_UNPUBLISHED_FLAG" \
+              ONLY_MISSING_UPDATER="$ONLY_MISSING_UPDATER" \
+              python scripts/check_app_updates.py
+            for file in build_matrix.json carry_over.json new_manifest.json plan_reasons.json; do
+              test -s "$file" || { echo "::error::Planner did not produce $file for $channel"; exit 1; }
+              mv "$file" "$PLAN_DIR/$file"
+            done
           done
-          cp "$PLAN_DIR/build_matrix.json" build_matrix.json
-          cp "$PLAN_DIR/carry_over.json" carry_over.json
-          cp "$PLAN_DIR/new_manifest.json" new_manifest.json
 
-          total=$(out_value "$PLAN_DIR/out" total_count)
-          carry=$(out_value "$PLAN_DIR/out" carry_count)
-          incremental=$(out_value "$PLAN_DIR/out" incremental)
+          PLAN_FILES=()
+          for channel in "${CHANNELS[@]}"; do
+            PLAN_FILES+=("$RUNNER_TEMP/channel-plans/$channel")
+          done
+
+          jq -s 'add' "${PLAN_FILES[@]/%//build_matrix.json}" > build_matrix.json
+          jq -s 'add | unique' "${PLAN_FILES[@]/%//carry_over.json}" > carry_over.json
+          jq -s '{entries: (.[].entries) }' /dev/null >/dev/null 2>&1 || true
+          jq -s '{entries: (reduce .[] as $manifest ({}; . * $manifest.entries))}' \
+            "${PLAN_FILES[@]/%//new_manifest.json}" > new_manifest.json
+          jq -s 'reduce .[] as $reasons ({}; . * $reasons)' \
+            "${PLAN_FILES[@]/%//plan_reasons.json}" > plan_reasons.json
+
+          total=0
+          carry=0
+          incremental=true
+          for channel in "${CHANNELS[@]}"; do
+            PLAN_DIR="$RUNNER_TEMP/channel-plans/$channel"
+            total=$((total + $(out_value "$PLAN_DIR/out" total_count)))
+            carry=$((carry + $(out_value "$PLAN_DIR/out" carry_count)))
+            if [ "$(out_value "$PLAN_DIR/out" incremental)" != "true" ]; then incremental=false; fi
+          done
           count=$(jq 'length' build_matrix.json)
           {
             echo "build_matrix=$(jq -c . build_matrix.json)"
