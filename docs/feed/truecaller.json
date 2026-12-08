@@ -5,16 +5,16 @@
   "source": "heval",
   "channel": "prerelease",
   "package_id": "com.truecaller",
-  "app_version": "26.46.7",
-  "patch_version": "3.4.0-dev.3",
-  "version_name": "26.46.7 v3.4.0-dev.3",
-  "release_tag": "truecaller-v26.46.7-v3.4.0-dev.3",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/truecaller-v26.46.7-v3.4.0-dev.3",
+  "app_version": "26.47.6",
+  "patch_version": "3.4.0-dev.4",
+  "version_name": "26.47.6 v3.4.0-dev.4",
+  "release_tag": "truecaller-v26.47.6-v3.4.0-dev.4",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/truecaller-v26.47.6-v3.4.0-dev.4",
   "apks": [
     {
       "arch": "universal",
-      "name": "truecaller-v26.46.7-v3.4.0-dev.3.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/truecaller-v26.46.7-v3.4.0-dev.3/truecaller-v26.46.7-v3.4.0-dev.3.apk"
+      "name": "truecaller-v26.47.6-v3.4.0-dev.4.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/truecaller-v26.47.6-v3.4.0-dev.4/truecaller-v26.47.6-v3.4.0-dev.4.apk"
     }
   ]
 }
