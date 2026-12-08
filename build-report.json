@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08T15:29:34Z",
+  "updated_at": "2026-12-08T17:49:34Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -55,16 +55,15 @@
       "app": "google-maps",
       "source": "kazexor",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T15:25:41Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
+      "status": "skipped",
+      "at": "2026-12-08T17:45:18Z",
+      "run_number": 156,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "26.49.00.1032234246",
-        "patch_version": "1.67.0",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "1.67.0"
       },
       "newest": {
         "patch_version": "1.67.0",
@@ -73,7 +72,7 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild"
+        "patch-source-updated"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -157,24 +156,25 @@
       "source": "patchlab",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-08T15:25:50Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
+      "at": "2026-12-08T17:44:05Z",
+      "run_number": 156,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "1.15.1",
-        "patch_version": "0.27.0",
+        "patch_version": "0.28.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "0.27.0",
+        "patch_version": "0.28.0",
         "app_version": "1.15.1",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
-        "force-rebuild"
+        "patch-source-updated",
+        "patches-behind-release: 0.27.0 < 0.28.0"
       ]
     },
     "osmand|heval|prerelease": {
@@ -231,19 +231,18 @@
       "app": "plus-messenger",
       "source": "plusmessenger",
       "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T15:27:25Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
+      "status": "failed",
+      "at": "2026-12-08T17:48:55Z",
+      "run_number": 156,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "13.4.3.0",
-        "patch_version": "2.4.0",
-        "cli": "morphe-desktop 2.6.3"
+        "patch_version": "2.4.0"
       },
       "newest": {
-        "patch_version": "2.6.2",
+        "patch_version": "2.6.3",
         "app_version": "13.4.4.0",
         "cli": "morphe-desktop 2.6.3"
       },
@@ -260,7 +259,7 @@
         {
           "part": "patch",
           "used": "2.4.0",
-          "newest": "2.6.2",
+          "newest": "2.6.3",
           "code": "download-failed",
           "detail": "",
           "failed_patches": [],
@@ -268,9 +267,8 @@
         }
       ],
       "reasons": [
-        "force-rebuild",
         "patch-source-updated",
-        "patches-behind-release: 2.4.0 < 2.6.2"
+        "patches-behind-release: 2.4.0 < 2.6.3"
       ]
     },
     "rar|rushiranpise|release": {
@@ -528,24 +526,25 @@
       "source": "waze",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-08T15:24:46Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
+      "at": "2026-12-08T17:44:40Z",
+      "run_number": 156,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "5.29.0.0",
-        "patch_version": "0.30.74.1",
+        "patch_version": "0.30.75-dev.1",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "0.30.74.1",
+        "patch_version": "0.30.75-dev.1",
         "app_version": "5.29.0.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
-        "force-rebuild"
+        "patch-source-updated",
+        "patches-behind-release: 0.30.74.1 < 0.30.75-dev.1"
       ]
     },
     "wps-office|haigh|release": {
@@ -627,12 +626,12 @@
       "app": "youtube-music",
       "source": "rvx",
       "channel": "release",
-      "status": "published",
-      "at": "2026-12-08T15:24:11Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
+      "status": "skipped",
+      "at": "2026-12-08T17:43:49Z",
+      "run_number": 156,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "9.45.51",
         "patch_version": "1.62.0",
@@ -645,7 +644,6 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild",
         "patch-source-updated"
       ]
     },
@@ -653,12 +651,12 @@
       "app": "youtube",
       "source": "rvx",
       "channel": "release",
-      "status": "published",
-      "at": "2026-12-08T15:25:29Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
+      "status": "skipped",
+      "at": "2026-12-08T17:44:21Z",
+      "run_number": 156,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48121355872",
       "trigger": "workflow_dispatch",
-      "force": true,
+      "force": false,
       "used": {
         "app_version": "21.45.90",
         "patch_version": "1.62.0",
@@ -671,7 +669,6 @@
       },
       "behind": [],
       "reasons": [
-        "force-rebuild",
         "patch-source-updated"
       ]
     }
