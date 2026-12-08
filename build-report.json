@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08T13:49:17Z",
+  "updated_at": "2026-12-08T15:05:02Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -53,25 +53,25 @@
       "source": "kazexor",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-08T13:45:57Z",
-      "run_number": 151,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48072973512",
-      "trigger": "schedule",
+      "at": "2026-12-08T15:02:33Z",
+      "run_number": 152,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48087881454",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "26.49.00.1032234246",
-        "patch_version": "1.66.1",
+        "patch_version": "1.67.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "1.66.1",
+        "patch_version": "1.67.0",
         "app_version": "26.49.00.1032234246",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
         "patch-source-updated",
-        "patches-behind-release: 1.63.0 < 1.66.1"
+        "patches-behind-release: 1.66.1 < 1.67.0"
       ]
     },
     "google-news|waylo|prerelease": {
@@ -129,10 +129,10 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-08T13:44:42Z",
-      "run_number": 151,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48072973512",
-      "trigger": "schedule",
+      "at": "2026-12-08T15:01:11Z",
+      "run_number": 152,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48087881454",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "457.0.0.55.73",
@@ -230,10 +230,10 @@
       "source": "plusmessenger",
       "channel": "prerelease",
       "status": "failed",
-      "at": "2026-12-08T13:47:50Z",
-      "run_number": 151,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48072973512",
-      "trigger": "schedule",
+      "at": "2026-12-08T15:04:22Z",
+      "run_number": 152,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48087881454",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "13.4.3.0",
@@ -502,25 +502,25 @@
       "source": "hxreborn",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-08T13:45:34Z",
-      "run_number": 151,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48072973512",
-      "trigger": "schedule",
+      "at": "2026-12-08T15:02:08Z",
+      "run_number": 152,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48087881454",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "29.6.0.0",
-        "patch_version": "1.100.0-dev.4",
+        "patch_version": "1.100.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "newest": {
-        "patch_version": "1.100.0-dev.4",
+        "patch_version": "1.100.0",
         "app_version": "29.6.0.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
       "reasons": [
         "patch-source-updated",
-        "patches-behind-release: 1.100.0-dev.2 < 1.100.0-dev.4"
+        "patches-behind-release: 1.100.0-dev.4 < 1.100.0"
       ]
     },
     "waze|waze|prerelease": {
@@ -630,10 +630,10 @@
       "source": "rvx",
       "channel": "release",
       "status": "skipped",
-      "at": "2026-12-08T13:44:11Z",
-      "run_number": 151,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48072973512",
-      "trigger": "schedule",
+      "at": "2026-12-08T15:01:28Z",
+      "run_number": 152,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48087881454",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "9.45.51",
@@ -655,10 +655,10 @@
       "source": "rvx",
       "channel": "release",
       "status": "skipped",
-      "at": "2026-12-08T13:44:48Z",
-      "run_number": 151,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48072973512",
-      "trigger": "schedule",
+      "at": "2026-12-08T15:01:15Z",
+      "run_number": 152,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48087881454",
+      "trigger": "workflow_dispatch",
       "force": false,
       "used": {
         "app_version": "21.45.90",
