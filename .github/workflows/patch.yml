@@ -81,7 +81,6 @@ jobs:
           case "$BUILD_MODE" in
             "daily_both_channels")
               CHANNELS=(release prerelease)
-              SKIP_UNPUBLISHED_FLAG=true
               ;;
             "Обновление всех релизов")
               CHANNELS=(release)
