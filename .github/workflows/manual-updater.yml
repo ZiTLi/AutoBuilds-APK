@@ -37,11 +37,15 @@ on:
           - armeabi-v7a
           - universal
         default: 'universal'
-      updater:
-        description: 'Add the in-app updater (second patch: version chip, update screen and self-update from this repository releases)'
+      updater_mode:
+        description: 'Режим нашего апдейтера'
         required: false
-        type: boolean
-        default: false
+        type: choice
+        options:
+          - Авто
+          - Установить
+          - Удалить
+        default: Авто
       publish_release:
         description: 'Publish/replace the APK in the dedicated app release and sync Obtainium/site data'
         required: true
@@ -144,9 +148,8 @@ jobs:
           SOURCE: ${{ steps.resolve-target.outputs.source }}
           REQUESTED_VERSION: ${{ inputs.version }}
           ARCH: ${{ inputs.architecture }}
-          # Optional second patch pass (src/extra_patches.py); manual builds only.
-          EXTRA_PATCH_SOURCES: ${{ inputs.updater && 'updater' || '' }}
-          EXTRA_PATCHES_STRICT: ${{ inputs.updater && '1' || '' }}
+          # Same updater state machine as Auto Build.
+          UPDATER_MODE: ${{ inputs.updater_mode || 'Авто' }}
           # Write this build's entry for build-report.json (site build report).
           BUILD_REPORT: "1"
           CHANNEL: ${{ steps.resolve-channel.outputs.channel }}
@@ -247,6 +250,50 @@ jobs:
 
           echo "Creating a temporary planner manifest for the manually selected app/source..."
           python scripts/check_app_updates.py
+
+          # Auto preserves the published extra-patch set. Install/remove alter
+          # only the updater entry and keep every unrelated extra patch intact.
+          EXTRA_PATCH_SOURCES="$(python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          app = os.environ["APP_NAME"].strip().lower()
+          source = os.environ["SOURCE"].strip().lower()
+          mode_raw = (os.environ.get("UPDATER_MODE") or "Авто").strip().lower()
+          modes = {
+              "auto": "auto", "авто": "auto",
+              "install": "install", "установить": "install",
+              "remove": "remove", "удалить": "remove",
+          }
+          if mode_raw not in modes:
+              raise SystemExit(f"Unsupported updater mode: {mode_raw}")
+          mode = modes[mode_raw]
+
+          manifest = json.loads(Path("new_manifest.json").read_text(encoding="utf-8"))
+          rows = [
+              entry for entry in (manifest.get("entries") or {}).values()
+              if str(entry.get("app_name", "")).lower() == app
+              and str(entry.get("source", "")).lower() == source
+          ]
+          sets = [
+              tuple(str(name).strip() for name in (entry.get("extra_patches") or []) if str(name).strip())
+              for entry in rows
+          ]
+          if sets and any(set(items) != set(sets[0]) for items in sets[1:]):
+              raise SystemExit("Published architectures disagree on extra patches; refusing an unsafe manual build")
+          extras = list(sets[0]) if sets else []
+          if mode == "install" and not any(name.lower() == "updater" for name in extras):
+              extras.append("updater")
+          elif mode == "remove":
+              extras = [name for name in extras if name.lower() != "updater"]
+          print(",".join(extras))
+          PY
+          )"
+          export EXTRA_PATCH_SOURCES
+          export EXTRA_PATCHES_STRICT=$([ -n "$EXTRA_PATCH_SOURCES" ] && echo 1 || echo "")
+          echo "Updater mode: $UPDATER_MODE"
+          echo "Extra patches: ${EXTRA_PATCH_SOURCES:-none}"
 
           echo "Building $APP_NAME with $SOURCE for $ARCH..."
           python -m src
