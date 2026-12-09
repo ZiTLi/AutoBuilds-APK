@@ -6,15 +6,15 @@
   "channel": "prerelease",
   "package_id": "net.osmand",
   "app_version": "5.4.11",
-  "patch_version": "3.4.0-dev.4",
-  "version_name": "5.4.11 v3.4.0-dev.4",
-  "release_tag": "osmand-v5.4.11-v3.4.0-dev.4",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/osmand-v5.4.11-v3.4.0-dev.4",
+  "patch_version": "3.4.0-dev.5",
+  "version_name": "5.4.11 v3.4.0-dev.5",
+  "release_tag": "osmand-v5.4.11-v3.4.0-dev.5",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/osmand-v5.4.11-v3.4.0-dev.5",
   "apks": [
     {
       "arch": "universal",
-      "name": "osmand-v5.4.11-v3.4.0-dev.4.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/osmand-v5.4.11-v3.4.0-dev.4/osmand-v5.4.11-v3.4.0-dev.4.apk"
+      "name": "osmand-v5.4.11-v3.4.0-dev.5.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/osmand-v5.4.11-v3.4.0-dev.5/osmand-v5.4.11-v3.4.0-dev.5.apk"
     }
   ]
 }

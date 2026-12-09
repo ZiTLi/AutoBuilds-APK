@@ -6,15 +6,15 @@
   "channel": "release",
   "package_id": "com.reddit.frontpage",
   "app_version": "2026.49.0",
-  "patch_version": "2.6.0-dev.6",
-  "version_name": "2026.49.0 v2.6.0-dev.6",
-  "release_tag": "reddit-v2026.49.0-v2.6.0-dev.6",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/reddit-v2026.49.0-v2.6.0-dev.6",
+  "patch_version": "2.6.0-dev.7",
+  "version_name": "2026.49.0 v2.6.0-dev.7",
+  "release_tag": "reddit-v2026.49.0-v2.6.0-dev.7",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/reddit-v2026.49.0-v2.6.0-dev.7",
   "apks": [
     {
       "arch": "universal",
-      "name": "reddit-v2026.49.0-v2.6.0-dev.6.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/reddit-v2026.49.0-v2.6.0-dev.6/reddit-v2026.49.0-v2.6.0-dev.6.apk"
+      "name": "reddit-v2026.49.0-v2.6.0-dev.7.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/reddit-v2026.49.0-v2.6.0-dev.7/reddit-v2026.49.0-v2.6.0-dev.7.apk"
     }
   ]
 }
