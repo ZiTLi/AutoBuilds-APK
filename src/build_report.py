@@ -2,14 +2,16 @@
 why a release is behind the newest app, patch or tool versions.
 
 ``build-report.json`` (repository root) holds the current state of every app
-the automatic build looked at, keyed ``<app>|<source>|<channel>``. Each run
-replaces the entries of the apps it built and keeps the others.
+the automatic build looked at, keyed ``<app>|<source>|<channel>``, and the
+newest 20 app results in ``history``. Each run replaces the current entries
+of the apps it built and keeps the others.
 
 - A build job writes ``build_report/<app>__<source>.json`` (one entry); the
   publish job merges them (scripts/merge_build_report.py), turns an app whose
   release could not be published into ``failed``, adds the planner's reasons
   and commits.
-- Only the automatic build writes it (``RELEASE_POLICY`` set).
+- The automatic build and flagged manual builds write it (``RELEASE_POLICY``
+  or ``BUILD_REPORT=1``).
 
 Entry: app, source, channel, status ("published" | "skipped" | "failed"),
 at, run_number, run_url, trigger, force, reasons (planner codes),
@@ -32,6 +34,7 @@ from src.channel import channel_id
 
 REPORT_FILE = Path("build-report.json")
 NEW_DIR = Path("build_report")
+MAX_HISTORY_ENTRIES = 20
 
 _newest: dict = {}
 _used: dict = {}
@@ -183,13 +186,27 @@ def _new_key(key: str) -> str:
 
 def merge(report: dict, new: list, reasons: dict | None = None,
           publish_failed: set | None = None, now: str | None = None) -> dict:
-    """Replace the entries of the apps built in this run, keep the others."""
+    """Replace current app entries and retain the newest build results."""
     # Entries written with the old channel names ("auto", "dev") get the new ones.
     apps = {}
     for old in ((report or {}).get("apps") or {}).values():
         if isinstance(old, dict):
             old = {**old, "channel": channel_id(old.get("channel") or "release")}
             apps[key_of(old)] = old
+    history = []
+    seen_history = set()
+    stored_history = (report or {}).get("history") or []
+    if not stored_history:
+        stored_history = ((report or {}).get("apps") or {}).values()
+    for old in stored_history:
+        if not isinstance(old, dict) or not old.get("app") or not old.get("source"):
+            continue
+        old = {**old, "channel": channel_id(old.get("channel") or "release")}
+        identity = (old.get("app"), old.get("source"), old["channel"],
+                    old.get("run_url") or old.get("run_number"), old.get("at"))
+        if identity not in seen_history:
+            history.append(old)
+            seen_history.add(identity)
     reasons = {_new_key(k): v for k, v in (reasons or {}).items()}
     publish_failed = {_new_key(k) for k in (publish_failed or set())}
     for entry in new:
@@ -207,7 +224,20 @@ def merge(report: dict, new: list, reasons: dict | None = None,
                 "code": "other", "detail": "the release could not be published",
                 "failed_patches": [], "error": ""}]
         apps[key] = entry
-    if apps == (report or {}).get("apps"):
+        identity = (entry.get("app"), entry.get("source"), entry["channel"],
+                    entry.get("run_url") or entry.get("run_number"), entry.get("at"))
+        if identity in seen_history:
+            for index, item in enumerate(history):
+                if (item.get("app"), item.get("source"), item.get("channel"),
+                    item.get("run_url") or item.get("run_number"), item.get("at")) == identity:
+                    history[index] = entry
+                    break
+        else:
+            history.append(entry)
+            seen_history.add(identity)
+    history.sort(key=lambda item: str(item.get("at") or ""), reverse=True)
+    history = history[:MAX_HISTORY_ENTRIES]
+    if apps == (report or {}).get("apps") and history == (report or {}).get("history", []):
         return report
     return {"updated_at": now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "apps": dict(sorted(apps.items()))}
+            "apps": dict(sorted(apps.items())), "history": history}

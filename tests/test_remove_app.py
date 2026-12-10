@@ -31,7 +31,10 @@ def _copy_repo(tmp: Path) -> Path:
         [{"app_name": "viber", "source": "hxreborn"}, {"app_name": "youtube", "source": "rvx"}]))
     (tmp / "failed-pairs.json").write_text(json.dumps({"viber|hxreborn|dev": [], "youtube|rvx|auto": []}))
     (tmp / "build-failures.json").write_text(json.dumps([{"app": "viber", "source": "hxreborn"}]))
-    (tmp / "build-report.json").write_text(json.dumps({"updated_at": "", "apps": {"viber|hxreborn|dev": {}}}))
+    (tmp / "build-report.json").write_text(json.dumps({
+        "updated_at": "", "apps": {"viber|hxreborn|dev": {}},
+        "history": [{"app": "viber", "source": "hxreborn"},
+                    {"app": "youtube", "source": "rvx"}]}))
     return tmp
 
 
@@ -51,7 +54,9 @@ def test_remove_whole_app():
         assert [e["id"] for e in json.loads((root / "obtainium-apps.json").read_text())] == ["y"]
         assert list(json.loads((root / "failed-pairs.json").read_text())) == ["youtube|rvx|auto"]
         assert json.loads((root / "build-failures.json").read_text()) == []
-        assert json.loads((root / "build-report.json").read_text())["apps"] == {}
+        build_report = json.loads((root / "build-report.json").read_text())
+        assert build_report["apps"] == {}
+        assert build_report["history"] == [{"app": "youtube", "source": "rvx"}]
 
 
 def test_unknown_app_is_an_error():

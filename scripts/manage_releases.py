@@ -22,7 +22,7 @@ def reset_generated_state(root=ROOT):
     """Remove publication/build history while preserving source configuration."""
     files = {
         "build-failures.json": "[]\n",
-        "build-report.json": json.dumps({"apps": {}}, ensure_ascii=False, indent=2) + "\n",
+        "build-report.json": json.dumps({"apps": {}, "history": []}, ensure_ascii=False, indent=2) + "\n",
         "failed-pairs.json": "{}\n",
         "obtainium-apps.json": "[]\n",
         "obtainium-status.json": "[]\n",

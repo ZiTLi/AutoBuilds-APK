@@ -149,8 +149,14 @@ def remove(app: str, source: str = "", root: Path = ROOT, update_targets: bool =
     br_path = root / "build-report.json"
     br = load(br_path, {})
     apps = br.get("apps") or {}
-    if any(pair_key(k) for k in apps):
-        br["apps"] = {k: v for k, v in apps.items() if not pair_key(k)}
+    history = br.get("history") or []
+    apps_kept = {k: v for k, v in apps.items() if not pair_key(k)}
+    history_kept = [e for e in history if isinstance(e, dict) and not pair_key(
+        f"{e.get('app', '')}|{e.get('source', '')}")]
+    if apps_kept != apps or history_kept != history:
+        br["apps"] = apps_kept
+        if "history" in br or history_kept != history:
+            br["history"] = history_kept
         dump(br_path, br)
         log.append("build-report.json: cleaned")
 
