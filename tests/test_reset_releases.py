@@ -14,7 +14,7 @@ def test_reset_generated_state_clears_history_and_site_outputs():
         root = Path(tmp)
         for name, content in {
             "build-failures.json": '[{"app":"demo"}]',
-            "build-report.json": '{"apps":{"demo|source|release":{}}}',
+            "build-report.json": '{"apps":{"demo|source|release":{}},"history":[{"app":"demo","source":"source"}]}',
             "failed-pairs.json": '{"demo|source|release":[]}',
             "obtainium-apps.json": '[{"id":"demo"}]',
             "obtainium-status.json": '[{"slug":"demo"}]',
@@ -34,7 +34,7 @@ def test_reset_generated_state_clears_history_and_site_outputs():
         manage_releases.reset_generated_state(root)
 
         assert json.loads((root / "build-failures.json").read_text()) == []
-        assert json.loads((root / "build-report.json").read_text()) == {"apps": {}}
+        assert json.loads((root / "build-report.json").read_text()) == {"apps": {}, "history": []}
         assert json.loads((root / "failed-pairs.json").read_text()) == {}
         assert json.loads((root / "obtainium-apps.json").read_text()) == []
         assert json.loads((root / "obtainium-status.json").read_text()) == []

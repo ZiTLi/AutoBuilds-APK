@@ -16,7 +16,8 @@ and takes the last one. So every app page:
 check_obtainium_links() enforces this before a page is written; a page that
 fails keeps the minimal page from update_obtainium.py.
 
-Inputs: obtainium-apps.json, obtainium-status.json, docs/feed/<app>-<source>.json,
+Inputs: obtainium-apps.json, obtainium-status.json, build-report.json,
+docs/feed/<app>-<source>.json,
 patches/<app>-<source>.txt, sources/<source>.json, site/meta.json and the GitHub
 Releases API (GITHUB_TOKEN/GH_TOKEN if set). --releases-json reads releases from
 a file instead (offline tests).
@@ -91,7 +92,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "16"
+ASSET_VERSION = "17"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -646,13 +647,13 @@ h.dataset.theme=next;try{{localStorage.setItem('theme',next)}}catch(x){{}}}});}}
 """
 
 
-def topbar(depth, back=False):
+def topbar(depth, back=False, status_html=""):
     prefix = "../" * depth or "./"
     left = (f'<a class="back" href="{prefix}">← {T("Все приложения", "All apps")}</a>' if back
             else f'<a class="brand" href="{prefix}">AutoBuilds</a>')
     return f"""<header class="topbar"><div class="wrap">
  {left}
- <nav><a href="{prefix}#help">{T("Как установить", "How to install")}</a><a href="{REPO_URL}" rel="noopener">GitHub</a>
+ <nav><a href="{prefix}#help">{T("Как установить", "How to install")}</a>{status_html}<a href="{REPO_URL}" rel="noopener">GitHub</a>
   <button type="button" class="lang-toggle" id="lang-toggle" {I18N(title=["English", "Русский"], **{"aria-label": ["Switch to English", "Переключить на русский"]})}>{T("EN", "РУ")}</button>
   <button type="button" class="theme-toggle" id="theme-toggle" {I18N(title=["Светлая или тёмная тема", "Light or dark theme"], **{"aria-label": ["Переключить тему", "Toggle theme"]})}>
    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
@@ -723,7 +724,7 @@ def prerelease_badge(channel: str) -> str:
     return " " + channel_badge("prerelease") if channel_id(channel) == "prerelease" else ""
 
 
-def app_page(app):
+def app_page(app, status_html=""):
     title = app["title"]
     desc_ru, desc_en = app["desc_ru"], app["desc_en"]
     badge = channel_badge(app["channel"])
@@ -824,7 +825,7 @@ def app_page(app):
                    f'<span class="muted">{len(app["history"])}</span></summary>'
                    f'<ul class="history">{"".join(rows)}</ul></details></section>')
     return (head(f"{title} — AutoBuilds", desc_ru, 1, description_en=desc_en,
-                 canonical_url=app["page_url"]) + "<body>\n" + topbar(1, back=True) + f"""<main class="wrap app-page">
+                 canonical_url=app["page_url"]) + "<body>\n" + topbar(1, back=True, status_html=status_html) + f"""<main class="wrap app-page">
 <section class="hero">
  {avatar(app['label'], icon_src(app, 1))}
  <div class="hero-text">
@@ -849,7 +850,7 @@ def app_page(app):
 """ + footer(1) + "</body>\n</html>\n")
 
 
-def index_page(apps, categories, categories_en=None, failures=None):
+def index_page(apps, categories, categories_en=None, failures=None, status_html=""):
     categories_en = categories_en or {}
     sources = sorted({a["source"] for a in apps})
     cats = [c for c in categories if any(a["category"] == c for a in apps)]
@@ -885,13 +886,12 @@ def index_page(apps, categories, categories_en=None, failures=None):
                  title_en="AutoBuilds — patched Android apps",
                  description_en="Catalog of patched APKs: download or import into Obtainium.",
                  canonical_url=SITE_URL)
-            + "<body>\n" + topbar(0) + f"""<main class="wrap">
+            + "<body>\n" + topbar(0, status_html=status_html) + f"""<main class="wrap">
 <section class="intro">
  <h1>{T("Пропатченные приложения", "Patched apps")}</h1>
  <p>{L(f"Свежие сборки на патчах Morphe и ReVanced, новые сверху. Скачайте APK или импортируйте в {obt}, чтобы обновления приходили сами.",
        f"Fresh builds with Morphe and ReVanced patches, newest first. Download the APK or import it into {obt} to get updates automatically.")}</p>
 </section>
-{errors_banner(apps)}
 <section class="toolbar" {I18N(**{"aria-label": ["Поиск и фильтры", "Search and filters"]})}>
  <input type="search" id="q" placeholder="Поиск по названию, источнику или пакету" {I18N(placeholder=["Поиск по названию, источнику или пакету", "Search by name, source or package"], **{"aria-label": ["Поиск", "Search"]})}>
  <div class="filters">
@@ -1058,16 +1058,14 @@ def report_link(app):
             f'{mark}{T("Отчёт о сборках", "Build report")}</a>')
 
 
-def errors_banner(apps):
-    """Main page: only what is wrong now (see app_health), not past failures."""
+def build_status(apps, depth=0):
+    """Compact site-wide build status for the sticky navigation."""
     bad = [a for a in apps if a.get("health") == "bad"]
+    href = ("../" * depth) + "errors.html"
     if not bad:
-        return (f'<a class="errors-banner ok" href="errors.html">✓ {T("Все сборки в порядке", "All builds are fine")}'
-                f' <span class="muted">· {T("отчёт о сборках", "build report")}</span></a>')
-    names = ", ".join(sorted({a["label"] for a in bad}))
-    return (f'<a class="errors-banner" href="errors.html"><b>⚠ {T("Проблемы со сборкой", "Build problems")}: {len(bad)}</b>'
-            f' <span class="muted">{esc(names)}</span>'
-            f' <span class="more">{T("Ещё", "Details")} →</span></a>')
+        return f'<a class="build-status ok" href="{href}">✓ {T("Сборки ОК", "Builds OK")}</a>'
+    return (f'<a class="build-status bad" href="{href}">⚠ {T("Сбои", "Issues")}: '
+            f'{len(bad)}</a>')
 
 
 def fmt_datetime(iso):
@@ -1139,6 +1137,71 @@ def run_info(e):
     return run, trigger
 
 
+BUILD_RESULTS = {
+    "published": ("Опубликована", "Published"),
+    "skipped": ("Пропущена", "Skipped"),
+    "failed": ("Ошибка", "Failed"),
+}
+
+
+def build_history_item(entry, app=None, show_app=True):
+    status = BUILD_RESULTS.get(entry.get("status"), ("Результат неизвестен", "Unknown result"))
+    run, _ = run_info(entry)
+    used = entry.get("used") or {}
+    versions = " · ".join(
+        f"{T(label_ru, label_en)} {esc(str(used[key]))}"
+        for label_ru, label_en, key in (("APK", "APK", "app_version"),
+                                        ("Патчи", "Patches", "patch_version"))
+        if used.get(key)
+    )
+    heading = ""
+    if show_app:
+        label = app["label"] if app else get_app_label(str(entry.get("app") or ""))
+        source = str(entry.get("source") or "")
+        channel = channel_id(entry.get("channel") or "release")
+        slug = app.get("slug") if app else ""
+        title = f'{esc(label)} <span class="source">{esc(source)}</span>{prerelease_badge(channel)}'
+        heading = (f'<h3><a href="#{esc(slug)}">{title}</a></h3>' if slug
+                   else f"<h3>{title}</h3>")
+    facts = " · ".join(x for x in (esc(fmt_datetime(entry.get("at"))), versions) if x)
+    return (f'<li class="build-history-item">{heading}<div class="build-history-meta">'
+            f'<span class="build-result {esc(str(entry.get("status") or "unknown"))}">{T(*status)}</span>'
+            f'<span>{facts}</span>{run}</div></li>')
+
+
+def build_history_views(history, apps):
+    if not history:
+        return "", ""
+    app_map = {(a["app"], a["source"], a["channel"]): a for a in apps}
+    timeline = "".join(
+        build_history_item(entry, app_map.get((entry.get("app"), entry.get("source"),
+                                               channel_id(entry.get("channel") or "release"))))
+        for entry in history
+    )
+    grouped = {}
+    for entry in history:
+        key = (entry.get("app"), entry.get("source"),
+               channel_id(entry.get("channel") or "release"))
+        grouped.setdefault(key, []).append(entry)
+    by_app = []
+    for key, entries in sorted(
+            grouped.items(),
+            key=lambda item: ((app_map.get(item[0]) or {}).get("label")
+                              or get_app_label(str(item[0][0] or "")).lower(),
+                              str(item[0][1] or "").lower(), item[0][2])):
+        app = app_map.get(key)
+        label = app["label"] if app else get_app_label(str(key[0] or ""))
+        source = str(key[1] or "")
+        channel = prerelease_badge(key[2])
+        slug = app.get("slug") if app else ""
+        title = f'{esc(label)} <span class="source">{esc(source)}</span>{channel}'
+        heading = (f'<a href="#{esc(slug)}">{title}</a>' if slug else title)
+        rows = "".join(build_history_item(entry, app, show_app=False) for entry in entries)
+        by_app.append(f'<details class="build-history-group"><summary><h3>{heading}</h3>'
+                       f'<span class="muted">{len(entries)}</span></summary><ol>{rows}</ol></details>')
+    return timeline, "".join(by_app)
+
+
 PARTS = {"app": ("приложения", "app"), "patch": ("патчей", "patches"), "cli": ("инструмента", "tool")}
 
 
@@ -1171,19 +1234,34 @@ def behind_reason(b):
     return head_ru + ru, head_en + en
 
 
-def load_report():
+def load_build_report():
     data = load_json(ROOT / "build-report.json", {}) if (ROOT / "build-report.json").is_file() else {}
     apps = data.get("apps") if isinstance(data, dict) else None
     if not isinstance(apps, dict):
-        return {}
+        apps = {}
     # Keys "<app>|<source>|<channel>" written with the old channel names.
     result = {}
     for key, value in apps.items():
+        if not isinstance(value, dict):
+            continue
         parts = str(key).split("|")
         if len(parts) == 3:
             parts[2] = channel_id(parts[2])
         result["|".join(parts)] = value
-    return result
+    history = data.get("history") if isinstance(data, dict) else []
+    history = [dict(entry) for entry in history if isinstance(entry, dict)
+               and entry.get("app") and entry.get("source")] if isinstance(history, list) else []
+    if not history:
+        history = [dict(entry) for entry in apps.values() if isinstance(entry, dict)
+                   and entry.get("app") and entry.get("source")]
+    for entry in history:
+        entry["channel"] = channel_id(entry.get("channel") or "release")
+    history.sort(key=lambda entry: str(entry.get("at") or ""), reverse=True)
+    return {"apps": result, "history": history[:20]}
+
+
+def load_report():
+    return load_build_report()["apps"]
 
 
 def _ver(used, newest):
@@ -1274,7 +1352,7 @@ OPEN_FROM_HASH = ("<script>(function(){function o(){var d=document.getElementByI
                   "o();window.addEventListener('hashchange',o);})();</script>")
 
 
-def errors_page(failures, apps=(), report=None):
+def errors_page(failures, apps=(), report=None, history=(), status_html=""):
     report = report or {}
     items = [app_report_item(a, report.get(app_key(a)) or {}, failures)
              for a in sorted(apps, key=lambda a: a["label"].lower())]
@@ -1282,23 +1360,38 @@ def errors_page(failures, apps=(), report=None):
     other = failure_cards([e for e in failures if (e["app"], str(e.get("source") or "")) not in known])
     bad = sum(a.get("health") == "bad" for a in apps)
     no_report = "" if report else (f'<p class="muted">{T("Сравнение с новейшими версиями появится после следующей автосборки.", "Comparison with the newest versions appears after the next automatic build.")}</p>')
+    timeline, by_app = build_history_views(history, apps)
+    empty_history = (f'<p class="muted">{T("История появится после следующих сборок.", "History will appear after the next builds.")}</p>')
+    timeline_html = f"<ol>{timeline}</ol>" if timeline else empty_history
+    by_app_html = by_app or empty_history
+    history_section = f"""<section class="report-section build-history">
+ <h2>{T("Последние сборки", "Recent builds")}</h2>
+ <div class="history-switch" role="group" {I18N(**{"aria-label": ["Представление истории", "History view"]})}>
+  <button type="button" class="history-view-btn active" data-history-view="timeline" aria-pressed="true">{T("Общая лента", "All builds")}</button>
+  <button type="button" class="history-view-btn" data-history-view="apps" aria-pressed="false">{T("По приложениям", "By app")}</button>
+ </div>
+ <div class="build-history-view" data-history-panel="timeline">{timeline_html}</div>
+ <div class="build-history-view" data-history-panel="apps" hidden>{by_app_html}</div>
+</section>"""
     other_html = (f'<section class="report-section"><details><summary><h2>{T("Приложения не из каталога", "Apps not in the catalog")}</h2>'
                   f'<span class="muted">{len(other)}</span></summary>{"".join(other)}</details></section>') if other else ""
     return (head("Отчёт о сборках — AutoBuilds", "Что опубликовано, что новее и почему сборки не удались.", 0,
                  title_en="Build report — AutoBuilds", description_en="What is published, what is newer and why builds failed.",
                  canonical_url=SITE_URL + "errors.html")
-            + "<body>\n" + topbar(0, back=True) + f"""<main class="wrap app-page">
+            + "<body>\n" + topbar(0, back=True, status_html=status_html) + f"""<main class="wrap app-page">
 <section class="intro">
  <h1>{T("Отчёт о сборках", "Build report")}</h1>
- <p>{T("Нажмите на приложение, чтобы увидеть его последнюю проверку, удачные и неудачные сборки. Неудачные сборки не трогают опубликованные: на сайте остаётся последняя удачная.",
-       "Tap an app to see its last check, successful and failed builds. Failed builds do not touch published ones: the site keeps the last good build.")}</p>
+ <p>{T("История последних результатов сборок и состояние приложений. Неудачные сборки не трогают опубликованные: на сайте остаётся последняя удачная.",
+       "Recent build results and app health. Failed builds do not touch published ones: the site keeps the last good build.")}</p>
  <p class="muted">{T(f"Приложений: {len(items)} · с проблемами: {bad}", f"Apps: {len(items)} · with problems: {bad}")}</p>
  {no_report}
 </section>
+{history_section}
 <section class="report-section" id="apps">{"".join(items) or T("Нет приложений.", "No apps.")}</section>
 {other_html}
 </main>
 {OPEN_FROM_HASH}
+<script src="assets/site.js?v={ASSET_VERSION}" defer></script>
 """ + footer(0) + "</body>\n</html>\n")
 
 
@@ -1471,13 +1564,16 @@ def build(out_dir, releases, icons=False):
         fetch_patch_details(apps)
     translate_apps(apps, Translator(online=icons))
     failures = load_failures(apps)
-    report = load_report()
+    report_data = load_build_report()
+    report = report_data["apps"]
+    history = report_data["history"]
     for app in apps:
         app["health"] = app_health(app, report, failures)
+    status_html = build_status(apps)
     written, kept = 0, 0
     (out_dir / "feed").mkdir(parents=True, exist_ok=True)
     for app in apps:
-        page = app_page(app)
+        page = app_page(app, build_status(apps, depth=1))
         try:
             check_obtainium_links(page, app["page_url"], app["feed_apks"], app["settings"])
         except ValueError as e:
@@ -1486,8 +1582,10 @@ def build(out_dir, releases, icons=False):
             continue
         (out_dir / "feed" / f"{app['slug']}.html").write_text(page, encoding="utf-8")
         written += 1
-    (out_dir / "errors.html").write_text(errors_page(failures, apps, report), encoding="utf-8")
-    (out_dir / "index.html").write_text(index_page(apps, categories, meta_all.get("_categories_en"), failures), encoding="utf-8")
+    (out_dir / "errors.html").write_text(
+        errors_page(failures, apps, report, history, status_html), encoding="utf-8")
+    (out_dir / "index.html").write_text(
+        index_page(apps, categories, meta_all.get("_categories_en"), failures, status_html), encoding="utf-8")
     (out_dir / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
     sitemap_urls = [SITE_URL, SITE_URL + "errors.html"] + [a["page_url"] for a in apps]

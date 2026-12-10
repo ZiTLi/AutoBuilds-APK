@@ -1,6 +1,24 @@
 // Catalog filters, search and bulk Obtainium import. The page works without
 // this script (every card and button is plain HTML); this only adds filtering.
 (function () {
+  var historyButtons = Array.prototype.slice.call(document.querySelectorAll('[data-history-view]'));
+  var historyPanels = Array.prototype.slice.call(document.querySelectorAll('[data-history-panel]'));
+  if (historyButtons.length && historyPanels.length) {
+    function showHistory(view) {
+      historyButtons.forEach(function (button) {
+        var active = button.dataset.historyView === view;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      historyPanels.forEach(function (panel) {
+        panel.hidden = panel.dataset.historyPanel !== view;
+      });
+    }
+    historyButtons.forEach(function (button) {
+      button.addEventListener('click', function () { showHistory(button.dataset.historyView); });
+    });
+  }
+
   var grid = document.getElementById('grid');
   if (!grid) return;
   var cards = Array.prototype.slice.call(grid.querySelectorAll('.app-card'));

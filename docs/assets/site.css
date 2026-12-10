@@ -26,6 +26,8 @@ code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgrou
 .brand{font-weight:750;font-size:18px;color:var(--text)}
 .back{color:var(--text);font-weight:600}
 .topbar nav{display:flex;align-items:center;gap:18px;font-size:14px}.topbar nav a{color:var(--muted)}
+.topbar nav .build-status{padding:5px 9px;border:1px solid var(--border);border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;color:var(--release)}
+.topbar nav .build-status.bad{border-color:var(--bad);color:var(--bad)}
 /* Language: both texts are in the page, data-lang on <html> picks one (ru without scripts). */
 :root:not([data-lang=en]) .l-en,:root[data-lang=en] .l-ru{display:none!important}
 .lang-toggle{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 8px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:.03em}
@@ -149,7 +151,9 @@ details[open]>summary::after{content:"▴"}
 @media (max-width:600px){
   .wrap{padding:0 14px}
   .topbar nav a:first-child{display:none}
+  .topbar nav a[href^="https://github.com/"]{display:none}
   .topbar nav{gap:12px}
+  .topbar nav .build-status{font-size:11px;padding:4px 7px}
   .grid{grid-template-columns:minmax(0,1fr);gap:8px}
   .intro{padding:16px 0 0}.intro h1{font-size:23px;margin:0}.intro p{display:block;font-size:14px}
   .filters{gap:8px}.filters select{flex:1}
@@ -160,11 +164,8 @@ details[open]>summary::after{content:"▴"}
   .hero{padding:18px 0 10px}.hero .avatar{width:60px;height:60px;font-size:28px}
   .facts{gap:6px 12px;font-size:14px}
   .history summary{flex-wrap:wrap;gap:0 12px}
+  .build-history-item{padding:9px 4px}
 }
-.errors-banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 14px;padding:10px 14px;border:1px solid var(--dev);border-radius:var(--radius);background:color-mix(in srgb,var(--dev) 12%,var(--surface));color:var(--text);text-decoration:none;font-size:14px}
-.errors-banner b{color:var(--dev)}
-.errors-banner .more{margin-left:auto;color:var(--link)}
-.errors-banner.ok{border-color:var(--border);background:var(--surface);color:var(--muted)}
 .error-card .error-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .error-card h2{margin:0}
 .error-card .reason{font-size:15px;margin:10px 0}
@@ -185,3 +186,20 @@ details.report-card h4{margin:16px 0 6px;font-size:15px}
 .build-list{margin:0;padding-left:18px;font-size:14px}.build-list li{margin:3px 0}
 .error-card h4{margin:0;font-size:15px}
 details.report-card .error-card{background:var(--surface-2);border:0;margin:8px 0}
+.history-switch{display:inline-flex;gap:0;margin:8px 0 12px;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.history-view-btn{border:0;background:transparent;color:var(--text);padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.history-view-btn+.history-view-btn{border-left:1px solid var(--border)}
+.history-view-btn.active{background:var(--accent);color:#fff}
+.build-history-view[hidden]{display:none}
+.build-history-view>ol,.build-history-group ol{list-style:none;margin:0;padding:0}
+.build-history-item{padding:10px 12px;border-top:1px solid var(--border)}
+.build-history-item:first-child{border-top:0}
+.build-history-item h3{margin:0 0 3px;font-size:15px}
+.build-history-item h3 a{color:var(--text)}
+.build-history-meta{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.build-result{font-weight:650}.build-result.published{color:var(--release)}.build-result.failed{color:var(--bad)}.build-result.skipped{color:var(--dev)}
+.build-history-group{margin:8px 0;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.build-history-group>summary{align-items:center}
+.build-history-group summary h3{margin:0;font-size:15px}
+.build-history-group summary h3 a{color:var(--text)}
+.build-history-group .build-history-item{padding-left:0;padding-right:0}

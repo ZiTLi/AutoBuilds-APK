@@ -83,10 +83,25 @@ def test_merge_replaces_built_apps_keeps_others_and_marks_publish_failures():
         "a|s|release": {"app": "a", "source": "s", "channel": "release", "status": "skipped"},
         "b|s|release": {"app": "b", "source": "s", "channel": "release", "status": "published"}}}
     new = [{"app": "a", "source": "s", "channel": "release", "status": "published",
-            "used": {"app_version": "2"}, "behind": []}]
+            "at": "2026-12-10T09:00:00Z", "used": {"app_version": "2"}, "behind": []}]
     merged = br.merge(report, new, {"a|s|release": ["patch-source-updated"]},
                       publish_failed={"a|s|release"}, now="t")
     assert merged["apps"]["b|s|release"]["status"] == "published"
     a = merged["apps"]["a|s|release"]
     assert a["status"] == "failed" and a["reasons"] == ["patch-source-updated"]
+    assert merged["history"][0]["status"] == "failed"
+    assert {entry["app"] for entry in merged["history"]} == {"a", "b"}
     assert br.merge(merged, []) == merged
+
+
+def test_merge_keeps_only_the_20_newest_distinct_results():
+    entries = [
+        {"app": "demo", "source": f"source-{i}", "channel": "release",
+         "status": "published", "at": f"2026-12-{i + 1:02d}T00:00:00Z"}
+        for i in range(25)
+    ]
+    merged = br.merge({}, entries, now="now")
+    assert len(merged["history"]) == br.MAX_HISTORY_ENTRIES == 20
+    assert merged["history"][0]["source"] == "source-24"
+    assert merged["history"][-1]["source"] == "source-5"
+    assert br.merge(merged, [entries[-1]])["history"] == merged["history"]

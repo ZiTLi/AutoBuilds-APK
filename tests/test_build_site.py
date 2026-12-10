@@ -146,6 +146,11 @@ class BuildSiteTest(unittest.TestCase):
             self.assertIn(f'data-id="{entry["id"]}"', index)
         self.assertEqual(index.count('class="btn btn-sm btn-download"'), index.count('class="app-card"'))
         self.assertIn("apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F", index)
+        self.assertLess(index.index('class="build-status'), index.index("<main"))
+        self.assertNotIn('class="errors-banner', index)
+        app_page = (self.tmp / "docs" / "feed" / "youtube.html").read_text(encoding="utf-8")
+        self.assertIn('class="build-status', app_page)
+        self.assertIn('href="../errors.html"', app_page)
 
     def test_categories_without_catalog_apps_are_hidden(self):
         build_site.build(self.tmp / "docs", fake_releases(self.root))
@@ -234,10 +239,46 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(build_site.app_health(a, ok, new), "bad")
         behind = {"x|s|release": {"status": "skipped", "at": "2026-12-06T08:30:00Z", "behind": [{"part": "app"}]}}
         self.assertEqual(build_site.app_health(a, behind, []), "bad")
-        self.assertIn("Все сборки в порядке", build_site.errors_banner([dict(a, label="X", health="ok")]))
-        banner = build_site.errors_banner([dict(a, label="X", health="bad")])
-        self.assertIn("Проблемы со сборкой", banner)
-        self.assertIn(": 1</b>", banner)
+        self.assertIn("Сборки ОК", build_site.build_status([dict(a, label="X", health="ok")]))
+        banner = build_site.build_status([dict(a, label="X", health="bad")])
+        self.assertIn("Сбои", banner)
+        self.assertIn(": 1", banner)
+
+    def test_build_history_has_switchable_timeline_and_app_views(self):
+        app = {"app": "youtube", "source": "rvx", "channel": "release", "slug": "youtube",
+               "label": "YouTube", "health": "ok", "app_version": "21.45.90",
+               "patch_version": "1.57.0", "published_at": "", "extras": []}
+        history = [{
+            "app": "youtube", "source": "rvx", "channel": "release",
+            "status": "published", "at": "2026-12-10T08:30:00Z",
+            "run_number": 155, "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/123",
+            "used": {"app_version": "21.45.90", "patch_version": "1.57.0"},
+        }, {
+            "app": "youtube", "source": "rvx", "channel": "release",
+            "status": "skipped", "at": "2026-12-09T08:30:00Z",
+            "used": {"app_version": "21.45.90"},
+        }, {
+            "app": "youtube", "source": "rvx", "channel": "release",
+            "status": "failed", "at": "2026-12-08T08:30:00Z",
+        }]
+        page = build_site.errors_page([], [app], {}, history)
+        self.assertIn('data-history-view="timeline"', page)
+        self.assertIn('data-history-view="apps"', page)
+        self.assertIn('data-history-panel="timeline"', page)
+        self.assertIn('data-history-panel="apps" hidden', page)
+        self.assertIn("10.12.2026 10:30", page)
+        self.assertIn("Опубликована", page)
+        self.assertIn("Пропущена", page)
+        self.assertIn("Ошибка", page)
+        self.assertIn('href="https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/123"', page)
+        self.assertIn('assets/site.js?v=17', page)
+
+    def test_build_history_is_seeded_from_existing_report_entries(self):
+        data = build_site.load_build_report()
+        self.assertEqual(len(data["history"]), min(20, len(data["apps"])))
+        self.assertEqual(
+            data["history"],
+            sorted(data["history"], key=lambda entry: str(entry.get("at") or ""), reverse=True))
 
     def test_app_page_lists_skipped_patches(self):
         apps = build_site.collect(fake_releases(self.root))
