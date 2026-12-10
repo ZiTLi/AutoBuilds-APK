@@ -3,7 +3,7 @@ why a release is behind the newest app, patch or tool versions.
 
 ``build-report.json`` (repository root) holds the current state of every app
 the automatic build looked at, keyed ``<app>|<source>|<channel>``, and the
-newest 20 app results in ``history``. Each run replaces the current entries
+newest 300 app results in ``history`` (about two weeks of daily runs). Each run replaces the current entries
 of the apps it built and keeps the others.
 
 - A build job writes ``build_report/<app>__<source>.json`` (one entry); the
@@ -34,7 +34,7 @@ from src.channel import channel_id
 
 REPORT_FILE = Path("build-report.json")
 NEW_DIR = Path("build_report")
-MAX_HISTORY_ENTRIES = 20
+MAX_HISTORY_ENTRIES = 300
 
 _newest: dict = {}
 _used: dict = {}

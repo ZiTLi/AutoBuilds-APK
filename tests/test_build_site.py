@@ -265,17 +265,55 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn('data-history-view="timeline"', page)
         self.assertIn('data-history-view="apps"', page)
         self.assertIn('data-history-panel="timeline"', page)
-        self.assertIn('data-history-panel="apps" hidden', page)
-        self.assertIn("10.12.2026 10:30", page)
+        self.assertIn('data-history-panel="apps" id="apps" hidden', page)
+        # The app cards live in the "by app" tab, not in a second list below.
+        apps_panel = page.split('data-history-panel="apps"', 1)[1]
+        self.assertIn('id="youtube"', apps_panel)
+        self.assertEqual(page.count('id="youtube"'), 1)
+        self.assertIn("<h3>10.12.2026</h3>", page)
+        self.assertIn('<span class="bh-time">10:30</span>', page)
         self.assertIn("Опубликована", page)
-        self.assertIn("Пропущена", page)
+        self.assertIn("Проверены, новых версий нет", page)
         self.assertIn("Ошибка", page)
         self.assertIn('href="https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/123"', page)
-        self.assertIn('assets/site.js?v=17', page)
+        self.assertIn(f'assets/site.js?v={build_site.ASSET_VERSION}', page)
+
+    def test_feed_joins_releases_runs_and_failures(self):
+        app = {"app": "youtube", "source": "rvx", "channel": "release", "slug": "youtube",
+               "label": "YouTube", "app_version": "21.45.90", "patch_version": "1.63.0",
+               "published_at": "2026-12-09T15:41:10Z", "release_url": "https://example/rel",
+               "release_tag": "youtube-v21.45.90-v1.63.0",
+               "history": [{"name": "old", "url": "https://example/old", "at": "2026-12-07T19:40:00Z",
+                            "app_version": "21.45.90", "patch_version": "1.62.0", "channel": "release"}]}
+        report = [
+            # The run that made the current release: its run is attached to it.
+            {"app": "youtube", "source": "rvx", "channel": "release", "status": "published",
+             "at": "2026-12-09T15:34:54Z", "run_number": 157, "run_url": "https://example/run/157",
+             "used": {"app_version": "21.45.90", "patch_version": "1.63.0"}},
+            # Already in the failure journal: shown once.
+            {"app": "youtube", "source": "rvx", "channel": "release", "status": "failed",
+             "at": "2026-12-08T15:00:00Z", "run_number": 156},
+            {"app": "youtube", "source": "rvx", "channel": "release", "status": "skipped",
+             "at": "2026-12-08T14:00:00Z", "run_number": 155},
+            {"app": "youtube", "source": "rvx", "channel": "release", "status": "skipped",
+             "at": "2026-12-08T13:00:00Z", "run_number": 154},
+        ]
+        failures = [{"app": "youtube", "source": "rvx", "channel": "release", "label": "YouTube",
+                     "kind": "download", "app_version": "21.46.00", "patch_version": "1.63.0",
+                     "at": "2026-12-08T15:00:00Z", "run_number": 156, "failed_patches": []}]
+        events = build_site.build_events([app], report, failures)
+        self.assertEqual([e["status"] for e in events], ["published", "failed", "skipped", "skipped", "published"])
+        self.assertEqual(events[0]["run_number"], 157)
+        self.assertEqual(events[0]["url"], "https://example/rel")
+        self.assertIsNone(events[-1].get("run_number"))      # an older release, no run known
+        self.assertIn("скачать", events[1]["reason"][0])
+        feed = build_site.build_feed(events)
+        self.assertEqual(feed.count("Проверены, новых версий нет"), 1)   # one line per day
+        self.assertEqual(feed.count('class="build-day"'), 3)             # 09, 08, 07.12
 
     def test_build_history_is_seeded_from_existing_report_entries(self):
         data = build_site.load_build_report()
-        self.assertEqual(len(data["history"]), min(20, len(data["apps"])))
+        self.assertGreaterEqual(len(data["history"]), len(data["apps"]))
         self.assertEqual(
             data["history"],
             sorted(data["history"], key=lambda entry: str(entry.get("at") or ""), reverse=True))

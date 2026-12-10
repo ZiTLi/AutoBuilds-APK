@@ -94,14 +94,15 @@ def test_merge_replaces_built_apps_keeps_others_and_marks_publish_failures():
     assert br.merge(merged, []) == merged
 
 
-def test_merge_keeps_only_the_20_newest_distinct_results():
+def test_merge_keeps_only_the_newest_distinct_results(monkeypatch):
+    monkeypatch.setattr(br, "MAX_HISTORY_ENTRIES", 20)
     entries = [
         {"app": "demo", "source": f"source-{i}", "channel": "release",
          "status": "published", "at": f"2026-12-{i + 1:02d}T00:00:00Z"}
         for i in range(25)
     ]
     merged = br.merge({}, entries, now="now")
-    assert len(merged["history"]) == br.MAX_HISTORY_ENTRIES == 20
+    assert len(merged["history"]) == 20
     assert merged["history"][0]["source"] == "source-24"
     assert merged["history"][-1]["source"] == "source-5"
     assert br.merge(merged, [entries[-1]])["history"] == merged["history"]
