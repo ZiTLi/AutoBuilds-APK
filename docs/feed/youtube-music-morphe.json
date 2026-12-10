@@ -5,16 +5,16 @@
   "source": "morphe",
   "channel": "prerelease",
   "package_id": "app.morphe.android.apps.youtube.music",
-  "app_version": "9.49.51",
-  "patch_version": "2.6.0-dev.7",
-  "version_name": "9.49.51 v2.6.0-dev.7",
-  "release_tag": "youtube-music-morphe-v9.49.51-v2.6.0-dev.7",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/youtube-music-morphe-v9.49.51-v2.6.0-dev.7",
+  "app_version": "9.49.53",
+  "patch_version": "2.6.0-dev.9",
+  "version_name": "9.49.53 v2.6.0-dev.9",
+  "release_tag": "youtube-music-morphe-v9.49.53-v2.6.0-dev.9",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/youtube-music-morphe-v9.49.53-v2.6.0-dev.9",
   "apks": [
     {
       "arch": "universal",
-      "name": "youtube-music-morphe-v9.49.51-v2.6.0-dev.7.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/youtube-music-morphe-v9.49.51-v2.6.0-dev.7/youtube-music-morphe-v9.49.51-v2.6.0-dev.7.apk"
+      "name": "youtube-music-morphe-v9.49.53-v2.6.0-dev.9.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/youtube-music-morphe-v9.49.53-v2.6.0-dev.9/youtube-music-morphe-v9.49.53-v2.6.0-dev.9.apk"
     }
   ]
 }

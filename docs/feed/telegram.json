@@ -5,16 +5,16 @@
   "source": "rahul9999xda",
   "channel": "prerelease",
   "package_id": "org.telegram.messenger",
-  "app_version": "13.3.1",
-  "patch_version": "1.19.0",
-  "version_name": "13.3.1 v1.19.0",
-  "release_tag": "telegram-v13.3.1-v1.19.0",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/telegram-v13.3.1-v1.19.0",
+  "app_version": "13.4.4",
+  "patch_version": "1.20.0",
+  "version_name": "13.4.4 v1.20.0",
+  "release_tag": "telegram-v13.4.4-v1.20.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/telegram-v13.4.4-v1.20.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "telegram-v13.3.1-v1.19.0.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/telegram-v13.3.1-v1.19.0/telegram-v13.3.1-v1.19.0.apk"
+      "name": "telegram-v13.4.4-v1.20.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/telegram-v13.4.4-v1.20.0/telegram-v13.4.4-v1.20.0.apk"
     }
   ]
 }
