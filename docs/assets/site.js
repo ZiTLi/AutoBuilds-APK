@@ -1,22 +1,39 @@
 // Catalog filters, search and bulk Obtainium import. The page works without
 // this script (every card and button is plain HTML); this only adds filtering.
 (function () {
+  // Build report: "feed" / "by app" tabs. errors.html#<slug> (the link on an
+  // app page, or an app in the feed) switches to "by app" and opens that app.
   var historyButtons = Array.prototype.slice.call(document.querySelectorAll('[data-history-view]'));
   var historyPanels = Array.prototype.slice.call(document.querySelectorAll('[data-history-panel]'));
   if (historyButtons.length && historyPanels.length) {
-    function showHistory(view) {
+    var showHistory = function (view) {
       historyButtons.forEach(function (button) {
         var active = button.dataset.historyView === view;
         button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
+        button.setAttribute('aria-selected', String(active));
       });
       historyPanels.forEach(function (panel) {
         panel.hidden = panel.dataset.historyPanel !== view;
       });
-    }
+    };
+    var openFromHash = function () {
+      var id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return;
+      var target = document.getElementById(id);
+      if (!target) return;
+      var panel = target.closest('[data-history-panel]');
+      if (panel) showHistory(panel.dataset.historyPanel);
+      if (target.tagName === 'DETAILS') target.open = true;
+      target.scrollIntoView({block: 'start'});
+    };
     historyButtons.forEach(function (button) {
-      button.addEventListener('click', function () { showHistory(button.dataset.historyView); });
+      button.addEventListener('click', function () {
+        showHistory(button.dataset.historyView);
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      });
     });
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
   }
 
   var grid = document.getElementById('grid');

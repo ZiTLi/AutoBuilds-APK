@@ -92,7 +92,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "17"
+ASSET_VERSION = "18"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -1139,67 +1139,162 @@ def run_info(e):
 
 BUILD_RESULTS = {
     "published": ("Опубликована", "Published"),
-    "skipped": ("Пропущена", "Skipped"),
+    "skipped": ("Без изменений", "No changes"),
     "failed": ("Ошибка", "Failed"),
 }
+FEED_DAYS = 3        # days shown open in the feed
+FEED_MAX_DAYS = 30   # days kept in the feed at all
 
 
-def build_history_item(entry, app=None, show_app=True):
-    status = BUILD_RESULTS.get(entry.get("status"), ("Результат неизвестен", "Unknown result"))
-    run, _ = run_info(entry)
-    used = entry.get("used") or {}
-    versions = " · ".join(
-        f"{T(label_ru, label_en)} {esc(str(used[key]))}"
-        for label_ru, label_en, key in (("APK", "APK", "app_version"),
-                                        ("Патчи", "Patches", "patch_version"))
-        if used.get(key)
-    )
-    heading = ""
-    if show_app:
-        label = app["label"] if app else get_app_label(str(entry.get("app") or ""))
-        source = str(entry.get("source") or "")
-        channel = channel_id(entry.get("channel") or "release")
-        slug = app.get("slug") if app else ""
-        title = f'{esc(label)} <span class="source">{esc(source)}</span>{prerelease_badge(channel)}'
-        heading = (f'<h3><a href="#{esc(slug)}">{title}</a></h3>' if slug
-                   else f"<h3>{title}</h3>")
-    facts = " · ".join(x for x in (esc(fmt_datetime(entry.get("at"))), versions) if x)
-    return (f'<li class="build-history-item">{heading}<div class="build-history-meta">'
-            f'<span class="build-result {esc(str(entry.get("status") or "unknown"))}">{T(*status)}</span>'
-            f'<span>{facts}</span>{run}</div></li>')
+def _feed_identity(app, source, channel):
+    return (str(app or ""), str(source or ""), channel_id(channel or "release"))
 
 
-def build_history_views(history, apps):
-    if not history:
-        return "", ""
-    app_map = {(a["app"], a["source"], a["channel"]): a for a in apps}
-    timeline = "".join(
-        build_history_item(entry, app_map.get((entry.get("app"), entry.get("source"),
-                                               channel_id(entry.get("channel") or "release"))))
-        for entry in history
-    )
-    grouped = {}
+def _seconds(iso):
+    try:
+        return datetime.fromisoformat(str(iso).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def build_events(apps, history=(), failures=()):
+    """The build feed: real events, newest first.
+
+    - published: every release of a catalog app (the current one and its
+      history), with the run that made it when the build report knows it;
+    - failed: one per failed build attempt from the failure journal, plus
+      failed report entries the journal does not have (e.g. publishing failed);
+    - skipped: report entries of runs that found nothing new to build."""
+    by_key = {_feed_identity(a["app"], a["source"], a["channel"]): a for a in apps}
+    events, releases = [], {}
+
+    def release_event(a, at, app_version, patch_version, url, name, channel):
+        ev = {"status": "published", "at": str(at or ""), "app": a, "label": a["label"],
+              "source": a["source"], "channel": channel_id(channel or a["channel"]),
+              "app_version": str(app_version or ""), "patch_version": str(patch_version or ""),
+              "url": url, "name": name}
+        events.append(ev)
+        releases.setdefault((a["app"], a["source"], ev["app_version"], ev["patch_version"]), []).append(ev)
+
+    for a in apps:
+        if a.get("published_at"):
+            release_event(a, a["published_at"], a.get("app_version"), a.get("patch_version"),
+                          a.get("release_url"), a.get("release_tag"), a["channel"])
+        for h in a.get("history") or []:
+            if h.get("at"):
+                release_event(a, h["at"], h.get("app_version"), h.get("patch_version"),
+                              h.get("url"), h.get("name"), h.get("channel") or a["channel"])
+
+    failed_runs = set()
+    for group in group_failures(list(failures)):
+        e = group[0]
+        key = _feed_identity(e["app"], e.get("source"), e.get("channel"))
+        failed_runs.add(key + (str(e.get("run_number") or ""),))
+        versions = list(dict.fromkeys(str(x.get("patch_version") or "") for x in group if x.get("patch_version")))
+        events.append({"status": "failed", "at": str(e.get("at") or ""), "app": by_key.get(key),
+                       "label": e.get("label") or get_app_label(e["app"]), "source": str(e.get("source") or ""),
+                       "channel": key[2], "app_version": str(e.get("app_version") or ""),
+                       "patch_version": ", ".join(versions), "reason": failure_reason(e),
+                       "run_url": e.get("run_url"), "run_number": e.get("run_number")})
+
     for entry in history:
-        key = (entry.get("app"), entry.get("source"),
-               channel_id(entry.get("channel") or "release"))
-        grouped.setdefault(key, []).append(entry)
-    by_app = []
-    for key, entries in sorted(
-            grouped.items(),
-            key=lambda item: ((app_map.get(item[0]) or {}).get("label")
-                              or get_app_label(str(item[0][0] or "")).lower(),
-                              str(item[0][1] or "").lower(), item[0][2])):
-        app = app_map.get(key)
-        label = app["label"] if app else get_app_label(str(key[0] or ""))
-        source = str(key[1] or "")
-        channel = prerelease_badge(key[2])
-        slug = app.get("slug") if app else ""
-        title = f'{esc(label)} <span class="source">{esc(source)}</span>{channel}'
-        heading = (f'<a href="#{esc(slug)}">{title}</a>' if slug else title)
-        rows = "".join(build_history_item(entry, app, show_app=False) for entry in entries)
-        by_app.append(f'<details class="build-history-group"><summary><h3>{heading}</h3>'
-                       f'<span class="muted">{len(entries)}</span></summary><ol>{rows}</ol></details>')
-    return timeline, "".join(by_app)
+        key = _feed_identity(entry.get("app"), entry.get("source"), entry.get("channel"))
+        status = entry.get("status")
+        used = entry.get("used") or {}
+        a = by_key.get(key)
+        url = None
+        if status == "published":
+            # The release this run made: same versions, published within a few
+            # hours after the run's report entry (a release replaced in place
+            # keeps its old date, so the run is then shown on its own).
+            same = releases.get((key[0], key[1], str(used.get("app_version") or ""), str(used.get("patch_version") or ""))) or []
+            match = next((ev for ev in same if 0 <= _seconds(ev["at"]) - _seconds(entry.get("at")) <= 6 * 3600), None)
+            if match is not None:
+                match.setdefault("run_url", entry.get("run_url"))
+                match.setdefault("run_number", entry.get("run_number"))
+                continue
+            if same:
+                url = same[0].get("url")
+        elif status == "failed":
+            if key + (str(entry.get("run_number") or ""),) in failed_runs:
+                continue
+        elif status != "skipped":
+            continue
+        reason = None
+        if status == "failed":
+            behind = entry.get("behind") or []
+            reason = behind_reason(behind[0]) if behind else ("Сборка не удалась.", "The build failed.")
+        events.append({"status": status, "at": str(entry.get("at") or ""), "app": a,
+                       "label": a["label"] if a else get_app_label(key[0]), "source": key[1],
+                       "channel": key[2], "app_version": str(used.get("app_version") or ""),
+                       "patch_version": str(used.get("patch_version") or ""), "reason": reason,
+                       "run_url": entry.get("run_url"), "run_number": entry.get("run_number"),
+                       "url": url})
+    events.sort(key=lambda ev: ev["at"], reverse=True)
+    return events
+
+
+def _event_title(ev):
+    title = (f'{esc(ev["label"])} <span class="source">{esc(ev["source"])}</span>'
+             f'{prerelease_badge(ev["channel"])}')
+    slug = (ev.get("app") or {}).get("slug")
+    return f'<a class="bh-app" href="#{esc(slug)}">{title}</a>' if slug else f'<span class="bh-app">{title}</span>'
+
+
+def build_history_item(ev):
+    status = BUILD_RESULTS.get(ev["status"], ("Результат неизвестен", "Unknown result"))
+    try:
+        time = datetime.fromisoformat(ev["at"].replace("Z", "+00:00")).astimezone(KYIV).strftime("%H:%M")
+    except ValueError:
+        time = ""
+    versions = " · ".join(f"{T(ru, en)} {esc(ev[key])}" for ru, en, key in
+                          (("APK", "APK", "app_version"), ("Патчи", "Patches", "patch_version")) if ev.get(key))
+    run, _ = run_info(ev)
+    release = (f'<a href="{esc(ev["url"])}" rel="noopener">{T("релиз", "release")}</a>'
+               if ev.get("url") else "")
+    meta = " · ".join(x for x in (versions, release, run) if x)
+    reason = (f'<p class="reason">{T(*ev["reason"])}</p>' if ev.get("reason") else "")
+    return (f'<li class="build-history-item {esc(ev["status"])}"><div class="bh-head">'
+            f'<span class="build-result {esc(ev["status"])}">{T(*status)}</span>{_event_title(ev)}'
+            f'<span class="bh-time">{esc(time)}</span></div>'
+            f'<div class="build-history-meta">{meta}</div>{reason}</li>')
+
+
+def _day_counts(day_events):
+    counts = {k: sum(ev["status"] == k for ev in day_events) for k in BUILD_RESULTS}
+    labels = {"published": ("опубликовано", "published"), "failed": ("ошибок", "failed"),
+              "skipped": ("без изменений", "no changes")}
+    return " · ".join(f'<span class="build-result {k}">{T(*labels[k])}: {counts[k]}</span>'
+                      for k in ("published", "failed", "skipped") if counts[k])
+
+
+def build_feed(events):
+    """Feed grouped by day (Kyiv time); checks that found nothing new are one
+    line per day instead of a row per app."""
+    days = {}
+    for ev in events:
+        try:
+            day = datetime.fromisoformat(ev["at"].replace("Z", "+00:00")).astimezone(KYIV).strftime("%d.%m.%Y")
+        except ValueError:
+            continue
+        days.setdefault(day, []).append(ev)
+    blocks = []
+    for i, (day, day_events) in enumerate(list(days.items())[:FEED_MAX_DAYS]):
+        rows = "".join(build_history_item(ev) for ev in day_events if ev["status"] != "skipped")
+        skipped = {}
+        for ev in day_events:
+            if ev["status"] == "skipped":
+                skipped.setdefault(_feed_identity((ev.get("app") or {}).get("app") or ev["label"], ev["source"], ev["channel"]), ev)
+        if skipped:
+            names = ", ".join(_event_title(ev) for ev in skipped.values())
+            rows += (f'<li class="build-history-item skipped"><div class="bh-head">'
+                     f'<span class="build-result skipped">{T("Проверены, новых версий нет", "Checked, nothing new")}</span></div>'
+                     f'<div class="build-history-meta bh-skipped">{names}</div></li>')
+        opened = " open" if i < FEED_DAYS else ""
+        blocks.append(f'<details class="build-day"{opened}><summary><h3>{esc(day)}</h3>'
+                      f'<span class="bh-counts">{_day_counts(day_events)}</span></summary>'
+                      f'<ol>{rows}</ol></details>')
+    return "".join(blocks)
 
 
 PARTS = {"app": ("приложения", "app"), "patch": ("патчей", "patches"), "cli": ("инструмента", "tool")}
@@ -1257,7 +1352,7 @@ def load_build_report():
     for entry in history:
         entry["channel"] = channel_id(entry.get("channel") or "release")
     history.sort(key=lambda entry: str(entry.get("at") or ""), reverse=True)
-    return {"apps": result, "history": history[:20]}
+    return {"apps": result, "history": history}
 
 
 def load_report():
@@ -1332,7 +1427,10 @@ def app_report_item(a, r, failures):
     fails = failure_cards(app_failures(a, failures), in_app=True)
     good_html = (f'<ul class="build-list">{"".join(good)}</ul>' if good
                  else f'<p class="muted">{T("Пока нет.", "None yet.")}</p>')
-    fail_html = "".join(fails) or f'<p class="muted">{T("Неудачных сборок нет.", "No failed builds.")}</p>'
+    fail_html = "".join(fails[:3]) or f'<p class="muted">{T("Неудачных сборок нет.", "No failed builds.")}</p>'
+    if len(fails) > 3:
+        fail_html += (f'<details class="more-fails"><summary>{T(f"Ещё {len(fails) - 3}", f"{len(fails) - 3} more")}</summary>'
+                      f'{"".join(fails[3:])}</details>')
     return f"""<details class="card report-card" id="{esc(a['slug'])}">
  <summary><div class="report-sum">
   <div class="error-head"><h3>{esc(a['label'])} <span class="source">{esc(a['source'])}</span>{extras}{dev}</h3>{state}</div>
@@ -1346,51 +1444,47 @@ def app_report_item(a, r, failures):
 </details>"""
 
 
-# Opens the app named in the address (errors.html#<slug>, the link on the app page).
-OPEN_FROM_HASH = ("<script>(function(){function o(){var d=document.getElementById(decodeURIComponent(location.hash.slice(1)));"
-                  "if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'});}}"
-                  "o();window.addEventListener('hashchange',o);})();</script>")
-
-
 def errors_page(failures, apps=(), report=None, history=(), status_html=""):
     report = report or {}
+    order = {"bad": 0, "ok": 1, "none": 2}
     items = [app_report_item(a, report.get(app_key(a)) or {}, failures)
-             for a in sorted(apps, key=lambda a: a["label"].lower())]
+             for a in sorted(apps, key=lambda a: (order.get(a.get("health"), 2), a["label"].lower(), a["source"]))]
     known = {(a["app"], a["source"]) for a in apps}
     other = failure_cards([e for e in failures if (e["app"], str(e.get("source") or "")) not in known])
     bad = sum(a.get("health") == "bad" for a in apps)
     no_report = "" if report else (f'<p class="muted">{T("Сравнение с новейшими версиями появится после следующей автосборки.", "Comparison with the newest versions appears after the next automatic build.")}</p>')
-    timeline, by_app = build_history_views(history, apps)
-    empty_history = (f'<p class="muted">{T("История появится после следующих сборок.", "History will appear after the next builds.")}</p>')
-    timeline_html = f"<ol>{timeline}</ol>" if timeline else empty_history
-    by_app_html = by_app or empty_history
+    feed = build_feed(build_events(apps, history, failures))
+    feed_html = feed or f'<p class="muted">{T("История появится после следующих сборок.", "History will appear after the next builds.")}</p>'
+    other_html = (f'<details class="card report-card"><summary><div class="report-sum"><div class="error-head"><h3>{T("Приложения не из каталога", "Apps not in the catalog")}</h3>'
+                  f'<span class="muted">{len(other)}</span></div></div></summary>{"".join(other)}</details>') if other else ""
+    apps_html = "".join(items) or f'<p class="muted">{T("Нет приложений.", "No apps.")}</p>'
     history_section = f"""<section class="report-section build-history">
- <h2>{T("Последние сборки", "Recent builds")}</h2>
- <div class="history-switch" role="group" {I18N(**{"aria-label": ["Представление истории", "History view"]})}>
-  <button type="button" class="history-view-btn active" data-history-view="timeline" aria-pressed="true">{T("Общая лента", "All builds")}</button>
-  <button type="button" class="history-view-btn" data-history-view="apps" aria-pressed="false">{T("По приложениям", "By app")}</button>
+ <div class="history-switch" role="tablist" {I18N(**{"aria-label": ["Представление отчёта", "Report view"]})}>
+  <button type="button" class="history-view-btn active" role="tab" data-history-view="timeline" aria-selected="true">{T("Лента сборок", "Build feed")}</button>
+  <button type="button" class="history-view-btn" role="tab" data-history-view="apps" aria-selected="false">{T("По приложениям", "By app")} <span class="count">{len(items)}</span>{f' <span class="count bad">⚠ {bad}</span>' if bad else ""}</button>
  </div>
- <div class="build-history-view" data-history-panel="timeline">{timeline_html}</div>
- <div class="build-history-view" data-history-panel="apps" hidden>{by_app_html}</div>
+ <div class="build-history-view" role="tabpanel" data-history-panel="timeline">
+  <p class="muted">{T("Публикации и сбои по дням, новые сверху. Нажмите на приложение, чтобы открыть его отчёт.", "Publications and failures by day, newest first. Click an app to open its report.")}</p>
+  {feed_html}
+ </div>
+ <div class="build-history-view" role="tabpanel" data-history-panel="apps" id="apps" hidden>
+  <p class="muted">{T("Сначала приложения с проблемами, затем по алфавиту.", "Apps with problems first, then alphabetically.")}</p>
+  {apps_html}{other_html}
+ </div>
 </section>"""
-    other_html = (f'<section class="report-section"><details><summary><h2>{T("Приложения не из каталога", "Apps not in the catalog")}</h2>'
-                  f'<span class="muted">{len(other)}</span></summary>{"".join(other)}</details></section>') if other else ""
     return (head("Отчёт о сборках — AutoBuilds", "Что опубликовано, что новее и почему сборки не удались.", 0,
                  title_en="Build report — AutoBuilds", description_en="What is published, what is newer and why builds failed.",
                  canonical_url=SITE_URL + "errors.html")
             + "<body>\n" + topbar(0, back=True, status_html=status_html) + f"""<main class="wrap app-page">
 <section class="intro">
  <h1>{T("Отчёт о сборках", "Build report")}</h1>
- <p>{T("История последних результатов сборок и состояние приложений. Неудачные сборки не трогают опубликованные: на сайте остаётся последняя удачная.",
-       "Recent build results and app health. Failed builds do not touch published ones: the site keeps the last good build.")}</p>
+ <p>{T("Лента последних сборок и состояние каждого приложения. Неудачные сборки не трогают опубликованные: на сайте остаётся последняя удачная.",
+       "The latest builds and the state of every app. Failed builds do not touch published ones: the site keeps the last good build.")}</p>
  <p class="muted">{T(f"Приложений: {len(items)} · с проблемами: {bad}", f"Apps: {len(items)} · with problems: {bad}")}</p>
  {no_report}
 </section>
 {history_section}
-<section class="report-section" id="apps">{"".join(items) or T("Нет приложений.", "No apps.")}</section>
-{other_html}
 </main>
-{OPEN_FROM_HASH}
 <script src="assets/site.js?v={ASSET_VERSION}" defer></script>
 """ + footer(0) + "</body>\n</html>\n")
 
@@ -1460,7 +1554,8 @@ def collect(releases):
             if any(str(a.get("name", "")).lower() in manifests for a in r.get("assets", [])):
                 h_facts, h_changes = parse_release_body(r.get("body"))
                 history.append({"name": r.get("name") or r.get("tag_name"), "url": r.get("html_url") or f"{REPO_URL}/releases/tag/{r.get('tag_name')}",
-                                "date": fmt_date(r.get("published_at")), "channel": release_channel(r),
+                                "date": fmt_date(r.get("published_at")), "at": r.get("published_at") or "",
+                                "app_version": h_facts.get("Версия приложения", ""), "channel": release_channel(r),
                                 "patch_version": h_facts.get("Версия патчей", ""), "changes": h_changes,
                                 # Old APKs are offered without a static .apk link (see history_apk_link).
                                 "apks": [x.get("browser_download_url") or f"{REPO_URL}/releases/download/{r.get('tag_name')}/{x.get('name')}"
