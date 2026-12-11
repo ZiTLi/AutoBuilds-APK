@@ -129,3 +129,20 @@ def test_candidate_versions_never_use_telegram_without_config(monkeypatch, tmp_p
     versions, mode = downloader.get_candidate_versions(
         "someapp", "cli", "patches", ["telegram", "apkmirror"])
     assert (versions, mode) == (["1.2.3"], "latest")
+
+
+def test_secrets_are_removed_from_environment_for_child_processes():
+    """Patch CLIs and bundles from third-party repos run as child processes of
+    the build; they must not inherit the owner's Telegram session."""
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    code = ("import os, subprocess, sys; from src import telegram; "
+            "child = subprocess.run([sys.executable, '-c', "
+            "'import os; print(os.environ.get(\"TG_SESSION\", \"-\"))'], "
+            "capture_output=True, text=True).stdout.strip(); "
+            "print(child, 'TG_SESSION' in os.environ, telegram._secret('TG_SESSION'))")
+    env = {**__import__("os").environ, "TG_SESSION": "s3cret", "TG_API_ID": "1", "TG_API_HASH": "h",
+           "PYTHONPATH": str(root)}
+    out = subprocess.run([sys.executable, "-c", code], cwd=root, env=env,
+                         capture_output=True, text=True).stdout.strip().splitlines()[-1]
+    assert out == "- False s3cret"

@@ -158,6 +158,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
+          # Telegram channel source (src/telegram.py): owner's session, read
+          # only, and only for apps with apps/telegram/<app>.json.
+          TG_API_ID: ${{ hashFiles(format('apps/telegram/{0}.json', steps.resolve-target.outputs.app_name)) != '' && secrets.TG_API_ID || '' }}
+          TG_API_HASH: ${{ hashFiles(format('apps/telegram/{0}.json', steps.resolve-target.outputs.app_name)) != '' && secrets.TG_API_HASH || '' }}
+          TG_SESSION: ${{ hashFiles(format('apps/telegram/{0}.json', steps.resolve-target.outputs.app_name)) != '' && secrets.TG_SESSION || '' }}
         run: |
           set -euo pipefail
 
@@ -460,6 +465,29 @@ jobs:
           python scripts/resolve_manual_channel.py --app "$APP_NAME" --source "$SOURCE"
           python scripts/record_channel_publication.py --app "$APP_NAME" --source "$SOURCE" --channel "$CHANNEL"
 
+      # Before the Obtainium/feed sync below, so docs/feed still holds the
+      # previous versions. Never fails the run: the release is published.
+      - name: Notify Telegram
+        continue-on-error: true
+        env:
+          APP_NAME: ${{ needs.manual-build.outputs.app_name }}
+          SOURCE: ${{ needs.manual-build.outputs.source }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+        run: |
+          python scripts/notify_telegram.py --app "$APP_NAME" --source "$SOURCE" \
+            --records-dir ./manual-output/build_records --apks-dir ./manual-output/apks \
+            || echo "::warning::Telegram post failed for $APP_NAME/$SOURCE"
+
+      - name: Sync Obtainium and Site Data
+        env:
+          APP_NAME: ${{ needs.manual-build.outputs.app_name }}
+          SOURCE: ${{ needs.manual-build.outputs.source }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
           python scripts/download_app_manifests.py
           python scripts/update_obtainium.py
           # The site's build report shows manual builds too.

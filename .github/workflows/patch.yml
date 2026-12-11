@@ -339,6 +339,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
+          # Telegram channel source (src/telegram.py): owner's session, read
+          # only, and only for apps with apps/telegram/<app>.json.
+          TG_API_ID: ${{ hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != '' && secrets.TG_API_ID || '' }}
+          TG_API_HASH: ${{ hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != '' && secrets.TG_API_HASH || '' }}
+          TG_SESSION: ${{ hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != '' && secrets.TG_SESSION || '' }}
         run: |
           echo "Building ${{ matrix.app_name }} with ${{ matrix.source }}..."
           sleep $((RANDOM % 30)).$((RANDOM % 100))
@@ -726,11 +731,14 @@ jobs:
           # A failure here must not cost the apps that did succeed their
           # recorded state, so this still runs for every success even when
           # another app in the same batch failed.
+          : > ./published-pairs.txt
           for entry in "${succeeded[@]}"; do
             IFS=: read -r app source channel <<< "$entry"
             # Records the channel of the last publication only; it never
             # turns a manual (Pre-release) entry into an automatic one.
             python scripts/record_channel_publication.py --app "$app" --source "$source" --channel "$channel"
+            # For the Telegram post step below.
+            echo "$entry" >> ./published-pairs.txt
           done
 
           # Remember the pairs that failed to patch in this run.
@@ -760,6 +768,24 @@ jobs:
             echo "::error::${#failed[@]} app(s) failed to publish: ${failed[*]}"
             exit 1
           fi
+
+      # One post per published app in the Telegram channel (telegram-notify.json).
+      # Runs before sync-obtainium refreshes docs/feed, so the feed still holds
+      # the previous versions. Never fails the run: the releases are published.
+      - name: Notify Telegram
+        if: always() && hashFiles('published-pairs.txt') != ''
+        continue-on-error: true
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+        run: |
+          while IFS=: read -r app source channel; do
+            [ -n "$app" ] || continue
+            python scripts/notify_telegram.py --app "$app" --source "$source" \
+              --records-dir ./build_records --apks-dir ./release-apks \
+              || echo "::warning::Telegram post failed for $app/$source"
+          done < ./published-pairs.txt
 
   sync-obtainium:
     name: Sync Obtainium Import List

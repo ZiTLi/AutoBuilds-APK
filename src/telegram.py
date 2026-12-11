@@ -25,6 +25,17 @@ from pathlib import Path
 
 CONFIG_DIR = Path("apps") / "telegram"
 DEFAULT_SCAN_LIMIT = 200
+_SECRET_NAMES = ("TG_SESSION", "TG_API_ID", "TG_API_HASH")
+
+# Take the secrets out of the environment as soon as the build imports this
+# module (src.downloader does, before any tool runs): patch CLIs and bundles
+# from third-party repositories run as child processes of the build and must
+# not inherit the owner's Telegram session.
+_SECRETS = {name: os.environ.pop(name, "").strip() for name in _SECRET_NAMES}
+
+
+def _secret(name: str) -> str:
+    return os.environ.get(name, "").strip() or _SECRETS.get(name, "")
 
 
 def has_config(app_name: str) -> bool:
@@ -46,9 +57,7 @@ def version_from_name(file_name: str, pattern: str) -> str | None:
 
 def _client():
     """A Telethon client for the owner's session, or None without the secrets."""
-    session = os.environ.get("TG_SESSION", "").strip()
-    api_id = os.environ.get("TG_API_ID", "").strip()
-    api_hash = os.environ.get("TG_API_HASH", "").strip()
+    session, api_id, api_hash = (_secret(name) for name in _SECRET_NAMES)
     if not (session and api_id and api_hash):
         return None
     try:
