@@ -140,7 +140,7 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)tiktok\\\\-hushfeed-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])tiktok\\\\-hushfeed-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "app.zaxor.android.apps.maps",
+    "id": "com.google.android.apps.maps.x0r",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-maps-kazexor.html",
     "author": "ZiTLi",
     "name": "Google Maps (kazexor)",
