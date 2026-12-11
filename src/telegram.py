@@ -12,14 +12,18 @@ Configuration: apps/telegram/<app>.json
 
 Secrets (environment): TG_API_ID, TG_API_HASH, TG_SESSION (a Telethon
 StringSession of the owner's account, made with scripts/telegram_login.py).
-Without them the platform is skipped. The session gives full access to the
+In CI only scripts/fetch_telegram_apks.py gets them, in its own step; the
+build reads the files it saved in telegram-prefetch/<app>/. Without the
+secrets and without saved files the platform is skipped. The session gives full access to the
 account: it is never printed, logged or written to disk here.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
+import shutil
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -27,10 +31,12 @@ CONFIG_DIR = Path("apps") / "telegram"
 DEFAULT_SCAN_LIMIT = 200
 _SECRET_NAMES = ("TG_SESSION", "TG_API_ID", "TG_API_HASH")
 
-# Take the secrets out of the environment as soon as the build imports this
-# module (src.downloader does, before any tool runs): patch CLIs and bundles
-# from third-party repositories run as child processes of the build and must
-# not inherit the owner's Telegram session.
+# The session is meant for the "Fetch APK from Telegram" workflow step only
+# (scripts/fetch_telegram_apks.py, prefetch() below); the build step gets no
+# Telegram secrets and reads the saved files. Taking them out of os.environ is
+# only an extra guard against passing them to child processes by accident: it
+# does NOT hide them from /proc/<pid>/environ, so never give TG_SESSION to a
+# step that runs third-party tools.
 _SECRETS = {name: os.environ.pop(name, "").strip() for name in _SECRET_NAMES}
 
 
@@ -121,12 +127,62 @@ def find_messages(app_name: str, config: dict) -> list[tuple[str, object]]:
         return []
 
 
+def prefetch_dir() -> Path:
+    return Path(os.environ.get("TELEGRAM_PREFETCH_DIR") or "telegram-prefetch")
+
+
+def _index_path(app_name: str) -> Path:
+    return prefetch_dir() / app_name / "index.json"
+
+
+def _prefetched(app_name: str) -> list[tuple[str, dict]] | None:
+    """[(version, {"file", "date"})] newest first, saved by prefetch(); None if absent."""
+    try:
+        data = json.loads(_index_path(app_name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return [(str(item["version"]), item) for item in data if item.get("version") and item.get("file")]
+
+
+def prefetch(app_name: str, config: dict, max_versions: int = 3) -> list[str]:
+    """Download the newest ``max_versions`` versions into prefetch_dir()/<app>/.
+
+    Runs in its own workflow step, the only one that gets the session, so the
+    build step (which runs third-party patch tools) never sees it. Returns the
+    versions saved, newest first."""
+    dest = prefetch_dir() / app_name
+    saved: list[dict] = []
+    try:
+        with _connected() as client:
+            if client is None:
+                return []
+            for version, message in _scan(client, config)[:max_versions]:
+                dest.mkdir(parents=True, exist_ok=True)
+                name = Path(message.file.name).name
+                logging.info(f"Telegram: downloading {name} from @{config['channel']}")
+                client.download_media(message, file=str(dest / name))
+                if (dest / name).is_file():
+                    date = getattr(message, "date", None)
+                    saved.append({"version": version, "file": name,
+                                  "date": date.isoformat() if date else None})
+    except Exception as error:
+        logging.warning(f"Telegram prefetch failed for {app_name}: {type(error).__name__}: {error}")
+    if saved:
+        _index_path(app_name).write_text(json.dumps(saved, indent=2), encoding="utf-8")
+    return [item["version"] for item in saved]
+
+
 def get_latest_version(app_name: str, config: dict) -> str | None:
-    found = find_messages(app_name, config)
+    found = _prefetched(app_name)
+    if found is None:
+        found = find_messages(app_name, config)
     return found[0][0] if found else None
 
 
 def get_version_published_at(version: str, app_name: str, config: dict) -> str | None:
+    found = _prefetched(app_name)
+    if found is not None:
+        return next((item.get("date") for v, item in found if v == version), None)
     for found_version, message in find_messages(app_name, config):
         if found_version == version:
             date = getattr(message, "date", None)
@@ -135,7 +191,16 @@ def get_version_published_at(version: str, app_name: str, config: dict) -> str |
 
 
 def download(version: str, app_name: str, config: dict) -> Path | None:
-    """Download the newest file of ``version`` into the current folder."""
+    """The file of ``version`` in the current folder: copied from the prefetch
+    folder when prefetch() ran (CI), else downloaded live (local runs)."""
+    found = _prefetched(app_name)
+    if found is not None:
+        for found_version, item in found:
+            if found_version == version:
+                path = Path(item["file"])
+                shutil.copyfile(prefetch_dir() / app_name / item["file"], path)
+                return path
+        return None
     try:
         with _connected() as client:
             if client is None:

@@ -104,3 +104,47 @@ def test_no_records_warns(cli, capsys):
         f.unlink()
     assert cli("--dry-run") == 0
     assert "::warning::" in capsys.readouterr().out
+
+
+class Flood(Exception):
+    def __init__(self, seconds):
+        self.seconds = seconds
+
+
+class FakeBot:
+    def __init__(self, fail_file=0, wait=5):
+        self.messages, self.files, self.fail_file, self.wait = [], [], fail_file, wait
+
+    def send_message(self, chat, text, **kw):
+        self.messages.append(text)
+        return type("M", (), {"id": 42})()
+
+    def send_file(self, chat, file, **kw):
+        if self.fail_file:
+            self.fail_file -= 1
+            raise Flood(self.wait)
+        self.files.append((file, kw.get("caption"), kw.get("reply_to")))
+
+
+def _deliver():
+    return runpy.run_path(str(ROOT / "scripts" / "notify_telegram.py"))["_deliver"]
+
+
+def test_flood_wait_retries_only_the_failed_call():
+    bot, slept = FakeBot(fail_file=1), []
+    _deliver()(bot, "@c", "x" * 2000, [Path("a.apk")], flood_error=Flood, sleep=slept.append)
+    assert len(bot.messages) == 1                      # the text is not sent twice
+    assert bot.files == [("a.apk", None, 42)]          # the file still replies to it
+    assert slept == [6]
+
+
+def test_long_flood_wait_gives_up():
+    bot = FakeBot(fail_file=1, wait=600)
+    with pytest.raises(Flood):
+        _deliver()(bot, "@c", "short", [Path("a.apk")], flood_error=Flood, sleep=lambda s: pytest.fail("slept"))
+
+
+def test_several_apks_go_as_one_album():
+    bot = FakeBot()
+    _deliver()(bot, "@c", "short", [Path("a.apk"), Path("b.apk")], flood_error=Flood, sleep=lambda s: None)
+    assert bot.files == [(["a.apk", "b.apk"], "short", None)] and bot.messages == []

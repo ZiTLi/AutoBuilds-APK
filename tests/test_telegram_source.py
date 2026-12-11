@@ -146,3 +146,50 @@ def test_secrets_are_removed_from_environment_for_child_processes():
     out = subprocess.run([sys.executable, "-c", code], cwd=root, env=env,
                          capture_output=True, text=True).stdout.strip().splitlines()[-1]
     assert out == "- False s3cret"
+
+
+def test_prefetch_then_build_without_session(fake_client, tmp_path, monkeypatch):
+    """The session is used only in a separate step that saves the files; the
+    build (which runs third-party patch tools) reads them with no session."""
+    monkeypatch.chdir(tmp_path)
+    saved = telegram.prefetch("plus-messenger", CFG, max_versions=1)
+    assert saved == ["13.4.6.0"]
+    monkeypatch.setattr(telegram, "_client", lambda: pytest.fail("session used in the build"))
+    assert telegram.get_latest_version("plus-messenger", CFG) == "13.4.6.0"
+    assert telegram.get_version_published_at("13.4.6.0", "plus-messenger", CFG).startswith("2026-12-09")
+    (tmp_path / "work").mkdir()
+    monkeypatch.chdir(tmp_path / "work")
+    monkeypatch.setenv("TELEGRAM_PREFETCH_DIR", str(tmp_path / "telegram-prefetch"))
+    p = telegram.download("13.4.6.0", "plus-messenger", CFG)
+    assert p.name == "beta_plus-armHockey-13.4.6.0-22828.apk" and p.is_file()
+    assert telegram.download("13.4.3.0", "plus-messenger", CFG) is None  # not prefetched
+
+
+def test_prefetch_keeps_newest_versions(fake_client, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert telegram.prefetch("plus-messenger", CFG, max_versions=3) == ["13.4.6.0", "13.4.3.0"]
+
+
+def test_fetch_script(fake_client, tmp_path, monkeypatch, capsys):
+    import runpy
+    root = Path(__file__).resolve().parents[1]
+    main = runpy.run_path(str(root / "scripts" / "fetch_telegram_apks.py"))["main"]
+    monkeypatch.chdir(tmp_path)
+    assert main(["--app", "youtube"]) == 0
+    assert "nothing to fetch" in capsys.readouterr().out
+    (tmp_path / "apps" / "telegram").mkdir(parents=True)
+    (tmp_path / "apps" / "telegram" / "plus-messenger.json").write_text(__import__("json").dumps(CFG))
+    assert main(["--app", "plus-messenger", "--versions", "1"]) == 0
+    assert (tmp_path / "telegram-prefetch" / "plus-messenger" / "beta_plus-armHockey-13.4.6.0-22828.apk").is_file()
+
+
+def test_fetch_script_resolves_identifier(tmp_path, monkeypatch):
+    import runpy
+    root = Path(__file__).resolve().parents[1]
+    resolve = runpy.run_path(str(root / "scripts" / "fetch_telegram_apks.py"))["resolve_app"]
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "apps" / "telegram").mkdir(parents=True)
+    (tmp_path / "apps" / "telegram" / "plus-messenger.json").write_text(__import__("json").dumps(CFG))
+    for ident in ("plus-messenger", "Plus Messenger", "org.telegram.plus", " PLUS-MESSENGER "):
+        assert resolve(ident) == "plus-messenger", ident
+    assert resolve("youtube") is None

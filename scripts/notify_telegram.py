@@ -70,30 +70,47 @@ def _after(records: list[dict], app: str, source: str) -> dict:
     }
 
 
+MAX_FLOOD_WAIT = 60  # seconds; a longer Telegram rate limit skips the post
+
+
+def _with_flood_retry(call, flood_error, sleep):
+    """Run one Telegram call; after a short FloodWait, retry that call only."""
+    try:
+        return call()
+    except flood_error as error:
+        if error.seconds > MAX_FLOOD_WAIT:
+            raise
+        sleep(error.seconds + 1)
+        return call()
+
+
+def _deliver(client, chat: str, text: str, files: list[Path], *, flood_error, sleep=time.sleep) -> None:
+    """Caption on the file(s); a long post as a text message with the file(s) replying to it.
+    Each call is retried on its own, so a retry never sends a part twice."""
+    caption, separate = split_caption(text)
+    file_arg = [str(f) for f in files] if len(files) > 1 else str(files[0])
+    reply_to = None
+    if caption is None:
+        reply_to = _with_flood_retry(
+            lambda: client.send_message(chat, separate, parse_mode="html", link_preview=False),
+            flood_error, sleep).id
+    _with_flood_retry(
+        lambda: client.send_file(chat, file_arg, caption=caption, parse_mode="html",
+                                 force_document=True, reply_to=reply_to),
+        flood_error, sleep)
+
+
 def _send(chat: str, text: str, files: list[Path]) -> None:
-    """Send the post as the bot: caption on the file(s), or text then file(s) as a reply."""
+    """Log in as the bot (MTProto: files up to 2 GB) and deliver the post."""
     from telethon.errors import FloodWaitError
     from telethon.sessions import StringSession
     from telethon.sync import TelegramClient
 
-    client = TelegramClient(StringSession(), int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+    client = TelegramClient(StringSession(), int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"],
+                            flood_sleep_threshold=MAX_FLOOD_WAIT)
     client.start(bot_token=os.environ["TG_BOT_TOKEN"])
     try:
-        caption, separate = split_caption(text)
-        file_arg = [str(f) for f in files] if len(files) > 1 else str(files[0])
-
-        def once():
-            reply_to = None
-            if caption is None:
-                reply_to = client.send_message(chat, separate, parse_mode="html", link_preview=False).id
-            client.send_file(chat, file_arg, caption=caption, parse_mode="html",
-                             force_document=True, reply_to=reply_to)
-
-        try:
-            once()
-        except FloodWaitError as error:
-            time.sleep(error.seconds + 1)
-            once()
+        _deliver(client, chat, text, files, flood_error=FloodWaitError)
     finally:
         client.disconnect()
 

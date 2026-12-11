@@ -318,6 +318,20 @@ jobs:
           restore-keys: |
             downloads-apks-${{ matrix.app_name }}-${{ matrix.source }}-
 
+      # The ONLY step with the owner's Telegram session: it runs our code only
+      # and saves the APKs to telegram-prefetch/. The build step below runs
+      # third-party patch tools and gets no Telegram secrets (src/telegram.py).
+      - name: Fetch APK from Telegram
+        if: hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != ''
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          APP_NAME: ${{ matrix.app_name }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+        run: python scripts/fetch_telegram_apks.py --app "$APP_NAME"
+
       - name: Build APK
         env:
           APP_NAME: ${{ matrix.app_name }}
@@ -339,11 +353,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
-          # Telegram channel source (src/telegram.py): owner's session, read
-          # only, and only for apps with apps/telegram/<app>.json.
-          TG_API_ID: ${{ hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != '' && secrets.TG_API_ID || '' }}
-          TG_API_HASH: ${{ hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != '' && secrets.TG_API_HASH || '' }}
-          TG_SESSION: ${{ hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != '' && secrets.TG_SESSION || '' }}
         run: |
           echo "Building ${{ matrix.app_name }} with ${{ matrix.source }}..."
           sleep $((RANDOM % 30)).$((RANDOM % 100))
@@ -569,7 +578,8 @@ jobs:
     name: Publish Independent App Releases
     needs: [check-updates, build-apps]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 20 for publishing + up to 15 for the Telegram posts.
+    timeout-minutes: 40
     # Publish whatever was built even when another app failed: one app that
     # can't be downloaded today must not hold back every other release. The
     # run still ends red (the failed build job), and the failed app is retried
@@ -775,6 +785,9 @@ jobs:
       - name: Notify Telegram
         if: always() && hashFiles('published-pairs.txt') != ''
         continue-on-error: true
+        # Bounded, so slow uploads can never time out the whole job (which
+        # would skip sync-obtainium).
+        timeout-minutes: 15
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}

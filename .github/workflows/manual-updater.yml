@@ -88,6 +88,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # The ONLY step with the owner's Telegram session, and the first one to
+      # run anything: no third-party patch tool has run in this job yet. It
+      # runs our code only and saves the APKs to telegram-prefetch/; later
+      # steps get no Telegram secrets (src/telegram.py).
+      - name: Fetch APK from Telegram
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          APP_IDENTIFIER: ${{ inputs.app_identifier }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+        run: python scripts/fetch_telegram_apks.py --app "$APP_IDENTIFIER"
+
       - name: Setup Java 21
         uses: actions/setup-java@v5
         with:
@@ -158,11 +172,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLARESOLVERR_URL: http://localhost:8192/v1
-          # Telegram channel source (src/telegram.py): owner's session, read
-          # only, and only for apps with apps/telegram/<app>.json.
-          TG_API_ID: ${{ hashFiles(format('apps/telegram/{0}.json', steps.resolve-target.outputs.app_name)) != '' && secrets.TG_API_ID || '' }}
-          TG_API_HASH: ${{ hashFiles(format('apps/telegram/{0}.json', steps.resolve-target.outputs.app_name)) != '' && secrets.TG_API_HASH || '' }}
-          TG_SESSION: ${{ hashFiles(format('apps/telegram/{0}.json', steps.resolve-target.outputs.app_name)) != '' && secrets.TG_SESSION || '' }}
         run: |
           set -euo pipefail
 
@@ -417,7 +426,7 @@ jobs:
     needs: manual-build
     if: inputs.publish_release == true
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: write
 
@@ -469,6 +478,7 @@ jobs:
       # previous versions. Never fails the run: the release is published.
       - name: Notify Telegram
         continue-on-error: true
+        timeout-minutes: 10
         env:
           APP_NAME: ${{ needs.manual-build.outputs.app_name }}
           SOURCE: ${{ needs.manual-build.outputs.source }}
