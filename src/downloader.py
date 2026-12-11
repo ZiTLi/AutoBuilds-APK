@@ -18,6 +18,7 @@ from src import (
     apkfab,
     codeberg,
     androidapksbox,
+    telegram,
     download_cache,
 )
 
@@ -566,6 +567,8 @@ def get_candidate_versions(
     """
     last_error: Exception | None = None
     for platform in platform_order:
+        if platform == "telegram" and not telegram.has_config(app_name):
+            continue
         try:
             config = _load_app_config(app_name, platform)
         except FileNotFoundError as e:
@@ -665,23 +668,39 @@ def download_platform(
             # Some platforms (APKPure) list several per-device variant
             # downloads for one version; fetch all of them and combine, so
             # the bundle carries every variant's splits (notably all ABIs).
-            links: list[str] = []
-            multi = getattr(platform_module, "get_download_links", None)
+            # Platforms without HTTP links (Telegram) download the file themselves.
+            own_download = getattr(platform_module, "download", None)
+            if callable(own_download):
+                try:
+                    filepath = own_download(version, app_name, config)
+                except Exception as e:
+                    filepath = None
+                    last_error = e
+                if filepath is None:
+                    last_error = last_error or ValueError(
+                        f"No {platform} file found for {app_name} version {version}")
+                    continue
+                _downloaded_at_by_path[str(filepath)] = local_now()
+                links = None
+            else:
+                links = []
+            multi = getattr(platform_module, "get_download_links", None) if links is not None else None
             if callable(multi):
                 try:
                     links = multi(version, app_name, config) or []
                 except Exception as e:
                     logging.debug(f"get_download_links failed for {app_name}: {e}")
                     links = []
-            if not links:
+            if links is not None and not links:
                 download_link = platform_module.get_download_link(version, app_name, config)
                 if download_link:
                     links = [download_link]
-            if not links:
+            if links is not None and not links:
                 last_error = ValueError(f"No download link found for {app_name} version {version}")
                 continue
             try:
-                filepath = _download_links(links)
+                if links is not None:
+                    filepath = _download_links(links)
                 if filepath is None:
                     raise ValueError(f"Failed to combine variant downloads for {app_name} version {version}")
                 filepath = utils.ensure_usable_apk(filepath, app_name, version)
@@ -742,6 +761,19 @@ def download_apkmirror(
     override_version: str = None,
 ) -> tuple[Path | None, str | None, list[str]]:
     return download_platform(app_name, "apkmirror", cli, patches, arch, override_version)
+
+def download_telegram(
+    app_name: str,
+    cli: str,
+    patches: str,
+    arch: str = None,
+    override_version: str = None,
+) -> tuple[Path | None, str | None, list[str]]:
+    # Only apps with their own apps/telegram/<app>.json: never synthesize a
+    # Telegram config (that would use the owner's session for every app).
+    if not telegram.has_config(app_name):
+        return None, None, []
+    return download_platform(app_name, "telegram", cli, patches, arch, override_version)
 
 def download_github(
     app_name: str,

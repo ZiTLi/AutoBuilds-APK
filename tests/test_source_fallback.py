@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / ".runbuild-test"
 
 METHOD_NAMES = [
+    "download_telegram",
     "download_apkmirror",
     "download_apkpure",
     "download_aptoide",

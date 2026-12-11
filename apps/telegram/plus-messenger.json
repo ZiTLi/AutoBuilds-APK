@@ -1,0 +1,8 @@
+{
+  "channel": "plusmsgrupdates",
+  "file_pattern": "^beta_plus-.*-(?P<version>\\d+(?:\\.\\d+){3})-\\d+\\.apk$",
+  "scan_limit": 200,
+  "package": "org.telegram.plus",
+  "arch": "arm64-v8a + armeabi-v7a",
+  "version": ""
+}

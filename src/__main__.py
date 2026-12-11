@@ -372,6 +372,9 @@ def _run_build_once(
         )
 
     download_methods = [
+        # First: only for apps with apps/telegram/<app>.json (betas posted
+        # only in a Telegram channel); every other app skips it at once.
+        downloader.download_telegram,
         downloader.download_apkmirror,
         downloader.download_apkpure,
         downloader.download_aptoide,
