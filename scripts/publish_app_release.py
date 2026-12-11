@@ -204,6 +204,9 @@ def main():
         })
         if record.get("version_mode"):
             entry["version_mode"]=record["version_mode"]
+        # For the feed and the Telegram post ("old -> new").
+        entry["tool"]=str(record.get("tool") or "")
+        entry["extra_patch_details"]=list(record.get("extra_patch_details") or [])
         entries[key]=entry
 
     if not entries:

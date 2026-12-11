@@ -297,6 +297,8 @@ def main() -> int:
         # later automatic rebuild of this app applies the same ones.
         "extra_patches": extra_patches,
     }
+    if isinstance(meta, dict) and meta.get("tool"):
+        record["tool"] = str(meta["tool"])
     details = meta.get("extra_patch_details") if isinstance(meta, dict) else None
     if isinstance(details, list) and details:
         record["extra_patch_details"] = [d for d in details if isinstance(d, dict)]

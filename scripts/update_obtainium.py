@@ -14,6 +14,7 @@ ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
 from src.channel import channel_for_entry, entry_slug, normalize_channel, other_channel, validate_slugs
 from src.app_naming import get_app_label
+from src.extra_patches import updater_version
 CONFIG=ROOT/"patch-config.json"; MANIFEST_DIR=ROOT/"app-manifests"; OUTPUT=ROOT/"obtainium-apps.json"; STATUS_OUTPUT=ROOT/"obtainium-status.json"
 FEED_DIR=ROOT/"docs"/"feed"
 REPO_URL="https://github.com/ZiTLi/AutoBuilds-APK"
@@ -133,6 +134,9 @@ def main():
     "package_id":next(iter(ids)),"app_version":appver,"patch_version":patchver,
     "version_name":f"{appver} v{patchver}" if patchver else appver,
     "release_tag":release_tag,"release_url":f"{REPO_URL}/releases/tag/{release_tag}",
+    # Previous versions for the next Telegram post (scripts/notify_telegram.py).
+    "tool_version":next((str(v.get("tool")) for v in entries.values() if v.get("tool")),""),
+    "updater_version":next((u for v in entries.values() if (u:=updater_version(v.get("extra_patch_details")))),""),
     "apks":[{"arch":next((v.get("arch") for v in entries.values() if v.get("apk")==name),"universal") or "universal",
              "name":name,"url":f"{REPO_URL}/releases/download/{release_tag}/{name}"} for name in apk_names],
    },ensure_ascii=False,indent=2)+"\n",

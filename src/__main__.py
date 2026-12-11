@@ -180,7 +180,7 @@ def select_download_fallbacks(candidates: list[str], previous: str,
 
 
 def _write_build_meta(version_mode: str | None, build_started_at: str,
-                      pending_app_version: str = "") -> None:
+                      pending_app_version: str = "", tool: str = "") -> None:
     """Record how this build chose its app version.
 
     record_build.py and merge_manifest.py propagate this into manifest.json.
@@ -196,6 +196,9 @@ def _write_build_meta(version_mode: str | None, build_started_at: str,
                 # Newest compatible version that could not be downloaded, when an
                 # older one was built instead; the planner rebuilds until it ships.
                 "pending_app_version": pending_app_version,
+                # Patch tool of this build ("morphe-desktop 2.6.4"), shown in
+                # the Telegram post as "old -> new" (scripts/notify_telegram.py).
+                "tool": tool,
                 "timezone": "Europe/Kyiv",
                 "dates": {
                     "apk": downloader.get_apk_metadata(),
@@ -609,7 +612,8 @@ def _run_build_once(
 
     # Record how the version was chosen (latest store vs patch-declared)
     # while it is still known; build records persist it for the planner.
-    _write_build_meta(downloader.get_version_mode(), build_started_at, pending_app_version)
+    _write_build_meta(downloader.get_version_mode(), build_started_at, pending_app_version,
+                      tool=build_report._cli_text(current_tool) if current_tool else "")
 
     exclude_patches = []
     include_patches = []

@@ -154,6 +154,14 @@ def _apply_one(apk: Path, app_name: str, source: str, extra: str, arch: str, cha
     return {"source": extra, "patches": names, "version": _bundle_version(patches)}
 
 
+def updater_version(details) -> str:
+    """Bundle version of the in-app updater among extra patch details, or ""."""
+    for item in details or []:
+        if isinstance(item, dict) and item.get("source") == "updater":
+            return str(item.get("version") or "")
+    return ""
+
+
 def apply_extra_patches(apk: Path, app_name: str, source: str, arch: str, channel: str) -> list[str]:
     """Patch ``apk`` in place with every configured extra source. Returns the ones applied."""
     last_applied.clear()
