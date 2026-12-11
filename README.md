@@ -76,7 +76,7 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 | Что | Где |
 |---|---|
 | Приложения и каналы | `patch-config.json` |
-| Где качать APK | `apps/<платформа>/<app>.json` (пустой `version` = новейшая совместимая) |
+| Где качать APK | `apps/<платформа>/<app>.json` (пустой `version` = новейшая совместимая; `apps/telegram/` — из Telegram-канала, см. [Telegram](#️-telegram)) |
 | Источник патчей | `sources/<source>.json` (патчи — `"tag": ""`, CLI — `"latest"`) |
 | Включить / выключить патчи | `patches/<app>-<source>.txt` (`+имя` / `-имя`) |
 | Архитектуры | `arch-config.json` |
@@ -85,6 +85,39 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 **Новое приложение:** добавьте `sources/<source>.json` (если нужно) и `apps/<платформа>/<app>.json`, затем запустите **Manual Patch and Update** с `custom_target` = `app:source`. После публикации пара сама попадает в `patch-config.json` (канал Pre-release), на сайт и в список Obtainium. **Удалить приложение:** workflow **Remove App**.
 
 **Автообновление внутри приложения:** галочка `updater` в ручной сборке вторым проходом встраивает универсальный патч из [`updater-patch/`](updater-patch/README.md) — бейдж версии на экране и экран «О сборке» с установкой обновления из релизов. Подробности — в его README.
+
+## ✈️ Telegram
+
+Две вещи: **источник APK** (сборки, которые выходят только в Telegram-канале, например бета Plus Messenger из [@plusmsgrupdates](https://t.me/plusmsgrupdates)) и **посты о новых сборках** в [@AutoBuildsAPK](https://t.me/AutoBuildsAPK) с прикреплённым APK.
+
+### Где настраивается
+
+| Что | Где |
+|---|---|
+| Ключи (один раз) | GitHub → Settings → Secrets and variables → Actions → **Secrets**: `TG_API_ID`, `TG_API_HASH`, `TG_SESSION`, `TG_BOT_TOKEN` |
+| Включить / выключить посты, куда постить | [`telegram-notify.json`](telegram-notify.json): `"enabled": true/false`, `"chat": "@AutoBuildsAPK"` |
+| Откуда качать APK | `apps/telegram/<app>.json`: `channel` (без `@`), `file_pattern` (имя файла, группа `version`), `scan_limit` |
+
+Посты идут для **всех** приложений, в том числе новых. Пост уходит, когда опубликована сборка, у которой изменилось хоть что-то: приложение, патчи, Updater или инструмент. Сбой Telegram публикацию не ломает: в логе будет только предупреждение.
+
+### Первая настройка
+
+1. **api_id и api_hash:** [my.telegram.org](https://my.telegram.org) → API development tools → создать приложение. Добавьте секреты `TG_API_ID` и `TG_API_HASH`.
+2. **Сессия (`TG_SESSION`), только на своём компьютере:**
+   ```
+   pip install telethon==1.46.0
+   python scripts/telegram_login.py
+   ```
+   Код из Telegram и пароль 2FA вводятся только там. Скопируйте напечатанную строку в секрет `TG_SESSION`, больше её никуда не вставляйте.
+3. **Бот (`TG_BOT_TOKEN`):** [@BotFather](https://t.me/BotFather) → `/newbot`, токен в секрет `TG_BOT_TOKEN`. Добавьте бота **администратором** канала @AutoBuildsAPK с правом публикации.
+
+### Безопасность
+
+- `TG_SESSION` — это вход в ваш **личный** аккаунт, и 2FA её не защищает. Сессия используется только для чтения канала-источника. Посты отправляет бот.
+- Сессия передаётся только в сборку приложений, у которых есть `apps/telegram/<app>.json`. Сборщик сразу убирает её из окружения, чтобы сторонние инструменты патчинга её не видели. В логи она не пишется.
+- **Отозвать:** Telegram → Настройки → Устройства → «AutoBuilds CI» → Завершить сеанс. После этого сделайте новую сессию (шаг 2). Бота отзывают в @BotFather (`/revoke`).
+- Форки и pull request из форков секретов не получают. Включите Settings → Actions → General → **«Require approval for all external contributors»**.
+- Не вливайте чужие PR, которые меняют `.github/workflows/`, `src/telegram*.py` или `scripts/*telegram*.py`, не прочитав их.
 
 ## 🔄 Workflows
 
