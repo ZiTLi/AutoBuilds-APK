@@ -240,30 +240,6 @@
         "patches-behind-release: 2.6.0-dev.9 < 2.6.0-dev.10"
       ]
     },
-    "soundcloud|2kshoka|prerelease": {
-      "app": "soundcloud",
-      "source": "2kshoka",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:36Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "2026.12.03-release",
-        "patch_version": "1.6.1-dev.6"
-      },
-      "newest": {
-        "patch_version": "1.6.1-dev.6",
-        "app_version": "2026.12.03-release",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "threads|hushthreads|prerelease": {
       "app": "threads",
       "source": "hushthreads",
@@ -576,30 +552,6 @@
       "newest": {
         "patch_version": "0.0.19",
         "app_version": "457.0.0.57.74",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
-      "app": "soundcloud",
-      "source": "2kshoka",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:36Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "2026.12.03-release",
-        "patch_version": "1.6.1-dev.6"
-      },
-      "newest": {
-        "patch_version": "1.6.1-dev.6",
-        "app_version": "2026.12.03-release",
         "cli": "morphe-desktop 2.7.0"
       },
       "behind": [],
@@ -1098,30 +1050,6 @@
       "newest": {
         "patch_version": "1.23.1",
         "app_version": "7.23.build134",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
-      "app": "soundcloud",
-      "source": "2kshoka",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T14:53:05Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "2026.12.03-release",
-        "patch_version": "1.6.1-dev.6"
-      },
-      "newest": {
-        "patch_version": "1.6.1-dev.6",
-        "app_version": "2026.12.03-release",
         "cli": "morphe-desktop 2.7.0"
       },
       "behind": [],
@@ -1758,32 +1686,6 @@
       "reasons": [
         "patch-source-updated",
         "patches-behind-release: 3.4.0-dev.4 < 3.4.0-dev.5"
-      ]
-    },
-    {
-      "app": "soundcloud",
-      "source": "2kshoka",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-09T15:33:46Z",
-      "run_number": 157,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48337335801",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "2026.12.03-release",
-        "patch_version": "1.6.1-dev.6",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.6.1-dev.6",
-        "app_version": "2026.12.03-release",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 1.6.1-dev.5 < 1.6.1-dev.6"
       ]
     },
     {

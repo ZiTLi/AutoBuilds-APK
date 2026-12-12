@@ -48,14 +48,6 @@
     "display_name": "Rar"
   },
   {
-    "id": "com.soundcloud.android",
-    "slug": "soundcloud",
-    "app_name": "soundcloud",
-    "source": "2kshoka",
-    "channel": "prerelease",
-    "display_name": "Soundcloud"
-  },
-  {
     "id": "tv.twitch.android.app",
     "slug": "twitch",
     "app_name": "twitch",

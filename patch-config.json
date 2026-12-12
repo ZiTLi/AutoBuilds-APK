@@ -37,12 +37,6 @@
       "last_channel": "release"
     },
     {
-      "app_name": "soundcloud",
-      "source": "2kshoka",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "twitch",
       "source": "lurk",
       "channel": "prerelease",
