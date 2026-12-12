@@ -68,6 +68,10 @@ def version_from_name(file_name: str, pattern: str) -> str | None:
         return None
 
 
+def _vkey(version: str) -> tuple:
+    return tuple(int(p) for p in re.findall(r"\d+", version))
+
+
 def _client():
     """A Telethon client for the owner's session, or None without the secrets."""
     session, api_id, api_hash = (_secret(name) for name in _SECRET_NAMES)
@@ -108,6 +112,14 @@ def _connected():
             client.disconnect()
         except Exception:
             pass
+
+
+def _save(client, message, path: Path) -> None:
+    """Download the message's file with the largest block size Telegram allows
+    (fewer requests than download_media's default; noticeably faster)."""
+    with open(path, "wb") as out:
+        client.download_file(message.document, out, part_size_kb=512,
+                             file_size=getattr(message.file, "size", None))
 
 
 def _scan(client, config: dict) -> list[tuple[str, object]]:
@@ -164,13 +176,15 @@ def _prefetched(app_name: str) -> list[tuple[str, dict]] | None:
     return [(str(item["version"]), item) for item in data if item.get("version") and item.get("file")]
 
 
-def prefetch(app_name: str, config: dict, max_versions: int = 3) -> list[str]:
+def prefetch(app_name: str, config: dict, max_versions: int = 3,
+             min_version: str = "") -> list[str]:
     """Download every build of the newest ``max_versions`` versions into
     prefetch_dir()/<app>/.
 
     Runs in its own workflow step, the only one that gets the session, so the
     build step (which runs third-party patch tools) never sees it. Returns the
-    versions saved, newest first (a version once per saved build)."""
+    versions saved, newest first (a version once per saved build). Versions
+    older than ``min_version`` (the one already published) are skipped."""
     dest = prefetch_dir() / app_name
     saved: list[dict] = []
     try:
@@ -182,6 +196,9 @@ def prefetch(app_name: str, config: dict, max_versions: int = 3) -> list[str]:
             for version, _ in scanned:
                 if version not in wanted:
                     wanted.append(version)
+            if min_version:
+                floor = _vkey(min_version)
+                wanted = [v for v in wanted if _vkey(v) >= floor]
             wanted = wanted[:max_versions]
             for version, message in scanned:
                 if version not in wanted:
@@ -189,7 +206,7 @@ def prefetch(app_name: str, config: dict, max_versions: int = 3) -> list[str]:
                 dest.mkdir(parents=True, exist_ok=True)
                 name = Path(message.file.name).name
                 logging.info(f"Telegram: downloading {name} from @{config['channel']}")
-                client.download_media(message, file=str(dest / name))
+                _save(client, message, dest / name)
                 if (dest / name).is_file():
                     date = getattr(message, "date", None)
                     saved.append({"version": version, "file": name,
@@ -238,6 +255,11 @@ def build_signature(app_name: str, version: str) -> str:
     return ",".join(sorted(item["file"] for v, item in found if v == version))
 
 
+def has_builds(app_name: str, version: str) -> bool:
+    """True when prefetch() saved a file of this version."""
+    return bool(build_signature(app_name, version))
+
+
 def reject_served(app_name: str, version: str, config: dict | None = None) -> bool:
     """The build served last for this version did not work. Returns True when
     another (not yet rejected) build of the version is available."""
@@ -277,7 +299,7 @@ def download(version: str, app_name: str, config: dict) -> Path | None:
                     continue
                 path = Path(name)
                 logging.info(f"Telegram: downloading {path.name} from @{config['channel']}")
-                client.download_media(message, file=str(path))
+                _save(client, message, path)
                 if path.is_file():
                     _served[key] = name
                     return path

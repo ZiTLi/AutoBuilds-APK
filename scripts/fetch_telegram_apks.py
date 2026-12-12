@@ -62,6 +62,33 @@ def matrix_apps(matrix_json: str) -> list[str]:
     return apps
 
 
+def matrix_floors(matrix_json: str) -> dict[str, str]:
+    """{app: oldest already published app version among its matrix entries}.
+    Only versions from that one up can be built (an older one would downgrade
+    the release), so older channel files are not downloaded. "" = unknown."""
+    try:
+        items = json.loads(matrix_json or "[]")
+    except ValueError:
+        return {}
+    floors: dict[str, str] = {}
+    for item in items if isinstance(items, list) else []:
+        app = str(item.get("app_name") or "") if isinstance(item, dict) else ""
+        if not app or not (CONFIG_DIR / f"{app}.json").is_file():
+            continue
+        built = str(item.get("built_version") or "").strip()
+        if app not in floors:
+            floors[app] = built
+        elif not built or not floors[app]:
+            floors[app] = ""
+        elif _vkey(built) < _vkey(floors[app]):
+            floors[app] = built
+    return floors
+
+
+def _vkey(version: str) -> tuple:
+    return tuple(int(p) for p in re.findall(r"\d+", version))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     group = parser.add_mutually_exclusive_group(required=True)
@@ -70,6 +97,8 @@ def main(argv=None) -> int:
     group.add_argument("--list-apps", help="build matrix JSON: print the apps that have a config")
     group.add_argument("--resolve", help="print the app name an identifier resolves to")
     parser.add_argument("--versions", type=int, default=3, help="newest versions to fetch")
+    parser.add_argument("--min-version", default="",
+                        help="skip versions older than this (the one already published)")
     args = parser.parse_args(argv)
     if args.list_apps is not None:
         print(" ".join(matrix_apps(args.list_apps)))
@@ -78,8 +107,10 @@ def main(argv=None) -> int:
         print(resolve_app(args.resolve) or "")
         return 0
     if args.matrix is not None:
+        floors = matrix_floors(args.matrix)
         for app in matrix_apps(args.matrix):
-            main(["--app", app, "--versions", str(args.versions)])
+            main(["--app", app, "--versions", str(args.versions),
+                  "--min-version", floors.get(app, "")])
         return 0
     app = resolve_app(args.app)
     if app is None:
@@ -91,7 +122,8 @@ def main(argv=None) -> int:
         from src import telegram  # needs the project's requirements
 
         config = json.loads(config_path.read_text(encoding="utf-8"))
-        saved = telegram.prefetch(args.app, config, max_versions=args.versions)
+        saved = telegram.prefetch(args.app, config, max_versions=args.versions,
+                                  min_version=args.min_version)
     except Exception as error:
         saved = []
         print(f"::warning::Telegram: fetch failed for {args.app}: {type(error).__name__}")

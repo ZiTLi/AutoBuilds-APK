@@ -493,7 +493,12 @@ def _run_build_once(
         # A download of the right version name but another build (versionCode)
         # is not patch-compatible. Never reuse an unverified or mismatched cache hit.
         wanted_code = utils.preferred_version_code(arch, ver)
-        cached, cached_meta = download_cache.get_apk(app_name, ver, arch, wanted_code)
+        # Files the channel had for this version are already on disk (and the
+        # newest one is tried first): do not start from an older mirror copy.
+        if telegram.has_config(app_name) and telegram.has_builds(app_name, ver):
+            cached, cached_meta = None, None
+        else:
+            cached, cached_meta = download_cache.get_apk(app_name, ver, arch, wanted_code)
         if cached is not None:
             cached_code = utils.downloaded_version_code(cached)
             if wanted_code and cached_code != wanted_code:

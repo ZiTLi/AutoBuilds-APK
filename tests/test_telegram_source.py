@@ -17,7 +17,7 @@ CFG = {"channel": "plusmsgrupdates", "file_pattern": PAT, "scan_limit": 50,
 
 def _msg(name, day, mid):
     file = SimpleNamespace(name=name) if name else None
-    return SimpleNamespace(id=mid, file=file, date=datetime(2026, 12, day, 10, tzinfo=timezone.utc))
+    return SimpleNamespace(id=mid, file=file, document=object(), date=datetime(2026, 12, day, 10, tzinfo=timezone.utc))
 
 
 MESSAGES = [  # newest first, like Telethon's iter_messages
@@ -46,9 +46,9 @@ class FakeClient:
         self.calls.append(("iter", channel, limit))
         return iter(MESSAGES)
 
-    def download_media(self, message, file=None):
-        Path(file).write_bytes(b"PK fake apk")
-        return file
+    def download_file(self, location, out, part_size_kb=None, file_size=None):
+        assert part_size_kb == 512
+        out.write(b"PK fake apk")
 
 
 @pytest.fixture
@@ -279,3 +279,11 @@ def test_build_signature_changes_with_new_build(fake_client, tmp_path, monkeypat
     sig = telegram.build_signature("plus-messenger", "13.4.6.0")
     assert "22828" in sig and "22800" in sig
     assert telegram.build_signature("plus-messenger", "9.9.9.9") == ""
+
+
+def test_prefetch_skips_versions_older_than_published(fake_client, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert telegram.prefetch("plus-messenger", CFG, max_versions=3, min_version="13.4.6.0") == [
+        "13.4.6.0", "13.4.6.0"]
+    assert telegram.has_builds("plus-messenger", "13.4.6.0")
+    assert not telegram.has_builds("plus-messenger", "13.4.3.0")
