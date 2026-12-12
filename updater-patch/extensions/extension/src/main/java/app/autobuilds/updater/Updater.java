@@ -808,7 +808,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /** Opens a connection and follows redirects, including https -> http ones Java refuses. */
+    /** Opens a connection and follows redirects without allowing HTTPS-to-HTTP downgrades. */
     private static HttpURLConnection open(String url) throws IOException {
         return open(url, "GET");
     }
@@ -824,7 +824,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
             if (System.currentTimeMillis() > deadline) {
                 throw new java.net.SocketTimeoutException("Server did not answer in time");
             }
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            URL current = new URL(url);
+            HttpURLConnection c = (HttpURLConnection) current.openConnection();
             c.setRequestMethod(method);
             c.setConnectTimeout(TIMEOUT_MS);
             c.setReadTimeout(TIMEOUT_MS);
@@ -837,7 +838,15 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 String location = c.getHeaderField("Location");
                 c.disconnect();
                 if (location == null) throw new IOException("HTTP " + code + " without Location");
-                url = new URL(new URL(url), location).toString();
+                URL next = new URL(current, location);
+                String nextProto = next.getProtocol();
+                if (!"https".equalsIgnoreCase(nextProto) && !"http".equalsIgnoreCase(nextProto)) {
+                    throw new IOException("Unsupported redirect scheme: " + nextProto);
+                }
+                if ("https".equalsIgnoreCase(current.getProtocol()) && "http".equalsIgnoreCase(nextProto)) {
+                    throw new IOException("Refusing HTTPS to HTTP redirect");
+                }
+                url = next.toString();
                 continue;
             }
             if (code != 200 && !(from > 0 && code == 206)) {
@@ -987,7 +996,7 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         Log.i(TAG, "Verified " + info.packageName + " " + info.versionName);
     }
 
-    /** False only when both signatures are readable and differ (Android would refuse the update). */
+    /** True only when both signatures are readable and match (fail-closed on errors). */
     @SuppressWarnings("deprecation")
     private boolean sameSigner(File apk) {
         try {
@@ -996,10 +1005,11 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                     pm.getPackageInfo(app.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
             PackageInfo other = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNATURES);
             android.content.pm.Signature[] theirs = other == null ? null : other.signatures;
-            if (mine == null || theirs == null || mine.length == 0 || theirs.length == 0) return true;
+            if (mine == null || theirs == null || mine.length == 0 || theirs.length == 0) return false;
             return java.util.Arrays.equals(mine, theirs);
         } catch (Throwable t) {
-            return true;
+            Log.w(TAG, "Cannot verify APK signature", t);
+            return false;
         }
     }
 
