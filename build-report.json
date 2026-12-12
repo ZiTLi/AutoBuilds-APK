@@ -218,31 +218,6 @@
         "patches-behind-release: 2.6.0-dev.9 < 2.6.0-dev.10"
       ]
     },
-    "samsung-notes|notes-morphe-patches|prerelease": {
-      "app": "samsung-notes",
-      "source": "notes-morphe-patches",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-11T14:54:27Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "4.4.48.15",
-        "patch_version": "1.4.0",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "4.4.48.15",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "soundcloud|2kshoka|prerelease": {
       "app": "soundcloud",
       "source": "2kshoka",
@@ -881,31 +856,6 @@
       "reasons": [
         "patch-source-updated",
         "patches-behind-release: 1.103.0-dev.1 < 1.103.0-dev.3"
-      ]
-    },
-    {
-      "app": "samsung-notes",
-      "source": "notes-morphe-patches",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-11T14:54:27Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "4.4.48.15",
-        "patch_version": "1.4.0",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "4.4.48.15",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
       ]
     },
     {
@@ -1858,31 +1808,6 @@
       "newest": {
         "patch_version": "0.0.11",
         "app_version": "355.10",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
-      ]
-    },
-    {
-      "app": "samsung-notes",
-      "source": "notes-morphe-patches",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T15:25:02Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "4.4.48.15",
-        "patch_version": "1.4.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "4.4.48.15",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
