@@ -137,7 +137,7 @@ class BuildSiteTest(unittest.TestCase):
         build_site.build(self.tmp / "docs", releases)
         page = (self.tmp / "docs" / "feed" / "youtube.html").read_text(encoding="utf-8")
         history = page.split('class="history"', 1)[1]
-        self.assertIn('<span class="badge prerelease">Pre-release</span>', history)
+        self.assertIn('<span class="badge prerelease">Pre</span>', history)
 
     def test_index_lists_every_app_with_download_and_import(self):
         build_site.build(self.tmp / "docs", fake_releases(self.root))
