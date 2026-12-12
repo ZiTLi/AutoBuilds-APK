@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Download an app's APKs from its Telegram channel before the build.
 
-Its own workflow step, the ONLY one that gets the owner's session (TG_SESSION):
-the build step runs third-party patch tools, which could read secrets from
-the build's environment. The build then takes the files from
-telegram-prefetch/<app>/ (src/telegram.py) with no session.
+Runs in its own job (environment "telegram", branch main only), the ONLY one
+that gets the owner's session (TG_SESSION). The build jobs run third-party
+patch tools; they get the files as an artifact (telegram-prefetch/<app>/,
+read by src/telegram.py) and never see a Telegram secret.
 
   python scripts/fetch_telegram_apks.py --app plus-messenger
   (--app also takes a display name or a package ID, as Manual Updater's input)
+  python scripts/fetch_telegram_apks.py --matrix '<build matrix json>'
+  python scripts/fetch_telegram_apks.py --list-apps '<build matrix json>'   # names only, no secrets
+  python scripts/fetch_telegram_apks.py --resolve 'Plus Messenger'          # prints the app name
 
 Apps without apps/telegram/<app>.json: nothing to do. Never fails the run: a
 problem is a ::warning:: and the build tries the other mirrors.
@@ -39,11 +42,39 @@ def resolve_app(identifier: str) -> str | None:
     return None
 
 
+def matrix_apps(matrix_json: str) -> list[str]:
+    """Unique apps of a build matrix (JSON list) that have an apps/telegram config."""
+    try:
+        items = json.loads(matrix_json or "[]")
+    except ValueError:
+        return []
+    apps = []
+    for item in items if isinstance(items, list) else []:
+        app = str(item.get("app_name") or "") if isinstance(item, dict) else ""
+        if app and app not in apps and (telegram.CONFIG_DIR / f"{app}.json").is_file():
+            apps.append(app)
+    return apps
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--app", required=True)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--app")
+    group.add_argument("--matrix", help="build matrix JSON: fetch every app that has a config")
+    group.add_argument("--list-apps", help="build matrix JSON: print the apps that have a config")
+    group.add_argument("--resolve", help="print the app name an identifier resolves to")
     parser.add_argument("--versions", type=int, default=3, help="newest versions to fetch")
     args = parser.parse_args(argv)
+    if args.list_apps is not None:
+        print(" ".join(matrix_apps(args.list_apps)))
+        return 0
+    if args.resolve is not None:
+        print(resolve_app(args.resolve) or "")
+        return 0
+    if args.matrix is not None:
+        for app in matrix_apps(args.matrix):
+            main(["--app", app, "--versions", str(args.versions)])
+        return 0
     app = resolve_app(args.app)
     if app is None:
         print(f"{args.app}: no apps/telegram config; nothing to fetch from Telegram.")

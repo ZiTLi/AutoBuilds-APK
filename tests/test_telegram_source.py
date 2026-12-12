@@ -193,3 +193,38 @@ def test_fetch_script_resolves_identifier(tmp_path, monkeypatch):
     for ident in ("plus-messenger", "Plus Messenger", "org.telegram.plus", " PLUS-MESSENGER "):
         assert resolve(ident) == "plus-messenger", ident
     assert resolve("youtube") is None
+
+
+def test_matrix_and_resolve_helpers(tmp_path, monkeypatch, capsys):
+    import runpy
+    root = Path(__file__).resolve().parents[1]
+    main = runpy.run_path(str(root / "scripts" / "fetch_telegram_apks.py"))["main"]
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "apps" / "telegram").mkdir(parents=True)
+    (tmp_path / "apps" / "telegram" / "plus-messenger.json").write_text(__import__("json").dumps(CFG))
+    matrix = __import__("json").dumps([{"app_name": "youtube"}, {"app_name": "plus-messenger"},
+                                       {"app_name": "plus-messenger"}, "junk"])
+    assert main(["--list-apps", matrix]) == 0
+    assert capsys.readouterr().out.strip() == "plus-messenger"
+    assert main(["--list-apps", "not json"]) == 0 and capsys.readouterr().out.strip() == ""
+    assert main(["--resolve", "Plus Messenger"]) == 0 and capsys.readouterr().out.strip() == "plus-messenger"
+    assert main(["--resolve", "youtube"]) == 0 and capsys.readouterr().out.strip() == ""
+
+
+def test_version_pattern_must_match_the_whole_name():
+    # re.match would accept trailing junk; the whole file name must match.
+    loose = r"beta_plus-.*-(?P<version>\d+(?:\.\d+){3})-\d+\.apk"
+    assert telegram.version_from_name("beta_plus-a-1.2.3.4-5.apk", loose) == "1.2.3.4"
+    assert telegram.version_from_name("beta_plus-a-1.2.3.4-5.apk.exe", loose) is None
+
+
+def test_oversized_files_are_skipped(fake_client, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    big = _msg("beta_plus-armHockey-13.5.0.0-23000.apk", 11, 7)
+    big.file.size = telegram.MAX_FILE_BYTES + 1
+    MESSAGES.insert(0, big)
+    try:
+        assert "13.5.0.0" not in [v for v, _ in telegram.find_messages("plus-messenger", CFG)]
+        assert telegram.prefetch("plus-messenger", CFG, max_versions=3) == ["13.4.6.0", "13.4.3.0"]
+    finally:
+        MESSAGES.remove(big)

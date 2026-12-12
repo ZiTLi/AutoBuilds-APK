@@ -148,3 +148,23 @@ def test_several_apks_go_as_one_album():
     bot = FakeBot()
     _deliver()(bot, "@c", "short", [Path("a.apk"), Path("b.apk")], flood_error=Flood, sleep=lambda s: None)
     assert bot.files == [(["a.apk", "b.apk"], "short", None)] and bot.messages == []
+
+
+def test_apk_path_must_stay_inside_apks_dir(cli, capsys):
+    rec = cli.tmp / "records" / "plus-messenger__plusmessenger__universal.json"
+    data = json.loads(rec.read_text())
+    data["apk"] = "../secret.apk"
+    rec.write_text(json.dumps(data))
+    (cli.tmp / "secret.apk").write_bytes(b"x")
+    assert cli("--dry-run") == 0
+    out = capsys.readouterr().out
+    assert "::warning::" in out and "<b>" not in out
+
+
+def test_inside_helper(tmp_path):
+    inside = runpy.run_path(str(ROOT / "scripts" / "notify_telegram.py"))["_inside"]
+    (tmp_path / "apks").mkdir()
+    assert inside(tmp_path / "apks", "a.apk") == (tmp_path / "apks" / "a.apk").resolve()
+    for bad in ("../a.apk", "/etc/passwd", "sub/../../a.apk", "x/a.apk"):
+        with pytest.raises(ValueError):
+            inside(tmp_path / "apks", bad)

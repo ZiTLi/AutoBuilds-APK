@@ -12,7 +12,7 @@ Configuration: apps/telegram/<app>.json
 
 Secrets (environment): TG_API_ID, TG_API_HASH, TG_SESSION (a Telethon
 StringSession of the owner's account, made with scripts/telegram_login.py).
-In CI only scripts/fetch_telegram_apks.py gets them, in its own step; the
+In CI only scripts/fetch_telegram_apks.py gets them, in its own job; the
 build reads the files it saved in telegram-prefetch/<app>/. Without the
 secrets and without saved files the platform is skipped. The session gives full access to the
 account: it is never printed, logged or written to disk here.
@@ -29,14 +29,15 @@ from pathlib import Path
 
 CONFIG_DIR = Path("apps") / "telegram"
 DEFAULT_SCAN_LIMIT = 200
+MAX_FILE_BYTES = 500 * 1024 * 1024  # larger channel files are ignored
 _SECRET_NAMES = ("TG_SESSION", "TG_API_ID", "TG_API_HASH")
 
-# The session is meant for the "Fetch APK from Telegram" workflow step only
-# (scripts/fetch_telegram_apks.py, prefetch() below); the build step gets no
-# Telegram secrets and reads the saved files. Taking them out of os.environ is
+# The session is meant for the "fetch-telegram" workflow job only
+# (scripts/fetch_telegram_apks.py, prefetch() below); the build jobs get no
+# Telegram secrets and read the saved files (an artifact). Taking them out of os.environ is
 # only an extra guard against passing them to child processes by accident: it
 # does NOT hide them from /proc/<pid>/environ, so never give TG_SESSION to a
-# step that runs third-party tools.
+# job that runs third-party tools.
 _SECRETS = {name: os.environ.pop(name, "").strip() for name in _SECRET_NAMES}
 
 
@@ -52,7 +53,7 @@ def has_config(app_name: str) -> bool:
 def version_from_name(file_name: str, pattern: str) -> str | None:
     if not file_name or not pattern:
         return None
-    match = re.match(pattern, file_name)
+    match = re.fullmatch(pattern, file_name)
     if not match:
         return None
     try:
@@ -110,6 +111,9 @@ def _scan(client, config: dict) -> list[tuple[str, object]]:
     for message in client.iter_messages(config["channel"], limit=limit):
         file = getattr(message, "file", None)
         version = version_from_name(getattr(file, "name", "") or "", pattern) if file else None
+        if version and (getattr(file, "size", 0) or 0) > MAX_FILE_BYTES:
+            logging.warning(f"Telegram: ignoring {file.name}: larger than {MAX_FILE_BYTES // 2**20} MB")
+            continue
         if version and version not in found:
             found[version] = message  # newest first: keep the first (newest) one
     return list(found.items())

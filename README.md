@@ -94,7 +94,7 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 
 | Что | Где |
 |---|---|
-| Ключи (один раз) | GitHub → Settings → Secrets and variables → Actions → **Secrets**: `TG_API_ID`, `TG_API_HASH`, `TG_SESSION`, `TG_BOT_TOKEN` |
+| Ключи (один раз) | `TG_SESSION` — только в **Environment `telegram`** (см. ниже). `TG_API_ID`, `TG_API_HASH`, `TG_BOT_TOKEN` — обычные секреты репозитория (Settings → Secrets and variables → Actions) |
 | Включить / выключить посты, куда постить | [`telegram-notify.json`](telegram-notify.json): `"enabled": true/false`, `"chat": "@AutoBuildsAPK"` |
 | Откуда качать APK | `apps/telegram/<app>.json`: `channel` (без `@`), `file_pattern` (имя файла, группа `version`), `scan_limit` |
 
@@ -103,19 +103,21 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 ### Первая настройка
 
 1. **api_id и api_hash:** [my.telegram.org](https://my.telegram.org) → API development tools → создать приложение. Добавьте секреты `TG_API_ID` и `TG_API_HASH`.
-2. **Сессия (`TG_SESSION`), только на своём компьютере:**
+2. **Environment `telegram`:** Settings → Environments → New environment → `telegram`. В нём: *Deployment branches and tags* → **Selected branches** → только `main`. Секрет `TG_SESSION` кладётся **в этот Environment** (Environment secrets), а не в общие секреты репозитория. Тогда его не получит ни один job, кроме `fetch-telegram`, и ни одна другая ветка.
+3. **Сессия (`TG_SESSION`), только на своём компьютере:**
    ```
    pip install telethon==1.46.0
    python scripts/telegram_login.py
    ```
    Код из Telegram и пароль 2FA вводятся только там. Скопируйте напечатанную строку в секрет `TG_SESSION`, больше её никуда не вставляйте.
-3. **Бот (`TG_BOT_TOKEN`):** [@BotFather](https://t.me/BotFather) → `/newbot`, токен в секрет `TG_BOT_TOKEN`. Добавьте бота **администратором** канала @AutoBuildsAPK с правом публикации.
+4. **Бот (`TG_BOT_TOKEN`):** [@BotFather](https://t.me/BotFather) → `/newbot`, токен в секрет `TG_BOT_TOKEN`. Добавьте бота **администратором** канала @AutoBuildsAPK с правом публикации.
 
 ### Безопасность
 
 - `TG_SESSION` — это вход в ваш **личный** аккаунт, и 2FA её не защищает. Сессия используется только для чтения канала-источника. Посты отправляет бот.
-- Сессию получает только отдельный шаг **Fetch APK from Telegram**. В нём работает только код этого репозитория, и он идёт раньше любых сторонних инструментов. Шаг скачивает APK в `telegram-prefetch/`, а сборка с патчами (там запускаются сторонние CLI и патчи) берёт уже скачанный файл и секретов Telegram не получает. В логи сессия не пишется.
-- **Отозвать:** Telegram → Настройки → Устройства → «AutoBuilds CI» → Завершить сеанс. После этого сделайте новую сессию (шаг 2). Бота отзывают в @BotFather (`/revoke`).
+- Сессию получает только отдельный job **`fetch-telegram`**: своя виртуальная машина, только код этого репозитория, Environment `telegram` только для `main`. Он скачивает APK и отдаёт сборке артефактом. Job со сборкой (там работают сторонние CLI и патчи) секретов Telegram не получает и работает с токеном **только на чтение** (`contents: read`, без сохранённых git-учётных данных). Что нужно записать в репозиторий после ручной сборки (конфигурация нового приложения), коммитит отдельный job `persist-config` после проверки по белому списку путей. В логи сессия не пишется.
+- **Отозвать:** Telegram → Настройки → Устройства → «AutoBuilds CI» → Завершить сеанс. После этого сделайте новую сессию (шаг 3). Бота отзывают в @BotFather (`/revoke`).
+- **Защитите `main`:** Settings → Rules → Rulesets → New branch ruleset → цель `main`: *Restrict deletions*, *Block force pushes*, *Require a pull request before merging*, *Require status checks to pass* (`Validate Build Channels`). В **Bypass list** добавьте **GitHub Actions** (иначе автосборка не сможет коммитить данные в `main`) и себя. Без защиты `main` любой, кто получил запись в репозиторий, может изменить код, который получит сессию.
 - Форки и pull request из форков секретов не получают. Включите Settings → Actions → General → **«Require approval for all external contributors»**.
 - Не вливайте чужие PR, которые меняют `.github/workflows/`, `src/telegram*.py` или `scripts/*telegram*.py`, не прочитав их.
 

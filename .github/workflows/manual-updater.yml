@@ -53,8 +53,73 @@ on:
         default: true
 
 jobs:
+  # Does the requested app take its APK from a Telegram channel? (no secrets)
+  telegram-check:
+    name: Needs Telegram?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      app: ${{ steps.resolve.outputs.app }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Resolve
+        id: resolve
+        env:
+          APP_IDENTIFIER: ${{ inputs.app_identifier }}
+        run: echo "app=$(python3 scripts/fetch_telegram_apks.py --resolve "$APP_IDENTIFIER")" >> "$GITHUB_OUTPUT"
+
+  # The ONLY job with the owner's personal Telegram session. Own machine, this
+  # repository's code only (no third-party patch tools), environment "telegram"
+  # limited to the main branch. Saves the APKs as an artifact for manual-build,
+  # which gets no Telegram secret. Never blocks the build.
+  fetch-telegram:
+    name: Fetch APK from Telegram
+    needs: telegram-check
+    if: needs.telegram-check.outputs.app != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: telegram
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+      - name: Fetch APK from Telegram
+        continue-on-error: true
+        env:
+          APP_NAME: ${{ needs.telegram-check.outputs.app }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+        run: python scripts/fetch_telegram_apks.py --app "$APP_NAME"
+      - name: Upload fetched APKs
+        uses: actions/upload-artifact@v6
+        with:
+          name: telegram-prefetch
+          path: telegram-prefetch/
+          if-no-files-found: ignore
+          retention-days: 1
+
   manual-build:
     name: Build Selected App
+    needs: [telegram-check, fetch-telegram]
+    # fetch-telegram may be skipped or fail: the build then tries other mirrors.
+    if: ${{ !cancelled() && needs.telegram-check.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -67,14 +132,25 @@ jobs:
         ports:
           - 8192:8191
         options: --shm-size=1gb
+    # Third-party patch tools run in this job: read-only token, no stored git
+    # credentials. Anything that must be committed is exported as an artifact
+    # and committed by persist-config / publish-manual-release.
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
         with:
-          persist-credentials: true
+          persist-credentials: false
+
+      - name: Download APKs fetched from Telegram
+        if: needs.telegram-check.outputs.app != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: telegram-prefetch
+          path: ./telegram-prefetch
 
       - name: Install Python
         uses: actions/setup-python@v6
@@ -87,20 +163,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
-      # The ONLY step with the owner's Telegram session, and the first one to
-      # run anything: no third-party patch tool has run in this job yet. It
-      # runs our code only and saves the APKs to telegram-prefetch/; later
-      # steps get no Telegram secrets (src/telegram.py).
-      - name: Fetch APK from Telegram
-        continue-on-error: true
-        timeout-minutes: 10
-        env:
-          APP_IDENTIFIER: ${{ inputs.app_identifier }}
-          TG_API_ID: ${{ secrets.TG_API_ID }}
-          TG_API_HASH: ${{ secrets.TG_API_HASH }}
-          TG_SESSION: ${{ secrets.TG_SESSION }}
-        run: python scripts/fetch_telegram_apks.py --app "$APP_IDENTIFIER"
 
       - name: Setup Java 21
         uses: actions/setup-java@v5
@@ -337,65 +399,18 @@ jobs:
           fi
           echo "Prepared ${#apks[@]} APK(s) and build records."
 
-      - name: Persist app/source configuration after successful build
+      - name: Export app/source configuration for the commit job
         if: success()
-        env:
-          APP_NAME: ${{ steps.resolve-target.outputs.app_name }}
-          SOURCE: ${{ steps.resolve-target.outputs.source }}
-          ARCH: ${{ inputs.architecture }}
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
+        run: python scripts/persist_manual_config.py export --out manual-config
 
-          report = Path("manual-updater-test-preparation.json")
-          if not report.is_file():
-              raise SystemExit("Preparation report is missing; refusing to persist configuration")
-          data = json.loads(report.read_text(encoding="utf-8"))
-          if not data.get("compatibility_validated"):
-              raise SystemExit("Morphe compatibility was not validated; refusing to persist configuration")
-
-          app = os.environ["APP_NAME"]
-          source = os.environ["SOURCE"]
-          arch = os.environ["ARCH"]
-          arch_path = Path("arch-config.json")
-          arch_data = json.loads(arch_path.read_text(encoding="utf-8"))
-          if not isinstance(arch_data, list):
-              raise SystemExit("arch-config.json must be a JSON array")
-          arch_data = [item for item in arch_data
-                       if not (item.get("app_name") == app and item.get("source") == source)]
-          arch_data.append({"app_name": app, "source": source, "arches": [arch]})
-          arch_path.write_text(json.dumps(arch_data, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
-
-          required = [
-              data["source_config"],
-              data["app_config"],
-              data["patch_selection"],
-              data["site_meta_config"],
-              "patch-config.json",
-              "arch-config.json",
-          ]
-          missing = [name for name in required if not Path(name).is_file()]
-          if missing:
-              raise SystemExit("Required generated configuration files are missing: " + ", ".join(missing))
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("files=" + " ".join(required) + chr(10))
-          print("Validated persistent configuration set:")
-          print(chr(10).join(required))
-          PY
-
-          git add $(python -c 'import json; d=json.load(open("manual-updater-test-preparation.json")); print(" ".join([d["source_config"], d["app_config"], d["patch_selection"], d["site_meta_config"], "patch-config.json", "arch-config.json"]))')
-          if git diff --cached --quiet; then
-            echo "No repository configuration changes to commit."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Add verified app configuration: $APP_NAME ($SOURCE)"
-            bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
-            echo "Successfully committed verified app/source configuration."
-          fi
+      - name: Upload app/source configuration
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: manual-config
+          path: manual-config/
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Compute Download Cache Key
         id: dl-key
@@ -421,9 +436,52 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # Commits the verified configuration of a newly added app. Own job with write
+  # access and no third-party code: it only applies a whitelisted, validated set
+  # of files from the build job (scripts/persist_manual_config.py).
+  persist-config:
+    name: Commit app/source configuration
+    needs: manual-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Download app/source configuration
+        uses: actions/download-artifact@v7
+        with:
+          name: manual-config
+          path: ./manual-config
+
+      - name: Validate and commit
+        env:
+          APP_NAME: ${{ needs.manual-build.outputs.app_name }}
+          SOURCE: ${{ needs.manual-build.outputs.source }}
+          ARCH: ${{ inputs.architecture }}
+        run: |
+          set -euo pipefail
+          python3 scripts/persist_manual_config.py persist --src ./manual-config \
+            --app "$APP_NAME" --source "$SOURCE" --arch "$ARCH" > persisted-files.txt
+          cat persisted-files.txt
+          xargs git add -- < persisted-files.txt
+          if git diff --cached --quiet; then
+            echo "No repository configuration changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add verified app configuration: $APP_NAME ($SOURCE)"
+            bash scripts/git_push_retry.sh "${GITHUB_REF_NAME}"
+            echo "Successfully committed verified app/source configuration."
+          fi
+
   publish-manual-release:
     name: Publish Dedicated App Release and Sync Obtainium
-    needs: manual-build
+    needs: [manual-build, persist-config]
     if: inputs.publish_release == true
     runs-on: ubuntu-latest
     timeout-minutes: 35

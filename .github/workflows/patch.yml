@@ -56,6 +56,7 @@ jobs:
       carry_count: ${{ steps.check.outputs.carry_count }}
       incremental: ${{ steps.check.outputs.incremental }}
       matrix: ${{ steps.read-matrix.outputs.matrix }}
+      telegram_apps: ${{ steps.telegram-apps.outputs.apps }}
 
     steps:
       - name: Checkout Repository
@@ -223,10 +224,69 @@ jobs:
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "Matrix: $MATRIX" | head -c 1000
 
+      # Names only (no secrets): which planned apps take their APK from Telegram.
+      - name: Apps that need Telegram
+        id: telegram-apps
+        if: steps.check.outputs.has_updates == 'true'
+        env:
+          MATRIX: ${{ steps.read-matrix.outputs.matrix }}
+        run: |
+          echo "apps=$(python scripts/fetch_telegram_apks.py --list-apps "$MATRIX")" >> "$GITHUB_OUTPUT"
+
+  # The ONLY job with the owner's personal Telegram session. Own machine, runs
+  # this repository's code only (no third-party patch tools), environment
+  # "telegram" limited to the main branch. Saves the APKs as an artifact for
+  # the build jobs. Never blocks the build: without it they use other mirrors.
+  fetch-telegram:
+    name: Fetch APKs from Telegram
+    needs: check-updates
+    if: needs.check-updates.outputs.has_updates == 'true' && needs.check-updates.outputs.telegram_apps != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: telegram
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.11
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch APKs from Telegram
+        continue-on-error: true
+        env:
+          MATRIX: ${{ needs.check-updates.outputs.matrix }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+        run: python scripts/fetch_telegram_apks.py --matrix "$MATRIX"
+
+      - name: Upload fetched APKs
+        uses: actions/upload-artifact@v6
+        with:
+          name: telegram-prefetch
+          path: telegram-prefetch/
+          if-no-files-found: ignore
+          retention-days: 1
+
   build-apps:
     name: Build Applications
-    needs: check-updates
-    if: needs.check-updates.outputs.has_updates == 'true'
+    needs: [check-updates, fetch-telegram]
+    # fetch-telegram may be skipped or fail: the build then tries other mirrors.
+    if: >-
+      !cancelled() &&
+      needs.check-updates.result == 'success' &&
+      needs.check-updates.outputs.has_updates == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -318,19 +378,16 @@ jobs:
           restore-keys: |
             downloads-apks-${{ matrix.app_name }}-${{ matrix.source }}-
 
-      # The ONLY step with the owner's Telegram session: it runs our code only
-      # and saves the APKs to telegram-prefetch/. The build step below runs
-      # third-party patch tools and gets no Telegram secrets (src/telegram.py).
-      - name: Fetch APK from Telegram
+      # APKs fetched from Telegram by the separate fetch-telegram job (the only
+      # job with the owner's session). This job runs third-party patch tools and
+      # gets no Telegram secret; src/telegram.py reads these files.
+      - name: Download APKs fetched from Telegram
         if: hashFiles(format('apps/telegram/{0}.json', matrix.app_name)) != ''
         continue-on-error: true
-        timeout-minutes: 10
-        env:
-          APP_NAME: ${{ matrix.app_name }}
-          TG_API_ID: ${{ secrets.TG_API_ID }}
-          TG_API_HASH: ${{ secrets.TG_API_HASH }}
-          TG_SESSION: ${{ secrets.TG_SESSION }}
-        run: python scripts/fetch_telegram_apks.py --app "$APP_NAME"
+        uses: actions/download-artifact@v7
+        with:
+          name: telegram-prefetch
+          path: ./telegram-prefetch
 
       - name: Build APK
         env:

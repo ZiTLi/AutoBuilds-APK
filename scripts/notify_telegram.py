@@ -100,6 +100,15 @@ def _deliver(client, chat: str, text: str, files: list[Path], *, flood_error, sl
         flood_error, sleep)
 
 
+def _inside(directory: Path, name: str) -> Path:
+    """directory/name, refusing a name that leaves the directory (the records
+    come from a build job that runs third-party tools)."""
+    path = (directory / name).resolve()
+    if path.parent != directory.resolve():
+        raise ValueError(f"APK name outside the APK folder: {name!r}")
+    return path
+
+
 def _send(chat: str, text: str, files: list[Path]) -> None:
     """Log in as the bot (MTProto: files up to 2 GB) and deliver the post."""
     from telethon.errors import FloodWaitError
@@ -141,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
         if not has_changes(before, after):
             print(f"Telegram: nothing changed for {app}/{source} since the last post; not posted.")
             return 0
-        files = [args.apks_dir / r["apk"] for r in records]
+        files = [_inside(args.apks_dir, r["apk"]) for r in records]
         missing = [f.name for f in files if not f.is_file()]
         if missing:
             warn(f"APK not found for {app}/{source}: {', '.join(missing)}; nothing posted")
