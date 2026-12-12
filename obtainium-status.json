@@ -56,14 +56,6 @@
     "display_name": "Soundcloud"
   },
   {
-    "id": "com.google.android.apps.magazines.morphe",
-    "slug": "google-news",
-    "app_name": "google-news",
-    "source": "waylo",
-    "channel": "prerelease",
-    "display_name": "Google News"
-  },
-  {
     "id": "org.telegram.messenger",
     "slug": "telegram",
     "app_name": "telegram",

@@ -76,30 +76,6 @@
         "patches-behind-release: 1.106.1 < 1.107.1-dev.2"
       ]
     },
-    "google-news|waylo|prerelease": {
-      "app": "google-news",
-      "source": "waylo",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:24Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "5.163.0.947799485",
-        "patch_version": "1.4.0"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "5.163.0.947799485",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "google-photos|akash-sriram|release": {
       "app": "google-photos",
       "source": "akash-sriram",
@@ -806,30 +782,6 @@
       ]
     },
     {
-      "app": "google-news",
-      "source": "waylo",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:24Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "5.163.0.947799485",
-        "patch_version": "1.4.0"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "5.163.0.947799485",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
       "app": "telegram",
       "source": "rahul9999xda",
       "channel": "prerelease",
@@ -1440,30 +1392,6 @@
       "newest": {
         "patch_version": "3.4.0-dev.5",
         "app_version": "26.47.6",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
-      "app": "google-news",
-      "source": "waylo",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T14:52:41Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "5.163.0.947799485",
-        "patch_version": "1.4.0"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "5.163.0.947799485",
         "cli": "morphe-desktop 2.7.0"
       },
       "behind": [],
@@ -2347,31 +2275,6 @@
       "newest": {
         "patch_version": "1.23.1",
         "app_version": "7.23.build134",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
-      ]
-    },
-    {
-      "app": "google-news",
-      "source": "waylo",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T15:23:55Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "5.163.0.947799485",
-        "patch_version": "1.4.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.4.0",
-        "app_version": "5.163.0.947799485",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],

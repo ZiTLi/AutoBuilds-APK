@@ -43,12 +43,6 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "google-news",
-      "source": "waylo",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "telegram",
       "source": "rahul9999xda",
       "channel": "prerelease",
