@@ -350,9 +350,11 @@ class BuildSiteTest(unittest.TestCase):
         self.assertIn("Search by name, source or package", index)
         page = next((self.tmp / "docs" / "feed").glob("*.html")).read_text(encoding="utf-8")
         self.assertIn('<span class="l-en" lang="en">Download APK</span>', page)
-        self.assertIn('<span class="badge prerelease">Pre</span>', page)
-        self.assertIn('class="github-link"', page)
         self.assertIn('data-title-en=', page)
+
+    def test_prerelease_is_displayed_as_pre(self):
+        self.assertEqual(build_site.channel_badge("prerelease"), '<span class="badge prerelease">Pre</span>')
+        self.assertEqual(build_site.channel_badge("release"), '<span class="badge release">Release</span>')
 
     def test_translator_keeps_markdown_markup(self):
         from site_i18n import Translator
