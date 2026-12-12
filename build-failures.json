@@ -8,6 +8,457 @@
     "kind": "download",
     "failed_patches": [],
     "error": "no mirror had this app version",
+    "at": "2026-12-11T18:48:29Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 160,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T18:47:51Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 160,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.1",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T18:47:23Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 160,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.2",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T18:46:54Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 160,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.3",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T18:46:07Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 160,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.5.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T15:00:07Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T14:59:14Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.1",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T14:57:49Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.2",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T14:57:04Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.3",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-11T14:55:44Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.0",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-11T14:53:55Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.1",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-11T14:53:46Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.2",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-11T14:53:37Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.3",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-11T14:53:27Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 159,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.3"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.5.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-10T17:26:22Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 158,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-10T17:25:41Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 158,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.1",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-10T17:24:59Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 158,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.2",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-10T17:24:18Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 158,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.3",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-10T17:23:48Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 158,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.0",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-10T17:22:46Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": true,
+    "run_number": 158,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.0"
+    ]
+  },
+  {
+    "app": "google-maps",
+    "source": "kazexor",
+    "channel": "prerelease",
+    "app_version": null,
+    "patch_version": null,
+    "kind": "other",
+    "failed_patches": [],
+    "error": "UnknownPatchCompatibilityError: Cannot determine patch-compatible versions for google-maps (package com.google.android.apps.maps): the patch bundle reports no supported versions for it, or the CLI could not be queried. Refusing to fall back to latest to avoid shipping a build with silently skipped p",
+    "at": "2026-12-10T17:21:39Z",
+    "cli": "morphe-desktop 2.6.3",
+    "remembered": false,
+    "run_number": 158,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 1.82.1 < 1.97.0-dev.2"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.5.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
     "at": "2026-12-09T15:39:40Z",
     "cli": "morphe-desktop 2.6.3",
     "remembered": false,

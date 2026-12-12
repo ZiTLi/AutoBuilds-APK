@@ -37,49 +37,6 @@
       "last_channel": "release"
     },
     {
-      "app_name": "youtube-music",
-      "source": "morphe",
-      "slug": "youtube-music-morphe",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
-      "app_name": "pinterest",
-      "source": "hushpinterest",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
-      "app_name": "soundcloud",
-      "source": "2kshoka",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
-      "app_name": "google-news",
-      "source": "waylo",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
-      "app_name": "telegram",
-      "source": "rahul9999xda",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
-      "app_name": "x-new",
-      "source": "piko-dev",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
-      "app_name": "google-maps",
-      "source": "bearinmindcat",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "twitch",
       "source": "lurk",
       "channel": "prerelease",
@@ -138,14 +95,14 @@
       "last_channel": "prerelease"
     },
     {
-      "app_name": "samsung-notes",
-      "source": "notes-morphe-patches",
+      "app_name": "discord",
+      "source": "bettercord-patches",
       "channel": "prerelease",
       "last_channel": "prerelease"
     },
     {
-      "app_name": "discord",
-      "source": "bettercord-patches",
+      "app_name": "github",
+      "source": "fakh-patches",
       "channel": "prerelease",
       "last_channel": "prerelease"
     }

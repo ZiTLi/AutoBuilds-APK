@@ -42,55 +42,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)rar-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])rar-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "app.morphe.android.apps.youtube.music",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube-music-morphe.html",
-    "author": "ZiTLi",
-    "name": "YouTube Music (morphe)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)youtube\\\\-music\\\\-morphe-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])youtube\\\\-music\\\\-morphe-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
-    "id": "com.pinterest",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/pinterest.html",
-    "author": "ZiTLi",
-    "name": "Pinterest",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)pinterest-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])pinterest-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
-    "id": "com.soundcloud.android",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/soundcloud.html",
-    "author": "ZiTLi",
-    "name": "Soundcloud",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)soundcloud-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])soundcloud-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
-    "id": "com.google.android.apps.magazines.morphe",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-news.html",
-    "author": "ZiTLi",
-    "name": "Google News",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-news-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-news-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
-    "id": "org.telegram.messenger",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/telegram.html",
-    "author": "ZiTLi",
-    "name": "Telegram",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)telegram-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])telegram-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
-    "id": "com.twitter.android",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/x-new.html",
-    "author": "ZiTLi",
-    "name": "X New",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)x\\\\-new-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])x\\\\-new-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
-    "id": "org.ungoogled.android.apps.maps",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-maps.html",
-    "author": "ZiTLi",
-    "name": "Google Maps",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-maps-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-maps-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "tv.twitch.android.app",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/twitch.html",
     "author": "ZiTLi",
@@ -140,7 +91,7 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)tiktok\\\\-hushfeed-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])tiktok\\\\-hushfeed-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "app.zaxor.android.apps.maps",
+    "id": "com.google.android.apps.maps.x0r",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-maps-kazexor.html",
     "author": "ZiTLi",
     "name": "Google Maps (kazexor)",
@@ -154,17 +105,17 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)osmand-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])osmand-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.samsung.android.app.notes",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/samsung-notes.html",
-    "author": "ZiTLi",
-    "name": "Samsung Notes",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)samsung\\\\-notes-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])samsung\\\\-notes-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.discord",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/discord.html",
     "author": "ZiTLi",
     "name": "Discord",
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)discord-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])discord-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
+    "id": "com.github.android",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/github.html",
+    "author": "ZiTLi",
+    "name": "Github",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)github-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])github-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]

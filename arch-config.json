@@ -1,12 +1,5 @@
 [
   {
-    "app_name": "youtube-music",
-    "source": "morphe",
-    "arches": [
-      "universal"
-    ]
-  },
-  {
     "app_name": "google-photos",
     "source": "rookie",
     "arches": [
@@ -59,15 +52,15 @@
     ]
   },
   {
-    "app_name": "samsung-notes",
-    "source": "notes-morphe-patches",
+    "app_name": "discord",
+    "source": "bettercord-patches",
     "arches": [
       "universal"
     ]
   },
   {
-    "app_name": "discord",
-    "source": "bettercord-patches",
+    "app_name": "github",
+    "source": "fakh-patches",
     "arches": [
       "universal"
     ]

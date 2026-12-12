@@ -92,7 +92,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "18"
+ASSET_VERSION = "19"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -653,7 +653,7 @@ def topbar(depth, back=False, status_html=""):
             else f'<a class="brand" href="{prefix}">AutoBuilds</a>')
     return f"""<header class="topbar"><div class="wrap">
  {left}
- <nav><a href="{prefix}#help">{T("Как установить", "How to install")}</a>{status_html}<a href="{REPO_URL}" rel="noopener">GitHub</a>
+ <nav><a href="{prefix}#help">{T("Как установить", "How to install")}</a>{status_html}<a class="github-link" href="{REPO_URL}" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.67-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.77 2.09 3.19 1.58.1-.72.39-1.21.7-1.49-2.47-.28-5.07-1.24-5.07-5.51 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.11-1.45 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.28-2.6 5.23-5.08 5.5.4.35.75 1.02.75 2.06V22c0 .29.2.63.76.52A11.1 11.1 0 0 0 12 .9Z"/></svg></a>
   <button type="button" class="lang-toggle" id="lang-toggle" {I18N(title=["English", "Русский"], **{"aria-label": ["Switch to English", "Переключить на русский"]})}>{T("EN", "РУ")}</button>
   <button type="button" class="theme-toggle" id="theme-toggle" {I18N(title=["Светлая или тёмная тема", "Light or dark theme"], **{"aria-label": ["Переключить тему", "Toggle theme"]})}>
    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
@@ -713,14 +713,14 @@ def repeat_note(same_patches, older):
 
 
 def channel_badge(channel: str) -> str:
-    """Badge of a publication channel: "Release" or "Pre-release"."""
+    """Badge of a publication channel: "Release" or "Pre"."""
     if channel_id(channel) == "prerelease":
-        return '<span class="badge prerelease">Pre-release</span>'
+        return '<span class="badge prerelease">Pre</span>'
     return '<span class="badge release">Release</span>'
 
 
 def prerelease_badge(channel: str) -> str:
-    """" Pre-release" badge after a name; nothing for the Release channel."""
+    """" Pre" badge after a name; nothing for the Release channel."""
     return " " + channel_badge("prerelease") if channel_id(channel) == "prerelease" else ""
 
 
@@ -898,7 +898,7 @@ def index_page(apps, categories, categories_en=None, failures=None, status_html=
   <div class="seg" role="group" {I18N(**{"aria-label": ["Канал", "Channel"]})}>
    <button type="button" class="seg-btn active" data-channel="">{T("Все", "All")}</button>
    <button type="button" class="seg-btn" data-channel="release">Release</button>
-   <button type="button" class="seg-btn" data-channel="prerelease">Pre-release</button>
+   <button type="button" class="seg-btn" data-channel="prerelease">Pre</button>
   </div>
   <select id="source" {I18N(**{"aria-label": ["Источник патчей", "Patch source"]})}><option value="" {I18N(text=["Источники", "All sources"])}>Источники</option>{src_opts}</select>
   <select id="sort" {I18N(**{"aria-label": ["Сортировка", "Sort"]})}><option value="date" {I18N(text=["Новые", "Newest first"])}>Новые</option><option value="name" {I18N(text=["По имени", "By name"])}>По имени</option></select>
@@ -1142,7 +1142,7 @@ BUILD_RESULTS = {
     "skipped": ("Без изменений", "No changes"),
     "failed": ("Ошибка", "Failed"),
 }
-FEED_DAYS = 3        # days shown open in the feed
+FEED_DAYS = 0        # days shown open in the feed (0: always collapsed)
 FEED_MAX_DAYS = 30   # days kept in the feed at all
 
 
@@ -1286,7 +1286,7 @@ def build_feed(events):
             if ev["status"] == "skipped":
                 skipped.setdefault(_feed_identity((ev.get("app") or {}).get("app") or ev["label"], ev["source"], ev["channel"]), ev)
         if skipped:
-            names = ", ".join(_event_title(ev) for ev in skipped.values())
+            names = "".join(f'<span class="bh-skip-app">{_event_title(ev)}</span>' for ev in skipped.values())
             rows += (f'<li class="build-history-item skipped"><div class="bh-head">'
                      f'<span class="build-result skipped">{T("Проверены, новых версий нет", "Checked, nothing new")}</span></div>'
                      f'<div class="build-history-meta bh-skipped">{names}</div></li>')

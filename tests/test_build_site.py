@@ -137,7 +137,7 @@ class BuildSiteTest(unittest.TestCase):
         build_site.build(self.tmp / "docs", releases)
         page = (self.tmp / "docs" / "feed" / "youtube.html").read_text(encoding="utf-8")
         history = page.split('class="history"', 1)[1]
-        self.assertIn('<span class="badge prerelease">Pre-release</span>', history)
+        self.assertIn('<span class="badge prerelease">Pre</span>', history)
 
     def test_index_lists_every_app_with_download_and_import(self):
         build_site.build(self.tmp / "docs", fake_releases(self.root))
@@ -342,11 +342,19 @@ class BuildSiteTest(unittest.TestCase):
         build_site.build(self.tmp / "docs", fake_releases(self.root))
         index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="lang-toggle"', index)
+        self.assertIn('class="github-link"', index)
+        self.assertIn('aria-label="GitHub"', index)
+        self.assertIn('data-channel="prerelease">Pre</button>', index)
+        self.assertNotIn(">Pre-release</button>", index)
         self.assertIn('<span class="l-ru" lang="ru">Скачать</span><span class="l-en" lang="en">Download</span>', index)
         self.assertIn("Search by name, source or package", index)
         page = next((self.tmp / "docs" / "feed").glob("*.html")).read_text(encoding="utf-8")
         self.assertIn('<span class="l-en" lang="en">Download APK</span>', page)
         self.assertIn('data-title-en=', page)
+
+    def test_prerelease_is_displayed_as_pre(self):
+        self.assertEqual(build_site.channel_badge("prerelease"), '<span class="badge prerelease">Pre</span>')
+        self.assertEqual(build_site.channel_badge("release"), '<span class="badge release">Release</span>')
 
     def test_translator_keeps_markdown_markup(self):
         from site_i18n import Translator

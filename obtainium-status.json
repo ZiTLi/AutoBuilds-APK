@@ -48,62 +48,6 @@
     "display_name": "Rar"
   },
   {
-    "id": "app.morphe.android.apps.youtube.music",
-    "slug": "youtube-music-morphe",
-    "app_name": "youtube-music",
-    "source": "morphe",
-    "channel": "prerelease",
-    "display_name": "YouTube Music (morphe)"
-  },
-  {
-    "id": "com.pinterest",
-    "slug": "pinterest",
-    "app_name": "pinterest",
-    "source": "hushpinterest",
-    "channel": "prerelease",
-    "display_name": "Pinterest"
-  },
-  {
-    "id": "com.soundcloud.android",
-    "slug": "soundcloud",
-    "app_name": "soundcloud",
-    "source": "2kshoka",
-    "channel": "prerelease",
-    "display_name": "Soundcloud"
-  },
-  {
-    "id": "com.google.android.apps.magazines.morphe",
-    "slug": "google-news",
-    "app_name": "google-news",
-    "source": "waylo",
-    "channel": "prerelease",
-    "display_name": "Google News"
-  },
-  {
-    "id": "org.telegram.messenger",
-    "slug": "telegram",
-    "app_name": "telegram",
-    "source": "rahul9999xda",
-    "channel": "prerelease",
-    "display_name": "Telegram"
-  },
-  {
-    "id": "com.twitter.android",
-    "slug": "x-new",
-    "app_name": "x-new",
-    "source": "piko-dev",
-    "channel": "prerelease",
-    "display_name": "X New"
-  },
-  {
-    "id": "org.ungoogled.android.apps.maps",
-    "slug": "google-maps",
-    "app_name": "google-maps",
-    "source": "bearinmindcat",
-    "channel": "prerelease",
-    "display_name": "Google Maps"
-  },
-  {
     "id": "tv.twitch.android.app",
     "slug": "twitch",
     "app_name": "twitch",
@@ -160,7 +104,7 @@
     "display_name": "TikTok (hushfeed)"
   },
   {
-    "id": "app.zaxor.android.apps.maps",
+    "id": "com.google.android.apps.maps.x0r",
     "slug": "google-maps-kazexor",
     "app_name": "google-maps",
     "source": "kazexor",
@@ -176,19 +120,19 @@
     "display_name": "Osmand"
   },
   {
-    "id": "com.samsung.android.app.notes",
-    "slug": "samsung-notes",
-    "app_name": "samsung-notes",
-    "source": "notes-morphe-patches",
-    "channel": "prerelease",
-    "display_name": "Samsung Notes"
-  },
-  {
     "id": "com.discord",
     "slug": "discord",
     "app_name": "discord",
     "source": "bettercord-patches",
     "channel": "prerelease",
     "display_name": "Discord"
+  },
+  {
+    "id": "com.github.android",
+    "slug": "github",
+    "app_name": "github",
+    "source": "fakh-patches",
+    "channel": "prerelease",
+    "display_name": "Github"
   }
 ]

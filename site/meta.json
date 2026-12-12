@@ -45,9 +45,6 @@
   "rar": {
     "category": "Утилиты"
   },
-  "soundcloud": {
-    "category": "Видео и музыка"
-  },
   "spotify": {
     "category": "Видео и музыка"
   },
@@ -75,16 +72,7 @@
   "threads": {
     "category": "Соцсети и общение"
   },
-  "x-new": {
-    "category": "Соцсети и общение"
-  },
   "tumblr": {
-    "category": "Соцсети и общение"
-  },
-  "pinterest": {
-    "category": "Соцсети и общение"
-  },
-  "telegram": {
     "category": "Соцсети и общение"
   },
   "viber": {
@@ -282,19 +270,16 @@
   "gamehub": {
     "category": "Утилиты"
   },
-  "google-news": {
-    "category": "Другое"
-  },
   "trakt": {
     "category": "Видео и музыка"
   },
   "pokecardex": {
     "category": "Другое"
   },
-  "samsung-notes": {
+  "discord": {
     "category": "Другое"
   },
-  "discord": {
+  "github": {
     "category": "Другое"
   }
 }
