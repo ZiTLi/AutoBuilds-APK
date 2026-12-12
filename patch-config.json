@@ -105,6 +105,11 @@
       "source": "bettercord-patches",
       "channel": "prerelease",
       "last_channel": "prerelease"
+    },
+    {
+      "app_name": "github",
+      "source": "fakh-patches",
+      "channel": "prerelease"
     }
   ]
 }
