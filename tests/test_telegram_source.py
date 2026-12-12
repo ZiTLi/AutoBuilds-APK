@@ -228,3 +228,23 @@ def test_oversized_files_are_skipped(fake_client, tmp_path, monkeypatch):
         assert telegram.prefetch("plus-messenger", CFG, max_versions=3) == ["13.4.6.0", "13.4.3.0"]
     finally:
         MESSAGES.remove(big)
+
+
+def test_resolve_and_list_apps_need_only_the_standard_library(tmp_path):
+    """telegram-check runs before pip install: no third-party import may happen."""
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    (tmp_path / "apps" / "telegram").mkdir(parents=True)
+    (tmp_path / "apps" / "telegram" / "plus-messenger.json").write_text(__import__("json").dumps(CFG))
+    blocker = ("import sys\n"
+               "class B:\n"
+               "    def find_spec(self, name, path=None, target=None):\n"
+               "        if name.split('.')[0] in ('curl_cffi', 'github', 'telethon', 'requests', 'src'):\n"
+               "            raise ImportError('blocked ' + name)\n"
+               "sys.meta_path.insert(0, B())\n"
+               "import runpy\n"
+               f"sys.argv = ['x', '--resolve', 'Plus Messenger']\n"
+               f"runpy.run_path({str(root / 'scripts' / 'fetch_telegram_apks.py')!r}, run_name='__main__')\n")
+    done = subprocess.run([sys.executable, "-c", blocker], cwd=tmp_path, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "plus-messenger"

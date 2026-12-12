@@ -23,7 +23,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src import telegram  # noqa: E402
+# Same folder as src.CONFIG_DIR. This module must import with the
+# standard library only: --resolve and --list-apps run in jobs before any
+# "pip install" (importing the src package needs curl_cffi and PyGithub).
+CONFIG_DIR = Path("apps") / "telegram"
 
 
 def resolve_app(identifier: str) -> str | None:
@@ -31,9 +34,9 @@ def resolve_app(identifier: str) -> str | None:
     ("Plus Messenger") or a package ID; None when there is none."""
     ident = identifier.strip()
     name = ident.lower().replace(" ", "-")
-    if (telegram.CONFIG_DIR / f"{name}.json").is_file():
+    if (CONFIG_DIR / f"{name}.json").is_file():
         return name
-    for path in sorted(telegram.CONFIG_DIR.glob("*.json")):
+    for path in sorted(CONFIG_DIR.glob("*.json")):
         try:
             if json.loads(path.read_text(encoding="utf-8")).get("package") == ident:
                 return path.stem
@@ -51,7 +54,7 @@ def matrix_apps(matrix_json: str) -> list[str]:
     apps = []
     for item in items if isinstance(items, list) else []:
         app = str(item.get("app_name") or "") if isinstance(item, dict) else ""
-        if app and app not in apps and (telegram.CONFIG_DIR / f"{app}.json").is_file():
+        if app and app not in apps and (CONFIG_DIR / f"{app}.json").is_file():
             apps.append(app)
     return apps
 
@@ -80,15 +83,17 @@ def main(argv=None) -> int:
         print(f"{args.app}: no apps/telegram config; nothing to fetch from Telegram.")
         return 0
     args.app = app
-    config_path = telegram.CONFIG_DIR / f"{app}.json"
+    config_path = CONFIG_DIR / f"{app}.json"
     try:
+        from src import telegram  # needs the project's requirements
+
         config = json.loads(config_path.read_text(encoding="utf-8"))
         saved = telegram.prefetch(args.app, config, max_versions=args.versions)
     except Exception as error:
         saved = []
         print(f"::warning::Telegram: fetch failed for {args.app}: {type(error).__name__}")
     if saved:
-        print(f"Telegram: fetched {args.app} {', '.join(saved)} into {telegram.prefetch_dir() / args.app}")
+        print(f"Telegram: fetched {args.app} {', '.join(saved)}")
     else:
         print(f"::warning::Telegram: nothing fetched for {args.app}; the build tries the other mirrors.")
     return 0

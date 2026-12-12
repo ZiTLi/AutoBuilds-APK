@@ -240,7 +240,7 @@ jobs:
   fetch-telegram:
     name: Fetch APKs from Telegram
     needs: check-updates
-    if: needs.check-updates.outputs.has_updates == 'true' && needs.check-updates.outputs.telegram_apps != ''
+    if: github.ref == 'refs/heads/main' && needs.check-updates.outputs.has_updates == 'true' && needs.check-updates.outputs.telegram_apps != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: telegram
@@ -256,11 +256,18 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: 3.11
-          cache: 'pip'
-          cache-dependency-path: requirements.txt
+          # No pip cache here: this job holds secrets or a write token, and caches
+          # written by build jobs (third-party tools) must never be restored into it.
 
       - name: Install Dependencies
         run: pip install -r requirements.txt
+
+      - name: Prepare artifact folder
+        # The upload always happens (marker file): the artifact name is then
+        # taken by this job and no other job can publish a "telegram-prefetch".
+        run: |
+          mkdir -p telegram-prefetch
+          echo "fetched $(date -u +%FT%TZ)" > telegram-prefetch/fetched.txt
 
       - name: Fetch APKs from Telegram
         continue-on-error: true
@@ -276,7 +283,7 @@ jobs:
         with:
           name: telegram-prefetch
           path: telegram-prefetch/
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 1
 
   build-apps:
@@ -657,8 +664,8 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: requirements.txt
+          # No pip cache here: this job holds secrets or a write token, and caches
+          # written by build jobs (third-party tools) must never be restored into it.
 
       - name: Install Python Dependencies
         run: |
@@ -894,8 +901,8 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: requirements.txt
+          # No pip cache here: this job holds secrets or a write token, and caches
+          # written by build jobs (third-party tools) must never be restored into it.
 
       - name: Install Dependencies
         run: |
