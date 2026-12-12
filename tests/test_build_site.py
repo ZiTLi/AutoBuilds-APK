@@ -342,10 +342,16 @@ class BuildSiteTest(unittest.TestCase):
         build_site.build(self.tmp / "docs", fake_releases(self.root))
         index = (self.tmp / "docs" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="lang-toggle"', index)
+        self.assertIn('class="github-link"', index)
+        self.assertIn('aria-label="GitHub"', index)
+        self.assertIn('data-channel="prerelease">Pre</button>', index)
+        self.assertNotIn(">Pre-release</button>", index)
         self.assertIn('<span class="l-ru" lang="ru">Скачать</span><span class="l-en" lang="en">Download</span>', index)
         self.assertIn("Search by name, source or package", index)
         page = next((self.tmp / "docs" / "feed").glob("*.html")).read_text(encoding="utf-8")
         self.assertIn('<span class="l-en" lang="en">Download APK</span>', page)
+        self.assertIn('<span class="badge prerelease">Pre</span>', page)
+        self.assertIn('class="github-link"', page)
         self.assertIn('data-title-en=', page)
 
     def test_translator_keeps_markdown_markup(self):
