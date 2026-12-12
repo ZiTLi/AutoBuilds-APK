@@ -42,13 +42,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)rar-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])rar-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "app.morphe.android.apps.youtube.music",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube-music-morphe.html",
-    "author": "ZiTLi",
-    "name": "YouTube Music (morphe)",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)youtube\\\\-music\\\\-morphe-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])youtube\\\\-music\\\\-morphe-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.pinterest",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/pinterest.html",
     "author": "ZiTLi",

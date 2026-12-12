@@ -48,14 +48,6 @@
     "display_name": "Rar"
   },
   {
-    "id": "app.morphe.android.apps.youtube.music",
-    "slug": "youtube-music-morphe",
-    "app_name": "youtube-music",
-    "source": "morphe",
-    "channel": "prerelease",
-    "display_name": "YouTube Music (morphe)"
-  },
-  {
     "id": "com.pinterest",
     "slug": "pinterest",
     "app_name": "pinterest",

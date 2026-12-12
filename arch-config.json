@@ -1,12 +1,5 @@
 [
   {
-    "app_name": "youtube-music",
-    "source": "morphe",
-    "arches": [
-      "universal"
-    ]
-  },
-  {
     "app_name": "google-photos",
     "source": "rookie",
     "arches": [

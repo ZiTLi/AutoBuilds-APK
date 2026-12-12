@@ -37,13 +37,6 @@
       "last_channel": "release"
     },
     {
-      "app_name": "youtube-music",
-      "source": "morphe",
-      "slug": "youtube-music-morphe",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "pinterest",
       "source": "hushpinterest",
       "channel": "prerelease",

@@ -538,32 +538,6 @@
         "patch-source-updated"
       ]
     },
-    "youtube-music|morphe|prerelease": {
-      "app": "youtube-music",
-      "source": "morphe",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-11T14:53:30Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "9.49.53",
-        "patch_version": "2.6.0-dev.10",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "newest": {
-        "patch_version": "2.6.0-dev.10",
-        "app_version": "9.49.53",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 2.6.0-dev.9 < 2.6.0-dev.10"
-      ]
-    },
     "youtube-music|rvx|release": {
       "app": "youtube-music",
       "source": "rvx",
@@ -1402,32 +1376,6 @@
       ]
     },
     {
-      "app": "youtube-music",
-      "source": "morphe",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-11T14:53:30Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "9.49.53",
-        "patch_version": "2.6.0-dev.10",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "newest": {
-        "patch_version": "2.6.0-dev.10",
-        "app_version": "9.49.53",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 2.6.0-dev.9 < 2.6.0-dev.10"
-      ]
-    },
-    {
       "app": "rar",
       "source": "rushiranpise",
       "channel": "release",
@@ -1847,32 +1795,6 @@
       ]
     },
     {
-      "app": "youtube-music",
-      "source": "morphe",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-10T17:22:02Z",
-      "run_number": 158,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "9.49.53",
-        "patch_version": "2.6.0-dev.9",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "2.6.0-dev.9",
-        "app_version": "9.49.53",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 2.6.0-dev.7 < 2.6.0-dev.9"
-      ]
-    },
-    {
       "app": "instagram",
       "source": "hushgram",
       "channel": "prerelease",
@@ -2252,32 +2174,6 @@
       "reasons": [
         "patch-source-updated",
         "patches-behind-release: 3.4.0-dev.4 < 3.4.0-dev.5"
-      ]
-    },
-    {
-      "app": "youtube-music",
-      "source": "morphe",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-09T15:33:47Z",
-      "run_number": 157,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48337335801",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "9.49.51",
-        "patch_version": "2.6.0-dev.7",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "2.6.0-dev.7",
-        "app_version": "9.49.51",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 2.6.0-dev.6 < 2.6.0-dev.7"
       ]
     },
     {
