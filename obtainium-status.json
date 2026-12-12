@@ -134,5 +134,13 @@
     "source": "bettercord-patches",
     "channel": "prerelease",
     "display_name": "Discord"
+  },
+  {
+    "id": "com.github.android",
+    "slug": "github",
+    "app_name": "github",
+    "source": "fakh-patches",
+    "channel": "prerelease",
+    "display_name": "Github"
   }
 ]

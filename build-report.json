@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11T18:49:41Z",
+  "updated_at": "2026-12-12T06:31:20Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -25,6 +25,28 @@
       "reasons": [
         "patch-source-updated"
       ]
+    },
+    "github|fakh-patches|prerelease": {
+      "app": "github",
+      "source": "fakh-patches",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-12T06:30:33Z",
+      "run_number": 10,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48941754113",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "1.287.0",
+        "patch_version": "2.29.1",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "2.29.1",
+        "app_version": "1.287.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": []
     },
     "google-maps|kazexor|prerelease": {
       "app": "google-maps",
@@ -445,6 +467,28 @@
     }
   },
   "history": [
+    {
+      "app": "github",
+      "source": "fakh-patches",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-12T06:30:33Z",
+      "run_number": 10,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48941754113",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "used": {
+        "app_version": "1.287.0",
+        "patch_version": "2.29.1",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "2.29.1",
+        "app_version": "1.287.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": []
+    },
     {
       "app": "plus-messenger",
       "source": "plusmessenger",

@@ -117,5 +117,12 @@
     "author": "ZiTLi",
     "name": "Discord",
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)discord-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])discord-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
+  },
+  {
+    "id": "com.github.android",
+    "url": "https://zitli.github.io/AutoBuilds-APK/feed/github.html",
+    "author": "ZiTLi",
+    "name": "Github",
+    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)github-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])github-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   }
 ]

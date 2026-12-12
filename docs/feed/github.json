@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "slug": "github",
+  "app_name": "github",
+  "source": "fakh-patches",
+  "channel": "prerelease",
+  "package_id": "com.github.android",
+  "app_version": "1.287.0",
+  "patch_version": "2.29.1",
+  "version_name": "1.287.0 v2.29.1",
+  "release_tag": "github-v1.287.0-v2.29.1",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/github-v1.287.0-v2.29.1",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "github-v1.287.0-v2.29.1.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/github-v1.287.0-v2.29.1/github-v1.287.0-v2.29.1.apk"
+    }
+  ]
+}
