@@ -106,3 +106,17 @@ def test_merge_keeps_only_the_newest_distinct_results(monkeypatch):
     assert merged["history"][0]["source"] == "source-24"
     assert merged["history"][-1]["source"] == "source-5"
     assert br.merge(merged, [entries[-1]])["history"] == merged["history"]
+
+
+def test_entry_records_previous_published_versions(tmp_path):
+    with mock.patch.dict(os.environ, ENV):
+        br.reset()
+        br.note_used("2026.49.0", "2.5.0", "morphe-desktop@2.6.4")
+        entry = br.finish("reddit", "morphe", "published", out_dir=tmp_path)
+    assert entry["previous"] == {"app_version": "2026.48.0", "patch_version": "2.4.0",
+                                 "cli": "morphe-desktop 2.6.3"}
+    assert entry["used"]["app_version"] == "2026.49.0"
+    with mock.patch.dict(os.environ, ENV):
+        br.reset()
+        skipped = br.finish("reddit", "morphe", "skipped", out_dir=tmp_path)
+    assert skipped["previous"] == skipped["used"]

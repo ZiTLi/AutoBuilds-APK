@@ -15,7 +15,8 @@ of the apps it built and keeps the others.
 
 Entry: app, source, channel, status ("published" | "skipped" | "failed"),
 at, run_number, run_url, trigger, force, reasons (planner codes),
-used {app_version, patch_version, cli}, newest {app_version, patch_version,
+previous {app_version, patch_version, cli} (what was published before this
+run), used {app_version, patch_version, cli}, newest {app_version, patch_version,
 cli}, behind [{part ("app" | "patch" | "cli"), used, newest, code, detail,
 failed_patches, error}].
 
@@ -147,6 +148,7 @@ def finish(app: str, source: str, status: str, out_dir: Path | None = None) -> d
         "status": status,
         "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         **_run_fields(),
+        "previous": _published_used(),
         "used": used,
         "newest": newest,
         "behind": behind(used, newest),
