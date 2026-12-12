@@ -86,7 +86,8 @@ def test_manual_flow_does_not_depend_on_a_skipped_fetch():
     jobs = _jobs((WORKFLOWS / "manual-updater.yml").read_text(encoding="utf-8"))
     assert "!cancelled()" in jobs["persist-config"] and "needs.manual-build.result == 'success'" in jobs["persist-config"]
     publish = jobs["publish-manual-release"]
-    assert "!cancelled()" in publish and "needs.persist-config.result == 'success'" in publish
+    assert "!cancelled()" in publish and "needs.manual-build.result == 'success'" in publish
+    assert "needs.persist-config.result" not in publish.split('steps:')[0].split('if:')[-1]
     assert "inputs.publish_release == true" in publish
 
 
