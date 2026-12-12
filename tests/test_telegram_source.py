@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src import downloader, telegram  # noqa: E402
 
-PAT = r"^beta_plus-.*-(?P<version>\d+(?:\.\d+){3})-\d+\.apk$"
+PAT = r"^(?:beta_)?plus-.*-(?P<version>\d+(?:\.\d+){3})-\d+\.apk$"
 CFG = {"channel": "plusmsgrupdates", "file_pattern": PAT, "scan_limit": 50,
        "package": "org.telegram.plus", "arch": "universal", "version": ""}
 
@@ -248,3 +248,12 @@ def test_resolve_and_list_apps_need_only_the_standard_library(tmp_path):
     done = subprocess.run([sys.executable, "-c", blocker], cwd=tmp_path, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "plus-messenger"
+
+
+def test_config_pattern_accepts_beta_and_stable_names():
+    import json
+    pat = json.load(open("apps/telegram/plus-messenger.json"))["file_pattern"]
+    assert telegram.version_from_name("beta_plus-armHockey-13.4.6.0-22848.apk", pat) == "13.4.6.0"
+    assert telegram.version_from_name("plus-armStandalone-13.4.6.0-22841.apk", pat) == "13.4.6.0"
+    assert telegram.version_from_name("plus-armStandalone-13.4.6.0-22841.apk.zip", pat) is None
+    assert telegram.version_from_name("notes.txt", pat) is None
