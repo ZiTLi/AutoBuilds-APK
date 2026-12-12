@@ -1,0 +1,13 @@
+# Plus Messenger — все патчи из gomelbelarus/plusmessenger-morphe-patches включены.
++ 01 Signature Killer
++ 02 Anti-delete
++ 03 Anti-screenshot
++ 04 App name Telegram
++ 05 Clean AndroidManifest
++ 06 Clean resources
++ 07 Compress graphics
++ 08 Remove VideoAds
++ 09 Remove ads
++ 10 Replace resources
++ 11 Ukrainian to Russian language
++ 12 Premium (local)
