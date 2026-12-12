@@ -26,6 +26,9 @@ code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgrou
 .brand{font-weight:750;font-size:18px;color:var(--text)}
 .back{color:var(--text);font-weight:600}
 .topbar nav{display:flex;align-items:center;gap:18px;font-size:14px}.topbar nav a{color:var(--muted)}
+.github-link{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid var(--border);border-radius:50%;color:var(--text)!important;flex:0 0 36px}
+.github-link:hover{background:var(--surface-2);text-decoration:none}
+.github-link svg{display:block;width:20px;height:20px;fill:currentColor}
 .topbar nav .build-status{padding:5px 9px;border:1px solid var(--border);border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;color:var(--release)}
 .topbar nav .build-status.bad{border-color:var(--bad);color:var(--bad)}
 /* Language: both texts are in the page, data-lang on <html> picks one (ru without scripts). */
@@ -151,7 +154,7 @@ details[open]>summary::after{content:"▴"}
 @media (max-width:600px){
   .wrap{padding:0 14px}
   .topbar nav a:first-child{display:none}
-  .topbar nav a[href^="https://github.com/"]{display:none}
+  .topbar nav a[href^="https://github.com/"]:not(.github-link){display:none}
   .topbar nav{gap:12px}
   .topbar nav .build-status{font-size:11px;padding:4px 7px}
   .grid{grid-template-columns:minmax(0,1fr);gap:8px}
