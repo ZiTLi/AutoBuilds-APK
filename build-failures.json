@@ -8,6 +8,203 @@
     "kind": "download",
     "failed_patches": [],
     "error": "no mirror had this app version",
+    "at": "2026-12-12T13:55:52Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-12T13:54:34Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.1",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-12T13:53:16Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.2",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-12T13:52:08Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.6.3",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-12T13:50:40Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.4",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-12T13:48:36Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.5",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-12T13:48:27Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.6",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-12T13:48:19Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.7",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Failed to match the fingerprint: SignatureVerificationFingerprint",
+    "at": "2026-12-12T13:48:10Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 161,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48981489384",
+    "trigger": "workflow_dispatch",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.4.0 < 2.7.7"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.4.0",
+    "patch_version": "2.5.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
     "at": "2026-12-11T18:48:29Z",
     "cli": "morphe-desktop 2.7.0",
     "remembered": false,

@@ -34,6 +34,34 @@
       "tool": "morphe-desktop@2.7.0",
       "reason": "patch failed: ERROR: Failed: 01 Signature Killer",
       "failed_at": "2026-12-11T14:53:55Z"
+    },
+    {
+      "app_version": "13.4.6.0",
+      "patch_version": "2.7.7",
+      "tool": "morphe-desktop@2.7.0",
+      "reason": "patch failed: ERROR: Failed: 01 Signature Killer",
+      "failed_at": "2026-12-12T13:48:10Z"
+    },
+    {
+      "app_version": "13.4.6.0",
+      "patch_version": "2.7.6",
+      "tool": "morphe-desktop@2.7.0",
+      "reason": "patch failed: ERROR: Failed: 01 Signature Killer",
+      "failed_at": "2026-12-12T13:48:19Z"
+    },
+    {
+      "app_version": "13.4.6.0",
+      "patch_version": "2.7.5",
+      "tool": "morphe-desktop@2.7.0",
+      "reason": "patch failed: ERROR: Failed: 01 Signature Killer",
+      "failed_at": "2026-12-12T13:48:27Z"
+    },
+    {
+      "app_version": "13.4.6.0",
+      "patch_version": "2.7.4",
+      "tool": "morphe-desktop@2.7.0",
+      "reason": "patch failed: ERROR: Failed: 01 Signature Killer",
+      "failed_at": "2026-12-12T13:48:36Z"
     }
   ]
 }
