@@ -10,6 +10,8 @@
   "version_name": "457.0.0.57.74 v0.0.19",
   "release_tag": "threads-hush-v457.0.0.57.74-v0.0.19",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/threads-hush-v457.0.0.57.74-v0.0.19",
+  "tool_version": "",
+  "updater_version": "",
   "apks": [
     {
       "arch": "universal",

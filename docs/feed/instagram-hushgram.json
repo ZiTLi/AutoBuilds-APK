@@ -10,6 +10,8 @@
   "version_name": "457.0.0.55.73 v0.0.24",
   "release_tag": "instagram-hushgram-v457.0.0.55.73-v0.0.24",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/instagram-hushgram-v457.0.0.55.73-v0.0.24",
+  "tool_version": "",
+  "updater_version": "",
   "apks": [
     {
       "arch": "universal",
