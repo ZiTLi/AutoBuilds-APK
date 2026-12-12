@@ -5,18 +5,18 @@
   "source": "plusmessenger",
   "channel": "prerelease",
   "package_id": "org.telegram.plus",
-  "app_version": "13.4.3.0",
-  "patch_version": "2.4.0",
-  "version_name": "13.4.3.0 v2.4.0",
-  "release_tag": "plus-messenger-v13.4.3.0-v2.4.0",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/plus-messenger-v13.4.3.0-v2.4.0",
-  "tool_version": "",
-  "updater_version": "",
+  "app_version": "13.4.4.0",
+  "patch_version": "2.6.3",
+  "version_name": "13.4.4.0 v2.6.3",
+  "release_tag": "plus-messenger-v13.4.4.0-v2.6.3",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/plus-messenger-v13.4.4.0-v2.6.3",
+  "tool_version": "morphe-desktop 2.7.0",
+  "updater_version": "1.7.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "plus-messenger-v13.4.3.0-v2.4.0.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/plus-messenger-v13.4.3.0-v2.4.0/plus-messenger-v13.4.3.0-v2.4.0.apk"
+      "name": "plus-messenger-v13.4.4.0-v2.6.3.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/plus-messenger-v13.4.4.0-v2.6.3/plus-messenger-v13.4.4.0-v2.6.3.apk"
     }
   ]
 }
