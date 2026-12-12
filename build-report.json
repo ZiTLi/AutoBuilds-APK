@@ -442,30 +442,6 @@
         "patches-behind-release: 1.8.0 < 1.9.0"
       ]
     },
-    "x-new|piko-dev|prerelease": {
-      "app": "x-new",
-      "source": "piko-dev",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:40Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "12.48.1-prod.01",
-        "patch_version": "3.12.0"
-      },
-      "newest": {
-        "patch_version": "3.12.0",
-        "app_version": "12.48.1-prod.01",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "youtube-music|rvx|release": {
       "app": "youtube-music",
       "source": "rvx",
@@ -586,30 +562,6 @@
       "reasons": [
         "patch-source-updated",
         "patches-behind-release: 1.106.1 < 1.107.1-dev.2"
-      ]
-    },
-    {
-      "app": "x-new",
-      "source": "piko-dev",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:40Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "12.48.1-prod.01",
-        "patch_version": "3.12.0"
-      },
-      "newest": {
-        "patch_version": "3.12.0",
-        "app_version": "12.48.1-prod.01",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
       ]
     },
     {
@@ -1248,30 +1200,6 @@
       "newest": {
         "patch_version": "1.6.1-dev.6",
         "app_version": "2026.12.03-release",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
-      "app": "x-new",
-      "source": "piko-dev",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T14:53:03Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "12.48.1-prod.01",
-        "patch_version": "3.12.0"
-      },
-      "newest": {
-        "patch_version": "3.12.0",
-        "app_version": "12.48.1-prod.01",
         "cli": "morphe-desktop 2.7.0"
       },
       "behind": [],
@@ -2027,31 +1955,6 @@
       "newest": {
         "patch_version": "0.0.11",
         "app_version": "355.10",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
-      ]
-    },
-    {
-      "app": "x-new",
-      "source": "piko-dev",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T15:25:14Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "12.48.1-prod.01",
-        "patch_version": "3.12.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "3.12.0",
-        "app_version": "12.48.1-prod.01",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
