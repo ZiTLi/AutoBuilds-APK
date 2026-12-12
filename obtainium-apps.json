@@ -49,13 +49,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)soundcloud-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])soundcloud-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "org.ungoogled.android.apps.maps",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/google-maps.html",
-    "author": "ZiTLi",
-    "name": "Google Maps",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-maps-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-maps-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "tv.twitch.android.app",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/twitch.html",
     "author": "ZiTLi",

@@ -56,14 +56,6 @@
     "display_name": "Soundcloud"
   },
   {
-    "id": "org.ungoogled.android.apps.maps",
-    "slug": "google-maps",
-    "app_name": "google-maps",
-    "source": "bearinmindcat",
-    "channel": "prerelease",
-    "display_name": "Google Maps"
-  },
-  {
     "id": "tv.twitch.android.app",
     "slug": "twitch",
     "app_name": "twitch",

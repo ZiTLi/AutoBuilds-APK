@@ -26,30 +26,6 @@
         "patch-source-updated"
       ]
     },
-    "google-maps|bearinmindcat|prerelease": {
-      "app": "google-maps",
-      "source": "bearinmindcat",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:16Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "26.44.06.1006895251",
-        "patch_version": "2.10.4"
-      },
-      "newest": {
-        "patch_version": "2.10.4",
-        "app_version": "26.44.06.1006895251",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "google-maps|kazexor|prerelease": {
       "app": "google-maps",
       "source": "kazexor",
@@ -759,30 +735,6 @@
       ]
     },
     {
-      "app": "google-maps",
-      "source": "bearinmindcat",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:16Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "26.44.06.1006895251",
-        "patch_version": "2.10.4"
-      },
-      "newest": {
-        "patch_version": "2.10.4",
-        "app_version": "26.44.06.1006895251",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
       "app": "rar",
       "source": "rushiranpise",
       "channel": "release",
@@ -1107,30 +1059,6 @@
       "reasons": [
         "patch-source-updated",
         "patches-behind-release: 1.63.0 < 1.64.0"
-      ]
-    },
-    {
-      "app": "google-maps",
-      "source": "bearinmindcat",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T14:53:39Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "26.44.06.1006895251",
-        "patch_version": "2.10.4"
-      },
-      "newest": {
-        "patch_version": "2.10.4",
-        "app_version": "26.44.06.1006895251",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
       ]
     },
     {
@@ -1910,31 +1838,6 @@
       "behind": [],
       "reasons": [
         "patch-source-updated"
-      ]
-    },
-    {
-      "app": "google-maps",
-      "source": "bearinmindcat",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T15:27:03Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "26.44.06.1006895251",
-        "patch_version": "2.10.4",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "2.10.4",
-        "app_version": "26.44.06.1006895251",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
       ]
     },
     {
