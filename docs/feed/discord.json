@@ -10,6 +10,8 @@
   "version_name": "355.10 v0.0.12",
   "release_tag": "discord-v355.10-v0.0.12",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/discord-v355.10-v0.0.12",
+  "tool_version": "",
+  "updater_version": "",
   "apks": [
     {
       "arch": "universal",

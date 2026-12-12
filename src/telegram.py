@@ -32,6 +32,10 @@ DEFAULT_SCAN_LIMIT = 200
 MAX_FILE_BYTES = 500 * 1024 * 1024  # larger channel files are ignored
 MAX_BUILDS_PER_VERSION = 2  # e.g. a beta and a stable file of the same version
 _SECRET_NAMES = ("TG_SESSION", "TG_API_ID", "TG_API_HASH")
+# Only the session is taken out of os.environ: TG_API_ID / TG_API_HASH are also
+# needed by scripts that merely import this package (notify_telegram.py reads
+# them after "import src"), and they are useless without a session.
+_POPPED_NAMES = ("TG_SESSION",)
 
 # The session is meant for the "fetch-telegram" workflow job only
 # (scripts/fetch_telegram_apks.py, prefetch() below); the build jobs get no
@@ -39,7 +43,8 @@ _SECRET_NAMES = ("TG_SESSION", "TG_API_ID", "TG_API_HASH")
 # only an extra guard against passing them to child processes by accident: it
 # does NOT hide them from /proc/<pid>/environ, so never give TG_SESSION to a
 # job that runs third-party tools.
-_SECRETS = {name: os.environ.pop(name, "").strip() for name in _SECRET_NAMES}
+_SECRETS = {name: (os.environ.pop(name, "") if name in _POPPED_NAMES
+                   else os.environ.get(name, "")).strip() for name in _SECRET_NAMES}
 
 
 def _secret(name: str) -> str:

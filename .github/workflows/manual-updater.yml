@@ -494,8 +494,10 @@ jobs:
 
   publish-manual-release:
     name: Publish Dedicated App Release and Sync Obtainium
+    # persist-config is only listed to run after it (no concurrent pushes to the
+    # branch); its failure must not stop a successfully built APK from shipping.
     needs: [manual-build, persist-config]
-    if: ${{ !cancelled() && inputs.publish_release == true && needs.manual-build.result == 'success' && needs.persist-config.result == 'success' }}
+    if: ${{ !cancelled() && inputs.publish_release == true && needs.manual-build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:

@@ -6,15 +6,17 @@
   "channel": "release",
   "package_id": "com.reddit.frontpage",
   "app_version": "2026.50.0",
-  "patch_version": "2.6.0-dev.10",
-  "version_name": "2026.50.0 v2.6.0-dev.10",
-  "release_tag": "reddit-v2026.50.0-v2.6.0-dev.10",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/reddit-v2026.50.0-v2.6.0-dev.10",
+  "patch_version": "2.6.0-dev.11",
+  "version_name": "2026.50.0 v2.6.0-dev.11",
+  "release_tag": "reddit-v2026.50.0-v2.6.0-dev.11",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/reddit-v2026.50.0-v2.6.0-dev.11",
+  "tool_version": "morphe-desktop 2.7.0",
+  "updater_version": "1.7.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "reddit-v2026.50.0-v2.6.0-dev.10.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/reddit-v2026.50.0-v2.6.0-dev.10/reddit-v2026.50.0-v2.6.0-dev.10.apk"
+      "name": "reddit-v2026.50.0-v2.6.0-dev.11.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/reddit-v2026.50.0-v2.6.0-dev.11/reddit-v2026.50.0-v2.6.0-dev.11.apk"
     }
   ]
 }

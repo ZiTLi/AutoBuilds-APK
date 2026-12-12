@@ -101,12 +101,11 @@ def _deliver(client, chat: str, text: str, files: list[Path], *, flood_error, sl
 
 
 def _inside(directory: Path, name: str) -> Path:
-    """directory/name, refusing a name that leaves the directory (the records
-    come from a build job that runs third-party tools)."""
-    path = (directory / name).resolve()
-    if path.parent != directory.resolve():
+    """directory/name, refusing a name that is not a plain file name (the
+    records come from a build job that runs third-party tools)."""
+    if not name or Path(name).name != name or name in {".", ".."}:
         raise ValueError(f"APK name outside the APK folder: {name!r}")
-    return path
+    return directory / name
 
 
 def _send(chat: str, text: str, files: list[Path]) -> None:

@@ -5,16 +5,18 @@
   "source": "akash-sriram",
   "channel": "release",
   "package_id": "app.morphe.android.apps.photos",
-  "app_version": "8.3.0.1035852144",
-  "patch_version": "1.20.0-dev.7",
-  "version_name": "8.3.0.1035852144 v1.20.0-dev.7",
-  "release_tag": "google-photos-v8.3.0.1035852144-v1.20.0-dev.7",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-photos-v8.3.0.1035852144-v1.20.0-dev.7",
+  "app_version": "8.4.0.1038368332",
+  "patch_version": "1.20.0",
+  "version_name": "8.4.0.1038368332 v1.20.0",
+  "release_tag": "google-photos-v8.4.0.1038368332-v1.20.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-photos-v8.4.0.1038368332-v1.20.0",
+  "tool_version": "morphe-desktop 2.7.0",
+  "updater_version": "1.7.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "google-photos-v8.3.0.1035852144-v1.20.0-dev.7.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-photos-v8.3.0.1035852144-v1.20.0-dev.7/google-photos-v8.3.0.1035852144-v1.20.0-dev.7.apk"
+      "name": "google-photos-v8.4.0.1038368332-v1.20.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-photos-v8.4.0.1038368332-v1.20.0/google-photos-v8.4.0.1038368332-v1.20.0.apk"
     }
   ]
 }
