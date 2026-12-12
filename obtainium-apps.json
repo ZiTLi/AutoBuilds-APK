@@ -42,13 +42,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)rar-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])rar-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.pinterest",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/pinterest.html",
-    "author": "ZiTLi",
-    "name": "Pinterest",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)pinterest-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])pinterest-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.soundcloud.android",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/soundcloud.html",
     "author": "ZiTLi",

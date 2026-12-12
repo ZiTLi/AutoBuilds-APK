@@ -48,14 +48,6 @@
     "display_name": "Rar"
   },
   {
-    "id": "com.pinterest",
-    "slug": "pinterest",
-    "app_name": "pinterest",
-    "source": "hushpinterest",
-    "channel": "prerelease",
-    "display_name": "Pinterest"
-  },
-  {
     "id": "com.soundcloud.android",
     "slug": "soundcloud",
     "app_name": "soundcloud",

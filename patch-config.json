@@ -37,12 +37,6 @@
       "last_channel": "release"
     },
     {
-      "app_name": "pinterest",
-      "source": "hushpinterest",
-      "channel": "prerelease",
-      "last_channel": "prerelease"
-    },
-    {
       "app_name": "soundcloud",
       "source": "2kshoka",
       "channel": "prerelease",

@@ -172,30 +172,6 @@
         "patch-source-updated"
       ]
     },
-    "pinterest|hushpinterest|prerelease": {
-      "app": "pinterest",
-      "source": "hushpinterest",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:23Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "14.46.0",
-        "patch_version": "0.0.16"
-      },
-      "newest": {
-        "patch_version": "0.0.16",
-        "app_version": "14.46.0",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "plus-messenger|plusmessenger|prerelease": {
       "app": "plus-messenger",
       "source": "plusmessenger",
@@ -854,30 +830,6 @@
       ]
     },
     {
-      "app": "pinterest",
-      "source": "hushpinterest",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:23Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "14.46.0",
-        "patch_version": "0.0.16"
-      },
-      "newest": {
-        "patch_version": "0.0.16",
-        "app_version": "14.46.0",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
       "app": "telegram",
       "source": "rahul9999xda",
       "channel": "prerelease",
@@ -1448,30 +1400,6 @@
       ]
     },
     {
-      "app": "pinterest",
-      "source": "hushpinterest",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T14:52:59Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "14.46.0",
-        "patch_version": "0.0.16"
-      },
-      "newest": {
-        "patch_version": "0.0.16",
-        "app_version": "14.46.0",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
       "app": "instagram",
       "source": "hushgram",
       "channel": "prerelease",
@@ -1876,30 +1804,6 @@
       ]
     },
     {
-      "app": "pinterest",
-      "source": "hushpinterest",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-10T17:21:21Z",
-      "run_number": 158,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "14.46.0",
-        "patch_version": "0.0.16"
-      },
-      "newest": {
-        "patch_version": "0.0.16",
-        "app_version": "14.46.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
       "app": "plus-messenger",
       "source": "plusmessenger",
       "channel": "prerelease",
@@ -2219,30 +2123,6 @@
       "newest": {
         "patch_version": "0.0.24",
         "app_version": "457.0.0.55.73",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
-      "app": "pinterest",
-      "source": "hushpinterest",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-09T15:33:33Z",
-      "run_number": 157,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48337335801",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "14.46.0",
-        "patch_version": "0.0.16"
-      },
-      "newest": {
-        "patch_version": "0.0.16",
-        "app_version": "14.46.0",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
