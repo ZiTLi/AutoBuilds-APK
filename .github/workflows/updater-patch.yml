@@ -82,10 +82,8 @@ jobs:
     if: github.event_name == 'push' || inputs.emulator_tests
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # temporary CI release with the "newer" builds
+      contents: read
       actions: read     # Manual Patch outputs for "targets"
-    outputs:
-      tag: ${{ steps.release.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
 
@@ -118,6 +116,41 @@ jobs:
             --targets "$TARGETS"
           cat prepared/apps.json
 
+      - uses: actions/upload-artifact@v6
+        with:
+          name: updater-test-apps
+          path: |
+            prepared/apps.json
+            prepared/install/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: updater-test-publish
+          path: prepared/publish/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-test-release:
+    name: Publish temporary CI release
+    needs: prepare-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: updater-test-publish
+          path: prepared/publish
+
+      - uses: actions/download-artifact@v7
+        if: inputs.keep_release == true
+        with:
+          name: updater-test-apps
+          path: prepared
+
       - name: Publish temporary CI release
         id: release
         env:
@@ -139,17 +172,9 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v6
-        with:
-          name: updater-test-apps
-          path: |
-            prepared/apps.json
-            prepared/install/*.apk
-          if-no-files-found: error
-
   emulator-test:
     name: Universality test (API ${{ matrix.api }})
-    needs: prepare-tests
+    needs: [prepare-tests, publish-test-release]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -189,7 +214,7 @@ jobs:
 
   report:
     name: Test report and cleanup
-    needs: [prepare-tests, emulator-test]
+    needs: [prepare-tests, publish-test-release, emulator-test]
     if: always() && needs.prepare-tests.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
