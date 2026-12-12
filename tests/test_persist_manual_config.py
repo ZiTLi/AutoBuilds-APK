@@ -140,3 +140,36 @@ def test_bad_inputs_are_refused(repo, tmp_path, kw):
     art = _export(build, tmp_path)
     with pytest.raises(SystemExit):
         _persist(art, repo_dir, **kw)
+
+
+def test_inside_and_env_regressions(tmp_path):
+    import os, subprocess, sys
+    from scripts import notify_telegram
+    assert notify_telegram._inside(tmp_path, "a.apk") == tmp_path / "a.apk"
+    for bad in ("../a.apk", "x/a.apk", ""):
+        try:
+            notify_telegram._inside(tmp_path, bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+    code = ("import sys,os; sys.path.insert(0,'.'); import src.extra_patches; "
+            "print(os.environ.get('TG_API_ID'), os.environ.get('TG_API_HASH'), 'TG_SESSION' in os.environ)")
+    env = {**os.environ, "TG_API_ID": "1", "TG_API_HASH": "h", "TG_SESSION": "s"}
+    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True).stdout.split()
+    assert out[-3:] == ["1", "h", "False"]
+
+
+def test_bare_repo_name_and_existing_source(tmp_path):
+    from scripts import persist_manual_config as pmc
+    report = {"repository_url": "https://github.com/owner/PatchLab"}
+    assert pmc._resolve_repo("PatchLab", report) == ("owner", "PatchLab")
+    assert pmc._resolve_repo("a/b", report) == ("a", "b")
+    try:
+        pmc._resolve_repo("Other", report)
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("mismatching bare name accepted")
+    (tmp_path / "sources").mkdir()
+    (tmp_path / "sources" / "RVX.json").write_text("[]")
+    assert pmc._find_ci(tmp_path / "sources", "rvx")

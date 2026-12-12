@@ -17,6 +17,7 @@ problem is a ::warning:: and the build tries the other mirrors.
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -34,7 +35,9 @@ def resolve_app(identifier: str) -> str | None:
     ("Plus Messenger") or a package ID; None when there is none."""
     ident = identifier.strip()
     name = ident.lower().replace(" ", "-")
-    if (CONFIG_DIR / f"{name}.json").is_file():
+    if re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name) is None:
+        name = ""  # never build a path from free text ("../x")
+    if name and (CONFIG_DIR / f"{name}.json").is_file():
         return name
     for path in sorted(CONFIG_DIR.glob("*.json")):
         try:

@@ -101,6 +101,31 @@ def export_config(src: Path, out: Path, app: str, source: str) -> list[str]:
     return [rel]
 
 
+def _find_ci(directory: Path, stem: str, suffix: str = ".json") -> Path | None:
+    """<directory>/<stem><suffix>, tolerating case differences (as utils.find_config_file)."""
+    exact = directory / f"{stem}{suffix}"
+    if exact.is_file():
+        return exact
+    if directory.is_dir():
+        for candidate in directory.glob(f"*{suffix}"):
+            if candidate.name[:-len(suffix)].lower() == stem.lower():
+                return candidate
+    return None
+
+
+def _resolve_repo(source_repo: str, report: dict) -> tuple[str, str]:
+    """owner/repo from the workflow input; a bare repository name (which the
+    preparation step resolved through GitHub) is taken from the report's
+    repository_url, but only when its repository name matches the input."""
+    raw = (source_repo or "").strip()
+    if "/" in raw or "://" in raw:
+        return parse_github_repo(raw)
+    owner, name = parse_github_repo(str(report.get("repository_url") or ""))
+    if name.lower() != raw.removesuffix(".git").lower():
+        raise SystemExit(f"Repository {report.get('repository_url')!r} does not match source_repo {source_repo!r}")
+    return owner, name
+
+
 def _app_config_from(path: Path, app: str) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or set(data) != {"name", "package", "version"}
@@ -134,21 +159,24 @@ def persist(src: Path, repo: Path, app: str, source: str, arch: str, source_repo
         target.write_text(text, encoding="utf-8")
         changed.append(rel)
 
-    owner, name = parse_github_repo(source_repo)
-    create(paths["source_config"], json.dumps([
-        {"name": "morphe-patches"},
-        {"user": "MorpheApp", "repo": "morphe-cli", "tag": "latest", "role": "tool"},
-        {"user": owner, "repo": name, "tag": ""},
-    ], ensure_ascii=False, indent=2) + "\n")
+    if _find_ci(repo / "sources", source) is None:
+        owner, name = _resolve_repo(source_repo, data)
+        create(paths["source_config"], json.dumps([
+            {"name": "morphe-patches"},
+            {"user": "MorpheApp", "repo": "morphe-cli", "tag": "latest", "role": "tool"},
+            {"user": owner, "repo": name, "tag": ""},
+        ], ensure_ascii=False, indent=2) + "\n")
 
     app_rel = paths["app_config"]
-    if not (repo / app_rel).exists():
+    if _find_ci(repo / Path(app_rel).parent, app) is None and not any(
+            _find_ci(repo / "apps" / platform, app) for platform in PLATFORMS):
         source_file = src / app_rel
         if not source_file.is_file():
             raise SystemExit(f"Generated configuration file is missing: {app_rel}")
         create(app_rel, json.dumps(_app_config_from(source_file, app), ensure_ascii=False, indent=2) + "\n")
 
-    create(paths["patch_selection"], SELECTION_TEXT)
+    if _find_ci(repo / "patches", f"{app}-{source}", ".txt") is None:
+        create(paths["patch_selection"], SELECTION_TEXT)
 
     meta_path = repo / "site" / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
