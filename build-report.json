@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-12T17:54:38Z",
+  "updated_at": "2026-12-12T18:23:19Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -31,9 +31,9 @@
       "source": "fakh-patches",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-12T17:52:47Z",
-      "run_number": 166,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49005457629",
+      "at": "2026-12-12T18:22:00Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
       "trigger": "workflow_dispatch",
       "force": false,
       "previous": {
@@ -61,29 +61,29 @@
       "source": "kazexor",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-12T17:53:33Z",
-      "run_number": 166,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49005457629",
+      "at": "2026-12-12T18:22:32Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
       "trigger": "workflow_dispatch",
       "force": false,
       "previous": {
         "app_version": "26.49.00.1032234246",
-        "patch_version": "1.118.1"
+        "patch_version": "1.119.0"
       },
       "used": {
         "app_version": "26.49.00.1032234246",
-        "patch_version": "1.119.0",
+        "patch_version": "1.120.0",
         "cli": "morphe-desktop 2.7.0"
       },
       "newest": {
-        "patch_version": "1.119.0",
+        "patch_version": "1.120.0",
         "app_version": "26.49.00.1032234246",
         "cli": "morphe-desktop 2.7.0"
       },
       "behind": [],
       "reasons": [
         "patch-source-updated",
-        "patches-behind-release: 1.118.1 < 1.119.0"
+        "patches-behind-release: 1.119.0 < 1.120.0"
       ]
     },
     "google-photos|akash-sriram|release": {
@@ -121,9 +121,9 @@
       "source": "hushgram",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-12T17:52:54Z",
-      "run_number": 166,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49005457629",
+      "at": "2026-12-12T18:21:33Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
       "trigger": "workflow_dispatch",
       "force": false,
       "previous": {
@@ -175,18 +175,18 @@
       "source": "plusmessenger",
       "channel": "prerelease",
       "status": "published",
-      "at": "2026-12-12T17:53:44Z",
-      "run_number": 166,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49005457629",
+      "at": "2026-12-12T18:22:19Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
       "trigger": "workflow_dispatch",
       "force": false,
       "previous": {
-        "app_version": "13.4.3.0",
-        "patch_version": "2.4.0"
+        "app_version": "13.4.4.0",
+        "patch_version": "2.6.3"
       },
       "used": {
-        "app_version": "13.4.4.0",
-        "patch_version": "2.6.3",
+        "app_version": "13.4.6.0",
+        "patch_version": "2.7.7",
         "cli": "morphe-desktop 2.7.0"
       },
       "newest": {
@@ -194,29 +194,9 @@
         "app_version": "13.4.6.0",
         "cli": "morphe-desktop 2.7.0"
       },
-      "behind": [
-        {
-          "part": "app",
-          "used": "13.4.4.0",
-          "newest": "13.4.6.0",
-          "code": "pair-remembered",
-          "detail": "already failed with morphe-desktop@2.7.0",
-          "failed_patches": [],
-          "error": ""
-        },
-        {
-          "part": "patch",
-          "used": "2.6.3",
-          "newest": "2.7.7",
-          "code": "pair-remembered",
-          "detail": "already failed with morphe-desktop@2.7.0",
-          "failed_patches": [],
-          "error": ""
-        }
-      ],
+      "behind": [],
       "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 2.4.0 < 2.7.7"
+        "patches-behind-release: 2.6.3 < 2.7.7"
       ]
     },
     "rar|rushiranpise|release": {
@@ -283,9 +263,9 @@
       "source": "hushthreads",
       "channel": "prerelease",
       "status": "skipped",
-      "at": "2026-12-12T17:52:52Z",
-      "run_number": 166,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49005457629",
+      "at": "2026-12-12T18:21:23Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
       "trigger": "workflow_dispatch",
       "force": false,
       "previous": {
@@ -509,6 +489,151 @@
     }
   },
   "history": [
+    {
+      "app": "google-maps",
+      "source": "kazexor",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-12T18:22:32Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {
+        "app_version": "26.49.00.1032234246",
+        "patch_version": "1.119.0"
+      },
+      "used": {
+        "app_version": "26.49.00.1032234246",
+        "patch_version": "1.120.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "1.120.0",
+        "app_version": "26.49.00.1032234246",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": [],
+      "reasons": [
+        "patch-source-updated",
+        "patches-behind-release: 1.119.0 < 1.120.0"
+      ]
+    },
+    {
+      "app": "plus-messenger",
+      "source": "plusmessenger",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-12T18:22:19Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {
+        "app_version": "13.4.4.0",
+        "patch_version": "2.6.3"
+      },
+      "used": {
+        "app_version": "13.4.6.0",
+        "patch_version": "2.7.7",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "2.7.7",
+        "app_version": "13.4.6.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": [],
+      "reasons": [
+        "patches-behind-release: 2.6.3 < 2.7.7"
+      ]
+    },
+    {
+      "app": "github",
+      "source": "fakh-patches",
+      "channel": "prerelease",
+      "status": "skipped",
+      "at": "2026-12-12T18:22:00Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {
+        "app_version": "1.287.0",
+        "patch_version": "2.29.1",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "used": {
+        "app_version": "1.287.0",
+        "patch_version": "2.29.1",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "2.29.1",
+        "app_version": "1.287.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": [],
+      "reasons": [
+        "patch-source-updated"
+      ]
+    },
+    {
+      "app": "instagram",
+      "source": "hushgram",
+      "channel": "prerelease",
+      "status": "skipped",
+      "at": "2026-12-12T18:21:33Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {
+        "app_version": "457.0.0.55.73",
+        "patch_version": "0.0.24"
+      },
+      "used": {
+        "app_version": "457.0.0.55.73",
+        "patch_version": "0.0.24"
+      },
+      "newest": {
+        "patch_version": "0.0.24",
+        "app_version": "457.0.0.55.73",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": [],
+      "reasons": [
+        "patch-source-updated"
+      ]
+    },
+    {
+      "app": "threads",
+      "source": "hushthreads",
+      "channel": "prerelease",
+      "status": "skipped",
+      "at": "2026-12-12T18:21:23Z",
+      "run_number": 167,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49008344268",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {
+        "app_version": "457.0.0.57.74",
+        "patch_version": "0.0.19"
+      },
+      "used": {
+        "app_version": "457.0.0.57.74",
+        "patch_version": "0.0.19"
+      },
+      "newest": {
+        "patch_version": "0.0.19",
+        "app_version": "457.0.0.57.74",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": [],
+      "reasons": [
+        "patch-source-updated"
+      ]
+    },
     {
       "app": "plus-messenger",
       "source": "plusmessenger",
