@@ -82,7 +82,7 @@ jobs:
     needs: telegram-check
     if: github.ref == 'refs/heads/main' && needs.telegram-check.outputs.app != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: telegram
     permissions:
       contents: read

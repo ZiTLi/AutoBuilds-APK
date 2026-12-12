@@ -242,7 +242,7 @@ jobs:
     needs: check-updates
     if: github.ref == 'refs/heads/main' && needs.check-updates.outputs.has_updates == 'true' && needs.check-updates.outputs.telegram_apps != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: telegram
     permissions:
       contents: read

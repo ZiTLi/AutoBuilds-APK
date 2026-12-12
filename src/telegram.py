@@ -30,6 +30,7 @@ from pathlib import Path
 CONFIG_DIR = Path("apps") / "telegram"
 DEFAULT_SCAN_LIMIT = 200
 MAX_FILE_BYTES = 500 * 1024 * 1024  # larger channel files are ignored
+MAX_BUILDS_PER_VERSION = 2  # e.g. a beta and a stable file of the same version
 _SECRET_NAMES = ("TG_SESSION", "TG_API_ID", "TG_API_HASH")
 
 # The session is meant for the "fetch-telegram" workflow job only
@@ -105,22 +106,32 @@ def _connected():
 
 
 def _scan(client, config: dict) -> list[tuple[str, object]]:
+    """[(version, message)] newest message first; every build (file) of a
+    version is kept (up to MAX_BUILDS_PER_VERSION), because the same version
+    may be posted as a beta and as a stable file and either may patch."""
     pattern = str(config.get("file_pattern") or "")
     limit = int(config.get("scan_limit") or DEFAULT_SCAN_LIMIT)
-    found: dict[str, object] = {}
+    found: list[tuple[str, object]] = []
+    names: dict[str, set[str]] = {}
     for message in client.iter_messages(config["channel"], limit=limit):
         file = getattr(message, "file", None)
-        version = version_from_name(getattr(file, "name", "") or "", pattern) if file else None
-        if version and (getattr(file, "size", 0) or 0) > MAX_FILE_BYTES:
+        name = getattr(file, "name", "") or ""
+        version = version_from_name(name, pattern) if file else None
+        if not version:
+            continue
+        if (getattr(file, "size", 0) or 0) > MAX_FILE_BYTES:
             logging.warning(f"Telegram: ignoring {file.name}: larger than {MAX_FILE_BYTES // 2**20} MB")
             continue
-        if version and version not in found:
-            found[version] = message  # newest first: keep the first (newest) one
-    return list(found.items())
+        seen = names.setdefault(version, set())
+        if name in seen or len(seen) >= MAX_BUILDS_PER_VERSION:
+            continue
+        seen.add(name)
+        found.append((version, message))
+    return found
 
 
 def find_messages(app_name: str, config: dict) -> list[tuple[str, object]]:
-    """[(version, message)] newest first, one (the newest) message per version."""
+    """[(version, message)] newest first; a version may appear once per build."""
     try:
         with _connected() as client:
             if client is None:
@@ -149,18 +160,27 @@ def _prefetched(app_name: str) -> list[tuple[str, dict]] | None:
 
 
 def prefetch(app_name: str, config: dict, max_versions: int = 3) -> list[str]:
-    """Download the newest ``max_versions`` versions into prefetch_dir()/<app>/.
+    """Download every build of the newest ``max_versions`` versions into
+    prefetch_dir()/<app>/.
 
     Runs in its own workflow step, the only one that gets the session, so the
     build step (which runs third-party patch tools) never sees it. Returns the
-    versions saved, newest first."""
+    versions saved, newest first (a version once per saved build)."""
     dest = prefetch_dir() / app_name
     saved: list[dict] = []
     try:
         with _connected() as client:
             if client is None:
                 return []
-            for version, message in _scan(client, config)[:max_versions]:
+            scanned = _scan(client, config)
+            wanted: list[str] = []
+            for version, _ in scanned:
+                if version not in wanted:
+                    wanted.append(version)
+            wanted = wanted[:max_versions]
+            for version, message in scanned:
+                if version not in wanted:
+                    continue
                 dest.mkdir(parents=True, exist_ok=True)
                 name = Path(message.file.name).name
                 logging.info(f"Telegram: downloading {name} from @{config['channel']}")
@@ -186,23 +206,60 @@ def get_latest_version(app_name: str, config: dict) -> str | None:
 def get_version_published_at(version: str, app_name: str, config: dict) -> str | None:
     found = _prefetched(app_name)
     if found is not None:
-        return next((item.get("date") for v, item in found if v == version), None)
+        served = _served.get((app_name, version))
+        items = [item for v, item in found if v == version]
+        item = next((i for i in items if i["file"] == served), items[0] if items else None)
+        return item.get("date") if item else None
     for found_version, message in find_messages(app_name, config):
-        if found_version == version:
+        if found_version == version and Path(message.file.name).name == (
+                _served.get((app_name, version)) or Path(message.file.name).name):
             date = getattr(message, "date", None)
             return date.isoformat() if date else None
     return None
 
 
+# Builds of one version that failed to patch, and the build served last:
+# (app, version) -> file names. The pipeline tries the next build of the same
+# version before it gives up on the version (see reject_served()).
+_rejected: dict[tuple[str, str], set[str]] = {}
+_served: dict[tuple[str, str], str] = {}
+
+
+def build_signature(app_name: str, version: str) -> str:
+    """The channel files known for this version (saved by prefetch()), joined;
+    "" when there are none. Part of the failed-pairs memory: a build posted
+    later changes it, so the version is tried again."""
+    found = _prefetched(app_name) or []
+    return ",".join(sorted(item["file"] for v, item in found if v == version))
+
+
+def reject_served(app_name: str, version: str, config: dict | None = None) -> bool:
+    """The build served last for this version did not work. Returns True when
+    another (not yet rejected) build of the version is available."""
+    key = (app_name, version)
+    if key in _served:
+        _rejected.setdefault(key, set()).add(_served[key])
+    rejected = _rejected.get(key, set())
+    found = _prefetched(app_name)
+    if found is not None:
+        return any(v == version and item["file"] not in rejected for v, item in found)
+    config = config or json.loads((CONFIG_DIR / f"{app_name}.json").read_text(encoding="utf-8"))
+    return any(v == version and Path(m.file.name).name not in rejected
+               for v, m in find_messages(app_name, config))
+
+
 def download(version: str, app_name: str, config: dict) -> Path | None:
-    """The file of ``version`` in the current folder: copied from the prefetch
-    folder when prefetch() ran (CI), else downloaded live (local runs)."""
+    """The newest not rejected file of ``version`` in the current folder: copied
+    from the prefetch folder when prefetch() ran (CI), else downloaded live."""
+    key = (app_name, version)
+    rejected = _rejected.get(key, set())
     found = _prefetched(app_name)
     if found is not None:
         for found_version, item in found:
-            if found_version == version:
+            if found_version == version and item["file"] not in rejected:
                 path = Path(item["file"])
                 shutil.copyfile(prefetch_dir() / app_name / item["file"], path)
+                _served[key] = item["file"]
                 return path
         return None
     try:
@@ -210,12 +267,16 @@ def download(version: str, app_name: str, config: dict) -> Path | None:
             if client is None:
                 return None
             for found_version, message in _scan(client, config):
-                if found_version != version:
+                name = Path(message.file.name).name
+                if found_version != version or name in rejected:
                     continue
-                path = Path(Path(message.file.name).name)
+                path = Path(name)
                 logging.info(f"Telegram: downloading {path.name} from @{config['channel']}")
                 client.download_media(message, file=str(path))
-                return path if path.is_file() else None
+                if path.is_file():
+                    _served[key] = name
+                    return path
+                return None
     except Exception as error:
         logging.warning(f"Telegram download failed for {app_name} v{version}: "
                         f"{type(error).__name__}: {error}")

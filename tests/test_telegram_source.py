@@ -66,7 +66,7 @@ def test_version_from_name():
 
 def test_find_messages_newest_per_version_skips_non_matching(fake_client):
     found = telegram.find_messages("plus-messenger", CFG)
-    assert [v for v, _ in found] == ["13.4.6.0", "13.4.3.0"]
+    assert [v for v, _ in found] == ["13.4.6.0", "13.4.6.0", "13.4.3.0"]
     assert found[0][1].file.name.endswith("22828.apk")
     assert fake_client.calls == [("connect",), ("iter", "plusmsgrupdates", 50), ("disconnect",)]
 
@@ -153,7 +153,7 @@ def test_prefetch_then_build_without_session(fake_client, tmp_path, monkeypatch)
     build (which runs third-party patch tools) reads them with no session."""
     monkeypatch.chdir(tmp_path)
     saved = telegram.prefetch("plus-messenger", CFG, max_versions=1)
-    assert saved == ["13.4.6.0"]
+    assert saved == ["13.4.6.0", "13.4.6.0"]
     monkeypatch.setattr(telegram, "_client", lambda: pytest.fail("session used in the build"))
     assert telegram.get_latest_version("plus-messenger", CFG) == "13.4.6.0"
     assert telegram.get_version_published_at("13.4.6.0", "plus-messenger", CFG).startswith("2026-12-09")
@@ -167,7 +167,7 @@ def test_prefetch_then_build_without_session(fake_client, tmp_path, monkeypatch)
 
 def test_prefetch_keeps_newest_versions(fake_client, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    assert telegram.prefetch("plus-messenger", CFG, max_versions=3) == ["13.4.6.0", "13.4.3.0"]
+    assert telegram.prefetch("plus-messenger", CFG, max_versions=3) == ["13.4.6.0", "13.4.6.0", "13.4.3.0"]
 
 
 def test_fetch_script(fake_client, tmp_path, monkeypatch, capsys):
@@ -225,7 +225,7 @@ def test_oversized_files_are_skipped(fake_client, tmp_path, monkeypatch):
     MESSAGES.insert(0, big)
     try:
         assert "13.5.0.0" not in [v for v, _ in telegram.find_messages("plus-messenger", CFG)]
-        assert telegram.prefetch("plus-messenger", CFG, max_versions=3) == ["13.4.6.0", "13.4.3.0"]
+        assert telegram.prefetch("plus-messenger", CFG, max_versions=3) == ["13.4.6.0", "13.4.6.0", "13.4.3.0"]
     finally:
         MESSAGES.remove(big)
 
@@ -257,3 +257,25 @@ def test_config_pattern_accepts_beta_and_stable_names():
     assert telegram.version_from_name("plus-armStandalone-13.4.6.0-22841.apk", pat) == "13.4.6.0"
     assert telegram.version_from_name("plus-armStandalone-13.4.6.0-22841.apk.zip", pat) is None
     assert telegram.version_from_name("notes.txt", pat) is None
+
+
+def test_next_build_of_same_version_after_rejection(fake_client, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(telegram, "_rejected", {})
+    monkeypatch.setattr(telegram, "_served", {})
+    telegram.prefetch("plus-messenger", CFG, max_versions=1)
+    first = telegram.download("13.4.6.0", "plus-messenger", CFG)
+    assert first.name == "beta_plus-armHockey-13.4.6.0-22828.apk"  # newest message
+    assert telegram.reject_served("plus-messenger", "13.4.6.0") is True
+    second = telegram.download("13.4.6.0", "plus-messenger", CFG)
+    assert second.name == "beta_plus-armHockey-13.4.6.0-22800.apk"
+    assert telegram.reject_served("plus-messenger", "13.4.6.0") is False
+    assert telegram.download("13.4.6.0", "plus-messenger", CFG) is None
+
+
+def test_build_signature_changes_with_new_build(fake_client, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    telegram.prefetch("plus-messenger", CFG, max_versions=1)
+    sig = telegram.build_signature("plus-messenger", "13.4.6.0")
+    assert "22828" in sig and "22800" in sig
+    assert telegram.build_signature("plus-messenger", "9.9.9.9") == ""

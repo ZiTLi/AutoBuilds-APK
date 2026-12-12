@@ -18,6 +18,7 @@ from src import (
     download_cache,
     build_failures,
     build_report,
+    telegram,
 )
 from src.channel import apk_filename, env_channel
 
@@ -343,6 +344,9 @@ def _run_build_once(
     bundle_version = utils.extract_patch_bundle_version(Path(patches).name)
     current_tool = release_floor.tool_file_version(cli.name)
 
+    def _builds_of(version: str) -> str:
+        return telegram.build_signature(app_name, version) if telegram.has_config(app_name) else ""
+
     def _remember_failed_pair(version: str, reason: str) -> bool:
         # The published pair already patched once (with an older tool); a
         # failure with a newer tool must not block it for later tool updates.
@@ -352,7 +356,7 @@ def _run_build_once(
                          f"v{bundle_version} as failed")
             return False
         failed_pairs.record(app_name, source, channel_name, version, bundle_version, reason,
-                            tool=current_tool)
+                            tool=current_tool, builds=_builds_of(version))
         return failed_pairs.is_active()
 
     def _journal(kind: str, version: str, output: str | None = None, error: str = "",
@@ -415,7 +419,7 @@ def _run_build_once(
     if floor:
         known_bad = [v for v in candidates
                      if failed_pairs.is_failed(app_name, source, channel_name, v, bundle_version,
-                                            current_tool)]
+                                            current_tool, builds=_builds_of(v))]
         if known_bad:
             logging.info(
                 f"Not trying {', '.join(known_bad)} with patches v{bundle_version}: "
@@ -560,6 +564,27 @@ def _run_build_once(
             return apk_path, method, compat_errors
         return None, None, compat_errors
 
+    other_build_tries: dict[str, int] = {}
+
+    def _try_another_build(ver: str) -> bool:
+        """The APK for ``ver`` failed to patch. If it came from the Telegram
+        channel (or from the cache, which may hold such a file) and the channel
+        has another build of the same version, e.g. the stable file next to the
+        beta, drop this one so the next attempt takes the other build."""
+        if used_method not in (downloader.download_telegram, "cache"):
+            return False
+        if not telegram.has_config(app_name) or other_build_tries.get(ver, 0) >= 4:
+            return False
+        if not telegram.reject_served(app_name, ver):
+            return False
+        other_build_tries[ver] = other_build_tries.get(ver, 0) + 1
+        code = utils.preferred_version_code(arch, ver)
+        download_cache.discard_apk(app_name, ver, arch, code)
+        download_cache.discard_apk(app_name, ver, arch, None)
+        logging.warning(f"{app_name} v{ver}: this Telegram build did not patch; "
+                        f"trying another build of the same version")
+        return True
+
     versions_to_try: list[str] = list(candidates) if candidates else []
     if not versions_to_try:
         logging.error(f"❌ No candidate version available to build for {app_name}")
@@ -642,7 +667,9 @@ def _run_build_once(
     for attempt_idx, ver in enumerate(versions_to_try):
         if attempt_idx > 0:
             logging.warning(
-                f"Retrying {app_name}/{source}/{arch} with older version {ver} due to patch failure..."
+                f"Retrying {app_name}/{source}/{arch} with "
+                + (f"another build of v{ver}" if ver == version else f"older version {ver}")
+                + " due to patch failure..."
             )
             # Cleanup any previous attempt artifacts.
             try:
@@ -824,6 +851,10 @@ def _run_build_once(
                 continue
 
             if _should_retry_with_older_version(getattr(e, "output", None)):
+                if _try_another_build(ver):
+                    _journal("patch", version, getattr(e, "output", None), remembered=False)
+                    versions_to_try.insert(attempt_idx + 1, ver)
+                    continue
                 remembered = _remember_failed_pair(
                     version, "patch failed: " + _failure_summary(getattr(e, "output", None)),
                 )
@@ -850,6 +881,12 @@ def _run_build_once(
         rejection = _unpatched_build_reason(cli_output, version)
         if rejection:
             logging.error(f"❌ {rejection}")
+            if _try_another_build(ver):
+                _journal("patch", version, error=rejection, remembered=False)
+                input_apk.unlink(missing_ok=True)
+                output_apk.unlink(missing_ok=True)
+                versions_to_try.insert(attempt_idx + 1, ver)
+                continue
             remembered = _remember_failed_pair(version, rejection)
             _journal("patch", version, error=rejection, remembered=remembered)
             input_apk.unlink(missing_ok=True)

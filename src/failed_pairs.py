@@ -73,8 +73,16 @@ def _same_tool(item: dict, tool: str) -> bool:
     return not known or not tool or known == tool
 
 
+def _same_builds(item: dict, builds: str) -> bool:
+    """Entries made with a build signature (the APK files the Telegram channel
+    had for the version) only block the pair while the channel has the same
+    files: a newly posted build is a new attempt. Entries without one block as before."""
+    known = str(item.get("builds") or "")
+    return not known or known == builds
+
+
 def is_failed(app: str, source: str, channel: str, app_version: str, patch_version: str,
-              tool: str = "") -> bool:
+              tool: str = "", builds: str = "") -> bool:
     """True when this pair already failed to patch with this build tool
     (automatic builds only)."""
     global _memory
@@ -87,13 +95,14 @@ def is_failed(app: str, source: str, channel: str, app_version: str, patch_versi
     for item in _memory.get(_key(app, source, channel), []):
         if (str(item.get("app_version")) == app_version
                 and str(item.get("patch_version")) == patch_version
-                and _same_tool(item, tool)):
+                and _same_tool(item, tool) and _same_builds(item, builds)):
             return True
     return False
 
 
 def record(app: str, source: str, channel: str, app_version: str,
-           patch_version: str, reason: str, out_dir: Path = NEW_DIR, tool: str = "") -> None:
+           patch_version: str, reason: str, out_dir: Path = NEW_DIR, tool: str = "",
+           builds: str = "") -> None:
     """Remember a pair whose patching failed (automatic builds only)."""
     if not _active() or not app_version or not patch_version or patch_version == "unknown":
         return
@@ -102,13 +111,15 @@ def record(app: str, source: str, channel: str, app_version: str,
     data = load(path)
     items = data.setdefault(_key(app, source, channel), [])
     if any(i.get("app_version") == app_version and i.get("patch_version") == patch_version
-           and str(i.get("tool") or "") == tool for i in items):
+           and str(i.get("tool") or "") == tool and str(i.get("builds") or "") == builds
+           for i in items):
         return
     items.append({
         "app_version": app_version,
         "patch_version": patch_version,
         "tool": tool,
         "reason": reason[:300],
+        **({"builds": builds} if builds else {}),
         "failed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     })
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -126,8 +137,10 @@ def merge(memory: dict, new: dict, now: datetime | None = None,
         for key, items in source.items():
             bucket = result.setdefault(key, [])
             for item in items or []:
-                pair = (item.get("app_version"), item.get("patch_version"), item.get("tool") or "")
-                if any((i.get("app_version"), i.get("patch_version"), i.get("tool") or "") == pair
+                pair = (item.get("app_version"), item.get("patch_version"), item.get("tool") or "",
+                        item.get("builds") or "")
+                if any((i.get("app_version"), i.get("patch_version"), i.get("tool") or "",
+                        i.get("builds") or "") == pair
                        for i in bucket):
                     continue
                 try:
