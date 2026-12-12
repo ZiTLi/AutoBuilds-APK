@@ -92,7 +92,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "18"
+ASSET_VERSION = "19"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -1142,7 +1142,7 @@ BUILD_RESULTS = {
     "skipped": ("Без изменений", "No changes"),
     "failed": ("Ошибка", "Failed"),
 }
-FEED_DAYS = 3        # days shown open in the feed
+FEED_DAYS = 0        # days shown open in the feed (0: always collapsed)
 FEED_MAX_DAYS = 30   # days kept in the feed at all
 
 
@@ -1286,7 +1286,7 @@ def build_feed(events):
             if ev["status"] == "skipped":
                 skipped.setdefault(_feed_identity((ev.get("app") or {}).get("app") or ev["label"], ev["source"], ev["channel"]), ev)
         if skipped:
-            names = ", ".join(_event_title(ev) for ev in skipped.values())
+            names = "".join(f'<span class="bh-skip-app">{_event_title(ev)}</span>' for ev in skipped.values())
             rows += (f'<li class="build-history-item skipped"><div class="bh-head">'
                      f'<span class="build-result skipped">{T("Проверены, новых версий нет", "Checked, nothing new")}</span></div>'
                      f'<div class="build-history-meta bh-skipped">{names}</div></li>')
