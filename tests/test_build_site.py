@@ -412,5 +412,51 @@ class BuildSiteTest(unittest.TestCase):
         self.assertEqual(build_site.queue_reason("patch-source-updated")[1], "new patches were released")
 
 
+class FeedVersionRowsTest(unittest.TestCase):
+    def feed(self, **entry):
+        base = {"app": "github", "source": "fakh", "channel": "release", "at": "2026-12-12T06:30:00Z",
+                "run_number": 1}
+        events = build_site.build_events([], [dict(base, **entry)], [])
+        return build_site.build_feed(events)
+
+    def test_published_shows_update_transition(self):
+        html = self.feed(status="published", previous={"app_version": "1.286.0", "patch_version": "2.29.0"},
+                         used={"app_version": "1.287.0", "patch_version": "2.29.1"})
+        self.assertIn("1.286.0 <span class=\"vr-new\">→ 1.287.0", html)
+        self.assertIn("2.29.0 <span class=\"vr-new\">→ 2.29.1", html)
+
+    def test_not_updated_shows_stayed_newest_and_reason(self):
+        html = self.feed(status="failed", previous={"app_version": "355.9"}, used={"app_version": "355.9"},
+                         newest={"app_version": "355.10"},
+                         behind=[{"part": "app", "used": "355.9", "newest": "355.10",
+                                  "code": "patch-failed", "failed_patches": ["Hook X"]}])
+        for text in ("vr-behind", "355.9", "355.10", "Hook X"):
+            self.assertIn(text, html)
+
+    def test_entry_without_previous_renders_as_before(self):
+        html = self.feed(status="published", used={"app_version": "1.0", "patch_version": "2.0"})
+        self.assertNotIn("version-rows", html)
+        self.assertIn("APK 1.0", html)
+
+    def test_first_publish_and_escaping(self):
+        html = self.feed(status="published", previous={}, used={"app_version": "<b>1</b>"})
+        self.assertNotIn("<b>1</b>", html)
+        self.assertIn("&lt;b&gt;1", html)
+        self.assertNotIn("→", html.split("version-rows")[1].split("</ul>")[0])
+
+    def test_tool_row_only_when_changed(self):
+        same = self.feed(status="published", previous={"app_version": "1", "cli": "morphe-desktop 2.7.0"},
+                         used={"app_version": "2", "cli": "morphe-desktop 2.7.0"})
+        self.assertNotIn("Инструмент", same)
+        changed = self.feed(status="published", previous={"app_version": "1", "cli": "morphe-desktop 2.6.3"},
+                            used={"app_version": "2", "cli": "morphe-desktop 2.7.0"})
+        self.assertIn("morphe-desktop 2.6.3", changed)
+
+    def test_skipped_day_line_lists_versions(self):
+        html = self.feed(status="skipped", previous={"app_version": "5"}, used={"app_version": "5", "patch_version": "6"})
+        self.assertEqual(html.count("Проверены, новых версий нет"), 1)
+        self.assertIn("5 · 6", html)
+
+
 if __name__ == "__main__":
     unittest.main()

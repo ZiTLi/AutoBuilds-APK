@@ -92,7 +92,7 @@ SITE_URL = "https://zitli.github.io/AutoBuilds-APK/"
 OBTAINIUM_URL = "https://github.com/ImranR98/Obtainium"
 REDIRECT = "https://apps.obtainium.imranr.dev/redirect?r="
 KYIV = ZoneInfo("Europe/Kyiv")  # +2 in winter, +3 in summer
-ASSET_VERSION = "19"
+ASSET_VERSION = "20"
 ICON_CACHE_DAYS = 7
 
 esc = html.escape
@@ -1157,6 +1157,40 @@ def _seconds(iso):
         return 0.0
 
 
+def _entry_versions(entry):
+    """The version fields of a build report entry that the feed shows."""
+    return {"previous": entry.get("previous"), "used": entry.get("used") or {},
+            "newest": entry.get("newest") or {}, "behind": entry.get("behind") or []}
+
+
+VERSION_PARTS = (("app", ("APK", "APK"), "app_version"), ("patch", ("Патчи", "Patches"), "patch_version"),
+                 ("cli", ("Инструмент", "Tool"), "cli"))
+
+
+def version_rows(ev):
+    """[(kind, (ru, en), html)] per part of a feed event: kind is "up" (changed),
+    "behind" (stayed, a newer one exists) or "same". [] when the entry has no
+    "previous" (older history): the feed then shows the plain version line."""
+    previous, used = ev.get("previous"), ev.get("used") or {}
+    if previous is None:
+        return []
+    behind = {b.get("part"): b for b in ev.get("behind") or []}
+    rows = []
+    for part, label, key in VERSION_PARTS:
+        before, now, b = previous.get(key) or "", used.get(key) or "", behind.get(part)
+        if b:
+            text = (f'{esc(b.get("used") or now or "?")} <span class="vr-newest">→ {esc(b.get("newest") or "?")}</span>'
+                    f'<span class="vr-why">{L(*behind_reason(b))}</span>')
+            rows.append(("behind", label, text))
+        elif before and now and before != now:
+            rows.append(("up", label, f'{esc(before)} <span class="vr-new">→ {esc(now)}</span>'))
+        elif now and not before:
+            rows.append(("up", label, f'<span class="vr-new">{T("новая", "new")} {esc(now)}</span>'))
+        elif now and part != "cli":
+            rows.append(("same", label, f'{esc(now)} <span class="muted">({T("без изменений", "unchanged")})</span>'))
+    return rows
+
+
 def build_events(apps, history=(), failures=()):
     """The build feed: real events, newest first.
 
@@ -1210,6 +1244,7 @@ def build_events(apps, history=(), failures=()):
             same = releases.get((key[0], key[1], str(used.get("app_version") or ""), str(used.get("patch_version") or ""))) or []
             match = next((ev for ev in same if 0 <= _seconds(ev["at"]) - _seconds(entry.get("at")) <= 6 * 3600), None)
             if match is not None:
+                match.update(_entry_versions(entry))
                 match.setdefault("run_url", entry.get("run_url"))
                 match.setdefault("run_number", entry.get("run_number"))
                 continue
@@ -1229,7 +1264,7 @@ def build_events(apps, history=(), failures=()):
                        "channel": key[2], "app_version": str(used.get("app_version") or ""),
                        "patch_version": str(used.get("patch_version") or ""), "reason": reason,
                        "run_url": entry.get("run_url"), "run_number": entry.get("run_number"),
-                       "url": url})
+                       "url": url, **_entry_versions(entry)})
     events.sort(key=lambda ev: ev["at"], reverse=True)
     return events
 
@@ -1247,8 +1282,11 @@ def build_history_item(ev):
         time = datetime.fromisoformat(ev["at"].replace("Z", "+00:00")).astimezone(KYIV).strftime("%H:%M")
     except ValueError:
         time = ""
-    versions = " · ".join(f"{T(ru, en)} {esc(ev[key])}" for ru, en, key in
-                          (("APK", "APK", "app_version"), ("Патчи", "Patches", "patch_version")) if ev.get(key))
+    rows = version_rows(ev)
+    versions = "" if rows else " · ".join(f"{T(ru, en)} {esc(ev[key])}" for ru, en, key in
+                                           (("APK", "APK", "app_version"), ("Патчи", "Patches", "patch_version")) if ev.get(key))
+    rows_html = ('<ul class="version-rows">' + "".join(
+        f'<li class="vr-{kind}"><b>{T(*label)}</b> {text}</li>' for kind, label, text in rows) + "</ul>") if rows else ""
     run, _ = run_info(ev)
     release = (f'<a href="{esc(ev["url"])}" rel="noopener">{T("релиз", "release")}</a>'
                if ev.get("url") else "")
@@ -1257,7 +1295,13 @@ def build_history_item(ev):
     return (f'<li class="build-history-item {esc(ev["status"])}"><div class="bh-head">'
             f'<span class="build-result {esc(ev["status"])}">{T(*status)}</span>{_event_title(ev)}'
             f'<span class="bh-time">{esc(time)}</span></div>'
-            f'<div class="build-history-meta">{meta}</div>{reason}</li>')
+            f'<div class="build-history-meta">{meta}</div>{rows_html}{reason}</li>')
+
+
+def _skipped_versions(ev):
+    used = ev.get("used") or {}
+    parts = [esc(used[k]) for k in ("app_version", "patch_version") if used.get(k)]
+    return f' <span class="muted">{" · ".join(parts)}</span>' if parts else ""
 
 
 def _day_counts(day_events):
@@ -1286,7 +1330,8 @@ def build_feed(events):
             if ev["status"] == "skipped":
                 skipped.setdefault(_feed_identity((ev.get("app") or {}).get("app") or ev["label"], ev["source"], ev["channel"]), ev)
         if skipped:
-            names = "".join(f'<span class="bh-skip-app">{_event_title(ev)}</span>' for ev in skipped.values())
+            names = "".join(f'<span class="bh-skip-app">{_event_title(ev)}{_skipped_versions(ev)}</span>'
+                            for ev in skipped.values())
             rows += (f'<li class="build-history-item skipped"><div class="bh-head">'
                      f'<span class="build-result skipped">{T("Проверены, новых версий нет", "Checked, nothing new")}</span></div>'
                      f'<div class="build-history-meta bh-skipped">{names}</div></li>')
