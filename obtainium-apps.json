@@ -49,13 +49,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)soundcloud-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])soundcloud-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "org.telegram.messenger",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/telegram.html",
-    "author": "ZiTLi",
-    "name": "Telegram",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)telegram-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])telegram-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.twitter.android",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/x-new.html",
     "author": "ZiTLi",

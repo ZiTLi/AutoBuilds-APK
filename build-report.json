@@ -291,30 +291,6 @@
         "patch-source-updated"
       ]
     },
-    "telegram|rahul9999xda|prerelease": {
-      "app": "telegram",
-      "source": "rahul9999xda",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:20Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "13.4.4",
-        "patch_version": "1.20.0"
-      },
-      "newest": {
-        "patch_version": "1.20.0",
-        "app_version": "13.4.4",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
     "threads|hushthreads|prerelease": {
       "app": "threads",
       "source": "hushthreads",
@@ -782,30 +758,6 @@
       ]
     },
     {
-      "app": "telegram",
-      "source": "rahul9999xda",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T18:44:20Z",
-      "run_number": 160,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48850167680",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "13.4.4",
-        "patch_version": "1.20.0"
-      },
-      "newest": {
-        "patch_version": "1.20.0",
-        "app_version": "13.4.4",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
-      ]
-    },
-    {
       "app": "truecaller",
       "source": "heval",
       "channel": "prerelease",
@@ -1128,30 +1080,6 @@
       "reasons": [
         "patch-source-updated",
         "patches-behind-release: 2.6.0-dev.9 < 2.6.0-dev.10"
-      ]
-    },
-    {
-      "app": "telegram",
-      "source": "rahul9999xda",
-      "channel": "prerelease",
-      "status": "skipped",
-      "at": "2026-12-11T14:53:47Z",
-      "run_number": 159,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48806814970",
-      "trigger": "workflow_dispatch",
-      "force": false,
-      "used": {
-        "app_version": "13.4.4",
-        "patch_version": "1.20.0"
-      },
-      "newest": {
-        "patch_version": "1.20.0",
-        "app_version": "13.4.4",
-        "cli": "morphe-desktop 2.7.0"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated"
       ]
     },
     {
@@ -1622,32 +1550,6 @@
       "reasons": [
         "patch-source-updated",
         "patches-behind-release: 0.0.11 < 0.0.12"
-      ]
-    },
-    {
-      "app": "telegram",
-      "source": "rahul9999xda",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-10T17:22:16Z",
-      "run_number": 158,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48602446242",
-      "trigger": "schedule",
-      "force": false,
-      "used": {
-        "app_version": "13.4.4",
-        "patch_version": "1.20.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.20.0",
-        "app_version": "13.4.4",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 1.19.0 < 1.20.0"
       ]
     },
     {
@@ -2225,31 +2127,6 @@
       "newest": {
         "patch_version": "1.25.0-dev.1",
         "app_version": "32.3.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "behind": [],
-      "reasons": [
-        "force-rebuild"
-      ]
-    },
-    {
-      "app": "telegram",
-      "source": "rahul9999xda",
-      "channel": "prerelease",
-      "status": "published",
-      "at": "2026-12-08T15:24:30Z",
-      "run_number": 155,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/48092526871",
-      "trigger": "workflow_dispatch",
-      "force": true,
-      "used": {
-        "app_version": "13.3.1",
-        "patch_version": "1.19.0",
-        "cli": "morphe-desktop 2.6.3"
-      },
-      "newest": {
-        "patch_version": "1.19.0",
-        "app_version": "13.3.1",
         "cli": "morphe-desktop 2.6.3"
       },
       "behind": [],
