@@ -1,1 +1,0 @@
-+ AutoBuilds package name {packageName=autobuilds.com.viber.voip}
