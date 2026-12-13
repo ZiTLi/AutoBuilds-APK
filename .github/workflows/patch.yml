@@ -642,8 +642,8 @@ jobs:
     name: Publish Independent App Releases
     needs: [check-updates, build-apps]
     runs-on: ubuntu-latest
-    # 20 for publishing + up to 15 for the Telegram posts.
-    timeout-minutes: 40
+    # 20 for publishing + up to 30 for the Telegram posts.
+    timeout-minutes: 55
     # Publish whatever was built even when another app failed: one app that
     # can't be downloaded today must not hold back every other release. The
     # run still ends red (the failed build job), and the failed app is retried
@@ -851,7 +851,7 @@ jobs:
         continue-on-error: true
         # Bounded, so slow uploads can never time out the whole job (which
         # would skip sync-obtainium).
-        timeout-minutes: 15
+        timeout-minutes: 30
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
@@ -859,7 +859,8 @@ jobs:
         run: |
           while IFS=: read -r app source channel; do
             [ -n "$app" ] || continue
-            python scripts/notify_telegram.py --app "$app" --source "$source" \
+            # Per-app cap: one stalled upload can't starve the apps after it.
+            timeout 600 python scripts/notify_telegram.py --app "$app" --source "$source" \
               --records-dir ./build_records --apks-dir ./release-apks \
               || echo "::warning::Telegram post failed for $app/$source"
           done < ./published-pairs.txt
