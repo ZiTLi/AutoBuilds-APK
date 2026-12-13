@@ -99,6 +99,12 @@
       "source": "fakh-patches",
       "channel": "prerelease",
       "last_channel": "prerelease"
+    },
+    {
+      "app_name": "viber",
+      "source": "hxreborn",
+      "channel": "prerelease",
+      "last_channel": "prerelease"
     }
   ]
 }

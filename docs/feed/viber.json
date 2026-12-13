@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "slug": "viber",
+  "app_name": "viber",
+  "source": "hxreborn",
+  "channel": "prerelease",
+  "package_id": "autobuilds.com.viber.voip",
+  "app_version": "29.8.1.0",
+  "patch_version": "1.104.0-dev.7",
+  "version_name": "29.8.1.0 v1.104.0-dev.7",
+  "release_tag": "viber-v29.8.1.0-v1.104.0-dev.7",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/viber-v29.8.1.0-v1.104.0-dev.7",
+  "tool_version": "morphe-desktop 2.7.0",
+  "updater_version": "1.8.0",
+  "apks": [
+    {
+      "arch": "universal",
+      "name": "viber-v29.8.1.0-v1.104.0-dev.7.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/viber-v29.8.1.0-v1.104.0-dev.7/viber-v29.8.1.0-v1.104.0-dev.7.apk"
+    }
+  ]
+}

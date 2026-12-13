@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-13T07:47:50Z",
+  "updated_at": "2026-12-13T08:39:34Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -378,6 +378,29 @@
         "patches-behind-release: 1.25.0 < 1.25.1"
       ]
     },
+    "viber|hxreborn|prerelease": {
+      "app": "viber",
+      "source": "hxreborn",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-13T08:37:05Z",
+      "run_number": 15,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49087830417",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {},
+      "used": {
+        "app_version": "29.8.1.0",
+        "patch_version": "1.104.0-dev.7",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "1.104.0-dev.7",
+        "app_version": "29.8.1.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": []
+    },
     "wps-office|haigh|release": {
       "app": "wps-office",
       "source": "haigh",
@@ -473,6 +496,29 @@
     }
   },
   "history": [
+    {
+      "app": "viber",
+      "source": "hxreborn",
+      "channel": "prerelease",
+      "status": "published",
+      "at": "2026-12-13T08:37:05Z",
+      "run_number": 15,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49087830417",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {},
+      "used": {
+        "app_version": "29.8.1.0",
+        "patch_version": "1.104.0-dev.7",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "1.104.0-dev.7",
+        "app_version": "29.8.1.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": []
+    },
     {
       "app": "tiktok",
       "source": "hushfeed",
