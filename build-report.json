@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-13T08:39:34Z",
+  "updated_at": "2026-12-13T12:34:49Z",
   "apps": {
     "discord|bettercord-patches|prerelease": {
       "app": "discord",
@@ -468,16 +468,12 @@
       "source": "rvx",
       "channel": "release",
       "status": "published",
-      "at": "2026-12-13T07:42:49Z",
-      "run_number": 171,
-      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49082975106",
+      "at": "2026-12-13T12:31:10Z",
+      "run_number": 16,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49109536085",
       "trigger": "workflow_dispatch",
       "force": false,
-      "previous": {
-        "app_version": "21.45.90",
-        "patch_version": "1.66.0",
-        "cli": "morphe-desktop 2.7.0"
-      },
+      "previous": {},
       "used": {
         "app_version": "21.45.90",
         "patch_version": "1.67.0",
@@ -488,14 +484,33 @@
         "app_version": "21.45.90",
         "cli": "morphe-desktop 2.7.0"
       },
-      "behind": [],
-      "reasons": [
-        "patch-source-updated",
-        "patches-behind-release: 1.66.0 < 1.67.0"
-      ]
+      "behind": []
     }
   },
   "history": [
+    {
+      "app": "youtube",
+      "source": "rvx",
+      "channel": "release",
+      "status": "published",
+      "at": "2026-12-13T12:31:10Z",
+      "run_number": 16,
+      "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49109536085",
+      "trigger": "workflow_dispatch",
+      "force": false,
+      "previous": {},
+      "used": {
+        "app_version": "21.45.90",
+        "patch_version": "1.67.0",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "newest": {
+        "patch_version": "1.67.0",
+        "app_version": "21.45.90",
+        "cli": "morphe-desktop 2.7.0"
+      },
+      "behind": []
+    },
     {
       "app": "viber",
       "source": "hxreborn",
