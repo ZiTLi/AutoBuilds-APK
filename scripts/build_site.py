@@ -1694,6 +1694,48 @@ def fetch_patch_details(apps):
     print(f"Patch descriptions: {found} of {len(apps)} apps")
 
 
+def feed_patch_list(app):
+    """Patches of a build for the in-app updater's "Patch status" screen:
+    [{name, status: on|skipped|off, description_ru, description_en, ours}] in the
+    order of the site's Patches section (ours first, then on, skipped, off).
+    Without the patch repo's list it falls back to the patches/<app>-<source>.txt
+    names (no descriptions)."""
+    out = [{"name": x["name"], "status": "on", "ours": True,
+            "description_ru": x.get("description_ru") or "",
+            "description_en": x.get("description_en") or x.get("description_ru") or ""}
+           for x in app.get("extras") or []]
+    details = app.get("patch_details")
+    if not details:
+        done = None if app.get("applied") is None else {n.lower() for n in app["applied"]}
+        details = [{"name": n, "description": "", "on": True,
+                    "skipped": bool(done is not None and n.lower() not in done)} for n in app["patches_on"]]
+        details += [{"name": n, "description": "", "on": False, "skipped": False} for n in app["patches_off"]]
+    groups = {"on": [], "skipped": [], "off": []}
+    for p in details:
+        status = "skipped" if p.get("skipped") else "on" if p["on"] else "off"
+        d_ru = p.get("description_ru") or p.get("description") or ""
+        groups[status].append({"name": p["name"], "status": status, "ours": False,
+                               "description_ru": d_ru, "description_en": p.get("description_en") or d_ru})
+    return out + groups["on"] + groups["skipped"] + groups["off"]
+
+
+def add_patches_to_feed(out_dir, apps):
+    """Adds "patches" to docs/feed/<slug>.json (written by update_obtainium.py);
+    the file stays schema 1, older updaters ignore the field."""
+    for app in apps:
+        path = Path(out_dir) / "feed" / f"{app['slug']}.json"
+        if not path.is_file():
+            path = ROOT / "docs" / "feed" / f"{app['slug']}.json"
+        patches = feed_patch_list(app)
+        if not patches or not path.is_file():
+            continue
+        data = load_json(path)
+        data["patches"] = patches
+        target = Path(out_dir) / "feed" / f"{app['slug']}.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def build(out_dir, releases, icons=False):
     out_dir = Path(out_dir)
     meta_all = load_json(ROOT / "site" / "meta.json", {})
@@ -1722,6 +1764,7 @@ def build(out_dir, releases, icons=False):
             continue
         (out_dir / "feed" / f"{app['slug']}.html").write_text(page, encoding="utf-8")
         written += 1
+    add_patches_to_feed(out_dir, apps)
     (out_dir / "errors.html").write_text(
         errors_page(failures, apps, report, history, status_html), encoding="utf-8")
     (out_dir / "index.html").write_text(
