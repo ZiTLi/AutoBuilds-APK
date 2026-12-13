@@ -88,7 +88,7 @@ jobs:
         run: |
           echo "Mode: ${{ inputs.mode }}"
           echo "Confirmation accepted: yes"
-          echo "updater-patch is preserved."
+          echo "updater-patch is preserved; finished Updater Patch test releases (updater-ci-*) are removed."
           if [[ "${{ inputs.mode }}" == "full_reset" ]]; then
             echo "Build history, failed-pair state, generated Obtainium feeds and site catalog were reset."
             echo "All GitHub Actions caches were cleared."

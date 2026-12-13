@@ -56,3 +56,33 @@ def test_reset_preserves_patch_and_site_configuration():
 
         assert (root / "patch-config.json").read_text() == before_patch
         assert (root / "site" / "meta.json").read_text() == before_meta
+
+
+def test_finished_test_releases_and_their_orphan_tags_are_planned_for_deletion():
+    releases = [{"tag_name": "updater-ci-111"}, {"tag_name": "updater-ci-222"},
+                {"tag_name": "updater-patch"}, {"tag_name": "youtube-v1-v2"}]
+    tags = {"updater-ci-111", "updater-ci-222", "updater-ci-333", "updater-ci-444",
+            "updater-patch", "youtube-v1-v2", "updater-ci-x"}
+    running = {"222", "444"}
+    delete, orphans, keep = manage_releases.plan_test_releases(
+        releases, tags, lambda run_id: run_id not in running)
+    assert delete == {"updater-ci-111"}
+    assert orphans == {"updater-ci-333"}
+    assert keep == {"updater-ci-222", "updater-ci-444"}
+
+
+def test_test_release_is_kept_when_its_run_state_is_unknown(monkeypatch):
+    class Result:
+        def __init__(self, code, out="", err=""):
+            self.returncode, self.stdout, self.stderr = code, out, err
+    answers = {
+        "1": Result(0, "completed\n"), "2": Result(0, "in_progress\n"),
+        "3": Result(1, err="gh: Not Found (HTTP 404)"), "4": Result(1, err="HTTP 502"),
+    }
+    monkeypatch.setattr(manage_releases.subprocess, "run",
+                        lambda cmd, **kw: answers[cmd[2].rsplit("/", 1)[1]])
+    assert manage_releases.test_run_finished("1", "o/r") is True
+    assert manage_releases.test_run_finished("2", "o/r") is False
+    assert manage_releases.test_run_finished("3", "o/r") is True   # run deleted: its release is left over
+    assert manage_releases.test_run_finished("4", "o/r") is False  # unknown: keep
+    assert manage_releases.test_run_finished("1", "") is False

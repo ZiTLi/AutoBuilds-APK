@@ -131,7 +131,7 @@ APK качаются по очереди с APKMirror, APKPure, Aptoide, Uptodow
 | **Updater Patch** (`updater-patch.yml`) | изменения в `updater-patch/` | Сборка патча, тест на эмуляторах Android 8/11/15, релиз `updater-patch` |
 | **Validate Build Channels** (`validate-channels.yml`) | push, PR | Проверка скриптов и тесты |
 | **Remove App** (`remove-app.yml`) | вручную, `confirm` = `DELETE` | Полностью убирает приложение (`viber`) или одну пару (`youtube:morphe`): релизы и теги, `patch-config.json`, `arch-config.json`, конфиги скачивания, патчей и источника (если он больше никому не нужен), фиды, списки Obtainium, сайт, журналы, кеш загрузок |
-| **Reset Releases** (`reset-releases.yml`) | вручную, `confirm` = `DELETE` | Удаляет все релизы и теги, кроме `updater-patch` (чистый старт) |
+| **Reset Releases** (`reset-releases.yml`) | вручную: `cleanup_old` + `CLEANUP` или `full_reset` + `DELETE` | `cleanup_old` оставляет по последнему релизу на приложение и канал, `full_reset` удаляет все релизы и теги, кроме `updater-patch` (чистый старт). Оба режима удаляют и временные тестовые релизы Updater Patch (`updater-ci-<run id>`) с их тегами, если их запуск уже закончился |
 
 <details>
 <summary>📁 Структура репозитория</summary>

@@ -3,12 +3,18 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "patch-config.json"
 FAILED_PAIRS = ROOT / "failed-pairs.json"
+
+# Temporary releases of the Updater Patch tests: updater-ci-<run id>. The run
+# deletes its own at the end, but one kept for a check on a phone, or left by a
+# cancelled run, stays until it is cleaned up here.
+TEST_RELEASE_TAG = re.compile(r"^updater-ci-(\d+)$")
 
 
 def load_pages(path):
@@ -45,12 +51,41 @@ def reset_generated_state(root=ROOT):
         catalog.unlink()
         print("Removed generated docs/index.html")
 
+def test_run_finished(run_id, repo):
+    """True when the Updater Patch run that owns a test release has finished
+    (or no longer exists); False while it runs or when its state is unknown,
+    so a test release is never pulled from under running tests."""
+    if not repo:
+        return False
+    result = subprocess.run(
+        ["gh", "api", f"repos/{repo}/actions/runs/{run_id}", "--jq", ".status"],
+        text=True, capture_output=True,
+    )
+    if result.returncode:
+        return "Not Found" in (result.stderr + result.stdout)
+    return result.stdout.strip() == "completed"
+
+
+def plan_test_releases(releases, tags, run_finished):
+    """(test release tags to delete, orphan test tags to delete, tags kept because their run is going)."""
+    delete, keep = set(), set()
+    release_tags = {str(r.get("tag_name") or "") for r in releases}
+    for tag in sorted(release_tags | set(tags)):
+        match = TEST_RELEASE_TAG.match(tag)
+        if not match:
+            continue
+        (delete if run_finished(match.group(1)) else keep).add(tag)
+    return delete & release_tags, delete - release_tags, keep
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("cleanup_old", "full_reset"), required=True)
     parser.add_argument("--releases", required=True)
     parser.add_argument("--tags", required=True)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""),
+                        help="owner/repo, to check whether a test release's run has finished")
     args = parser.parse_args()
 
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
@@ -117,6 +152,9 @@ def main():
         if args.mode == "full_reset" or tag not in keep_tags:
             delete_tags.add(tag)
 
+    test_releases, test_tags, test_running = plan_test_releases(
+        releases, tags, lambda run_id: test_run_finished(run_id, args.repo))
+
     print(f"MODE: {args.mode}")
     print(f"App releases found: {len(app_releases)}")
     print(f"Releases to delete: {len(delete_releases)}")
@@ -128,6 +166,13 @@ def main():
     print(f"App tags to delete (including orphan tags): {len(delete_tags)}")
     for tag in sorted(delete_tags):
         print(f"  DELETE TAG {tag}")
+    print(f"Updater Patch test releases to delete: {len(test_releases)}")
+    for tag in sorted(test_releases):
+        print(f"  DELETE TEST RELEASE {tag}")
+    for tag in sorted(test_tags):
+        print(f"  DELETE TEST TAG {tag}")
+    for tag in sorted(test_running):
+        print(f"  KEEP TEST RELEASE {tag} (its Updater Patch run has not finished)")
     print("Infrastructure tag preserved: updater-patch")
     if not args.apply:
         print("Preview only; no releases, tags, or files changed.")
@@ -142,7 +187,11 @@ def main():
         print(f"Deleted release: {item['tag']}")
 
     repo = os.environ["GITHUB_REPOSITORY"]
-    for tag in sorted(delete_tags - delete_release_tags):
+    for tag in sorted(test_releases):
+        subprocess.run(["gh", "release", "delete", tag, "--repo", repo, "--yes", "--cleanup-tag"], check=True)
+        print(f"Deleted test release: {tag}")
+
+    for tag in sorted((delete_tags - delete_release_tags) | test_tags):
         result = subprocess.run(
             ["gh", "api", "-X", "DELETE", f"repos/{repo}/git/refs/tags/{tag}"],
             text=True, capture_output=True,
