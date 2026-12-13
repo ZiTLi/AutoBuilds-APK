@@ -14,6 +14,10 @@
       "AutoBuilds updater": [
         "Наш патч AutoBuilds: показывает версию сборки и экран обновления, когда вышла новая сборка, и обновляет приложение прямо из него.",
         "Our AutoBuilds patch: shows the build version and an update screen when a newer build is published, and updates the app in place."
+      ],
+      "AutoBuilds package name": [
+        "Наш патч AutoBuilds: ставит приложение под другим ID (autobuilds.<ID>), чтобы его можно было установить рядом с оригиналом.",
+        "Our AutoBuilds patch: installs the app under another ID (autobuilds.<ID>) so it can be installed next to the original app."
       ]
     },
     "site": {
