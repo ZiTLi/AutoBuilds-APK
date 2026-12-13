@@ -22,6 +22,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -70,6 +71,7 @@ final class UpdateScreen {
     private final Updater updater;
     private WeakReference<Activity> host = new WeakReference<>(null);
     private Dialog dialog;
+    private boolean patchesOpen; // the "Patch status" page instead of the main one
 
     // What the screen shows; kept here so a new dialog (another activity) shows the same state.
     private Mode mode = Mode.AVAILABLE;
@@ -113,6 +115,12 @@ final class UpdateScreen {
             // Back minimizes the screen like the Minimize button; dismissing it because
             // the activity went away does not.
             d.setOnCancelListener(x -> updater.onMinimize());
+            // Back on the "Patch status" page returns to the main page.
+            d.setOnKeyListener((di, key, event) -> {
+                if (key != KeyEvent.KEYCODE_BACK || !patchesOpen) return false;
+                if (event.getAction() == KeyEvent.ACTION_UP) showPatches(false);
+                return true;
+            });
             Window w = d.getWindow();
             if (w != null) {
                 w.setBackgroundDrawable(new ColorDrawable(BG));
@@ -144,6 +152,7 @@ final class UpdateScreen {
     void detach() {
         Dialog d = dialog;
         dialog = null;
+        patchesOpen = false;
         statusText = null;
         actionButton = null;
         progress = null;
@@ -163,7 +172,8 @@ final class UpdateScreen {
         mode = Mode.AVAILABLE;
         if (dialog != null && builtFor != updater.latest()) {
             // The header and the links come from the feed: build them again.
-            dialog.setContentView(build(dialog.getContext()));
+            builtFor = updater.latest();
+            dialog.setContentView(patchesOpen ? patchesPage(dialog.getContext()) : build(dialog.getContext()));
         }
         render();
     }
@@ -202,6 +212,9 @@ final class UpdateScreen {
 
         content.addView(header(c));
         content.addView(versionCard(c), margins(0, dp(24), 0, 0));
+        if (builtFor != null && !builtFor.patches.isEmpty()) {
+            content.addView(patchStatusRow(c), margins(0, dp(12), 0, 0));
+        }
 
         // Shown only while the permission is missing: nothing asks for it on its own.
         if (!updater.canInstallPackages()) {
@@ -254,6 +267,173 @@ final class UpdateScreen {
             return insets;
         });
         return root;
+    }
+
+    // ---------------------------------------------------------------- patch status
+
+    /** Switches the dialog between the main page and the "Patch status" page. */
+    private void showPatches(boolean open) {
+        if (dialog == null) return;
+        patchesOpen = open;
+        Context c = dialog.getContext();
+        if (open) {
+            // The main page's views are gone while the other page is shown.
+            statusText = null;
+            actionButton = null;
+            progress = null;
+            dialog.setContentView(patchesPage(c));
+        } else {
+            dialog.setContentView(build(c));
+            render();
+        }
+    }
+
+    private static int count(List<Updater.Patch> patches, String status) {
+        int n = 0;
+        for (Updater.Patch p : patches) if (status.equals(p.status)) n++;
+        return n;
+    }
+
+    /** "included 115, skipped 1, off 8": the same summary as the site's Patches section. */
+    private String patchSummary(List<Updater.Patch> patches) {
+        int on = count(patches, "on"), skipped = count(patches, "skipped"), off = count(patches, "off");
+        return updater.text("включено ", "") + on + updater.text("", " on")
+                + (skipped > 0 ? updater.text(", пропущено ", ", ") + skipped + updater.text("", " skipped") : "")
+                + (off > 0 ? updater.text(", выключено ", ", ") + off + updater.text("", " off") : "");
+    }
+
+    /** Card on the main page: opens the "Patch status" page. */
+    private View patchStatusRow(Context c) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(18), dp(14), dp(14), dp(14));
+        row.setBackground(rounded(CARD, dp(20)));
+        LinearLayout labels = new LinearLayout(c);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(text(c, updater.text("Статус патчей", "Patch status"), 16, TEXT, true));
+        TextView summary = text(c, patchSummary(builtFor.patches), 13, MUTED, false);
+        labels.addView(summary);
+        row.addView(labels, weight(dp(8)));
+        row.addView(text(c, "›", 24, MUTED, false));
+        row.setClickable(true);
+        row.setOnClickListener(v -> showPatches(true));
+        return row;
+    }
+
+    /** Patches of the latest build: three collapsed groups, a tap on a name shows its description. */
+    private View patchesPage(Context c) {
+        List<Updater.Patch> patches = builtFor != null ? builtFor.patches : new ArrayList<Updater.Patch>();
+        FrameLayout root = new FrameLayout(c);
+        root.setBackgroundColor(BG);
+        ScrollView scroll = new ScrollView(c);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout content = new LinearLayout(c);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(16), dp(16), dp(32));
+        scroll.addView(content, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView back = text(c, "←  " + updater.text("Статус патчей", "Patch status"), 22, TEXT, true);
+        back.setPadding(dp(4), dp(16), dp(4), dp(16));
+        back.setClickable(true);
+        back.setOnClickListener(v -> showPatches(false));
+        content.addView(back);
+        TextView summary = text(c, patchSummary(patches), 14, MUTED, false);
+        summary.setPadding(dp(8), 0, 0, dp(12));
+        content.addView(summary);
+        if (builtFor != null && updater.updateAvailable()) {
+            TextView note = text(c, updater.text("Патчи последней сборки ", "Patches of the latest build ")
+                    + builtFor.versionName(), 13, MUTED, false);
+            note.setPadding(dp(8), 0, 0, dp(12));
+            content.addView(note);
+        }
+
+        String[][] groups = {
+                {"on", updater.text("Включены", "On")},
+                {"skipped", updater.text("Пропущены", "Skipped")},
+                {"off", updater.text("Выключены", "Off")}};
+        for (String[] g : groups) {
+            int n = count(patches, g[0]);
+            if (n == 0) continue;
+            content.addView(patchGroup(c, patches, g[0], g[1], n), margins(0, 0, 0, dp(12)));
+        }
+
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        return root;
+    }
+
+    /** A collapsed card "Name  N  ▸" that lists its patches when tapped. */
+    private View patchGroup(Context c, List<Updater.Patch> patches, String status, String title, int n) {
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(rounded(CARD, dp(20)));
+
+        TextView head = text(c, "", 16, TEXT, true);
+        head.setPadding(dp(18), dp(16), dp(18), dp(16));
+        head.setClickable(true);
+        card.addView(head);
+
+        LinearLayout list = new LinearLayout(c);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setVisibility(View.GONE);
+        if ("skipped".equals(status)) {
+            TextView hint = text(c, updater.text(
+                    "Включены, но в эту сборку не попали: не подошли к версии приложения или не применились.",
+                    "On, but not in this build: they did not fit this app version or failed to apply."),
+                    13, MUTED, false);
+            hint.setPadding(dp(18), 0, dp(18), dp(8));
+            list.addView(hint);
+        }
+        for (Updater.Patch p : patches) {
+            if (status.equals(p.status)) list.addView(patchItem(c, p));
+        }
+        card.addView(list);
+
+        Runnable setHead = () -> head.setText(title + "  ·  " + n + "   "
+                + (list.getVisibility() == View.VISIBLE ? "▾" : "▸"));
+        setHead.run();
+        head.setOnClickListener(v -> {
+            list.setVisibility(list.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            setHead.run();
+        });
+        return card;
+    }
+
+    /** One patch: its name, and its description below once the name is tapped. */
+    private View patchItem(Context c, Updater.Patch p) {
+        LinearLayout item = new LinearLayout(c);
+        item.setOrientation(LinearLayout.VERTICAL);
+        View divider = new View(c);
+        divider.setBackgroundColor(DIVIDER);
+        item.addView(divider, margins(dp(18), 0, dp(18), 0, ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        boolean hasDescription = !p.description.isEmpty();
+        TextView name = text(c, "", 15, TEXT, false);
+        name.setPadding(dp(18), dp(12), dp(18), dp(12));
+        item.addView(name);
+        TextView description = text(c, p.description, 13, MUTED, false);
+        description.setPadding(dp(18), 0, dp(18), dp(12));
+        description.setVisibility(View.GONE);
+        item.addView(description);
+
+        Runnable setName = () -> name.setText(p.name + (p.ours ? "  · AutoBuilds" : "")
+                + (hasDescription ? "   " + (description.getVisibility() == View.VISIBLE ? "▾" : "▸") : ""));
+        setName.run();
+        if (hasDescription) {
+            name.setClickable(true);
+            name.setOnClickListener(v -> {
+                description.setVisibility(description.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                setName.run();
+            });
+        }
+        return item;
     }
 
     private TextView sectionTitle(Context c, String label) {

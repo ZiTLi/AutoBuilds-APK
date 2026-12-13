@@ -34,6 +34,8 @@ import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -1124,6 +1126,14 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
     // ---------------------------------------------------------------- feed
 
     /** The build the feed publishes for this app and architecture. */
+    /** One patch of a build: status is "on", "skipped" (on, but not applied) or "off". */
+    static final class Patch {
+        String name = "";
+        String description = "";
+        String status = "on";
+        boolean ours;
+    }
+
     static final class Release {
         String packageId = "";
         String appVersion = "";
@@ -1132,6 +1142,8 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
         String notesUrl = "";
         String source = "";
         String channel = "";
+        /** The build's patches for the "Patch status" screen; empty for feeds without them. */
+        final List<Patch> patches = new ArrayList<>();
 
         String versionName() {
             return patchVersion.isEmpty() ? appVersion : appVersion + " v" + patchVersion;
@@ -1153,6 +1165,19 @@ final class Updater implements Application.ActivityLifecycleCallbacks {
                 r.notesUrl = root.optString("release_url", "");
                 r.source = root.optString("source", "");
                 r.channel = root.optString("channel", "");
+                JSONArray list = root.optJSONArray("patches");
+                for (int i = 0; list != null && i < list.length(); i++) {
+                    JSONObject o = list.optJSONObject(i);
+                    if (o == null || o.optString("name", "").isEmpty()) continue;
+                    Patch patch = new Patch();
+                    patch.name = o.optString("name", "");
+                    patch.status = o.optString("status", "on");
+                    patch.ours = o.optBoolean("ours", false);
+                    String ru = o.optString("description_ru", "");
+                    String en = o.optString("description_en", "");
+                    patch.description = updater.russian ? (ru.isEmpty() ? en : ru) : (en.isEmpty() ? ru : en);
+                    r.patches.add(patch);
+                }
                 JSONArray apks = root.optJSONArray("apks");
                 if (apks == null || apks.length() == 0 || r.appVersion.isEmpty()) return null;
                 r.apkUrl = pickApk(apks, updater.arch);
