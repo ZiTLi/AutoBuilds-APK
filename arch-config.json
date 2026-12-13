@@ -64,5 +64,12 @@
     "arches": [
       "universal"
     ]
+  },
+  {
+    "app_name": "viber",
+    "source": "hxreborn",
+    "arches": [
+      "universal"
+    ]
   }
 ]
