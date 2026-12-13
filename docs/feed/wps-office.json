@@ -11,7 +11,7 @@
   "release_tag": "wps-office-v26.11.2-v1.11.0-dev.1",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/wps-office-v26.11.2-v1.11.0-dev.1",
   "tool_version": "morphe-desktop 2.7.0",
-  "updater_version": "1.7.0",
+  "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",

@@ -11,7 +11,7 @@
   "release_tag": "tiktok-hushfeed-v48.2.1-v0.88.0",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/tiktok-hushfeed-v48.2.1-v0.88.0",
   "tool_version": "morphe-desktop 2.7.0",
-  "updater_version": "1.7.0",
+  "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",

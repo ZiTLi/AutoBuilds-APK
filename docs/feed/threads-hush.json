@@ -11,7 +11,7 @@
   "release_tag": "threads-hush-v458.0.0.54.164-v0.0.20",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/threads-hush-v458.0.0.54.164-v0.0.20",
   "tool_version": "morphe-desktop 2.7.0",
-  "updater_version": "1.7.0",
+  "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",

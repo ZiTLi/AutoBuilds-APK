@@ -11,7 +11,7 @@
   "release_tag": "truecaller-v26.48.7-v3.4.0-dev.7",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/truecaller-v26.48.7-v3.4.0-dev.7",
   "tool_version": "morphe-desktop 2.7.0",
-  "updater_version": "1.7.0",
+  "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",

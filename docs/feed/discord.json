@@ -10,8 +10,8 @@
   "version_name": "355.10 v0.0.12",
   "release_tag": "discord-v355.10-v0.0.12",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/discord-v355.10-v0.0.12",
-  "tool_version": "",
-  "updater_version": "",
+  "tool_version": "morphe-desktop 2.7.0",
+  "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",

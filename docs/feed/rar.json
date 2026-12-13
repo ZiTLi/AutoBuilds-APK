@@ -11,7 +11,7 @@
   "release_tag": "rar-v7.23.build134-v1.23.1",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/rar-v7.23.build134-v1.23.1",
   "tool_version": "morphe-desktop 2.7.0",
-  "updater_version": "1.7.0",
+  "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",

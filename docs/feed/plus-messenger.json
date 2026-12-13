@@ -11,7 +11,7 @@
   "release_tag": "plus-messenger-v13.4.6.0-v2.7.7",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/plus-messenger-v13.4.6.0-v2.7.7",
   "tool_version": "morphe-desktop 2.7.0",
-  "updater_version": "1.7.0",
+  "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
