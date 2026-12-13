@@ -11,8 +11,8 @@ import argparse
 import json
 import re
 import sys
-import base64
 import os
+import time
 import urllib.error
 import urllib.request
 import urllib.parse
@@ -28,24 +28,6 @@ APP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 PROVIDERS = ("apkmirror", "apkpure", "uptodown", "aptoide")
-
-
-def resolve_repo_name(value: str) -> str:
-    """Resolve a repository name only when GitHub returns one exact match."""
-    raw = (value or "").strip()
-    if "/" in raw or "://" in raw:
-        return raw
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+", raw):
-        raise ValueError("Source repo must be a GitHub URL, owner/repository, or exact repository name")
-    query = urllib.parse.quote(f"{raw} in:name", safe="")
-    result = github_api_json(f"https://api.github.com/search/repositories?q={query}&per_page=100")
-    matches = [item for item in result.get("items", []) if str(item.get("name", "")).casefold() == raw.casefold()]
-    if not matches:
-        raise ValueError(f"No GitHub repository named '{raw}' was found")
-    if len(matches) > 1:
-        choices = ", ".join(item.get("full_name", "") for item in matches[:10])
-        raise ValueError(f"Repository name '{raw}' is ambiguous. Use its full URL or owner/repository. Matches: {choices}")
-    return str(matches[0]["full_name"])
 
 
 def parse_github_repo(value: str) -> tuple[str, str]:
@@ -66,71 +48,393 @@ def parse_github_repo(value: str) -> tuple[str, str]:
 
 
 
-def github_api_json(url: str) -> dict:
-    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+GITHUB_API = "https://api.github.com"
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+MAX_ATTEMPTS = 4
+MAX_WAIT_SECONDS = 90
+
+
+class GitHubNotFound(ValueError):
+    """The requested GitHub resource does not exist (HTTP 404)."""
+
+
+def _sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def _retry_wait(error: urllib.error.HTTPError | None, attempt: int) -> float | None:
+    """Seconds to wait before the next attempt, or None when retrying is pointless."""
+    if error is None:  # network error or timeout
+        return float(2 ** attempt)
+    headers = error.headers or {}
+    rate_limited = error.code == 429 or (
+        error.code == 403 and (str(headers.get("X-RateLimit-Remaining", "")) == "0"
+                               or headers.get("Retry-After"))
+    )
+    if error.code not in RETRY_STATUSES and not rate_limited:
+        return None
+    retry_after = headers.get("Retry-After")
+    if retry_after and str(retry_after).isdigit():
+        return min(float(retry_after), MAX_WAIT_SECONDS)
+    reset = headers.get("X-RateLimit-Reset")
+    if rate_limited and reset and str(reset).isdigit():
+        wait = int(reset) - time.time() + 1
+        return wait if 0 < wait <= MAX_WAIT_SECONDS else None
+    return float(2 ** attempt)
+
+
+def github_request(url: str, accept: str = "application/vnd.github+json",
+                   timeout: int = 60, auth: bool = True) -> bytes:
+    """GET with the workflow token, retrying network errors, 5xx and rate limits."""
+    headers = {"Accept": accept, "X-GitHub-Api-Version": "2022-11-28",
+               "User-Agent": "AutoBuilds-APK-manual-updater"}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if token:
+    if token and auth:
         headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            raise ValueError(f"GitHub resource not found: {url}") from error
-        raise RuntimeError(f"GitHub API request failed ({error.code}) for {url}") from error
+    last_error: Exception | None = None
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers),
+                                        timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise GitHubNotFound(f"GitHub resource not found: {url}") from error
+            last_error = error
+            wait = _retry_wait(error, attempt)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            last_error = error
+            wait = _retry_wait(None, attempt)
+        if wait is None or attempt == MAX_ATTEMPTS:
+            break
+        print(f"GitHub request failed ({last_error}); retrying in {wait:.0f}s: {url}")
+        _sleep(wait)
+    code = getattr(last_error, "code", None)
+    raise RuntimeError(f"GitHub request failed ({code or last_error}) for {url}") from last_error
 
 
-def resolve_repository_target(identifier: str, source_repo: str) -> dict:
-    """Resolve an app name or package ID against the exact supplied patch repository."""
-    source_repo = resolve_repo_name(source_repo)
-    owner, repo = parse_github_repo(source_repo)
-    api_root = f"https://api.github.com/repos/{owner}/{repo}"
-    metadata_response = github_api_json(f"{api_root}/contents/patches-list.json")
+def github_api_json(url: str):
+    return json.loads(github_request(url).decode("utf-8"))
+
+
+def github_raw_text(url: str) -> str:
+    """A repository file from a contents URL, as the file itself (any size up to 100 MB:
+    the default JSON answer leaves "content" empty for files over 1 MB)."""
+    return github_request(url, accept="application/vnd.github.raw+json").decode("utf-8")
+
+
+def resolve_repo_name(value: str) -> str:
+    """Resolve a repository name only when GitHub returns one exact match."""
+    raw = (value or "").strip()
+    if "/" in raw or "://" in raw:
+        return raw
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", raw):
+        raise ValueError("Source repo must be a GitHub URL, owner/repository, or exact repository name")
+    query = urllib.parse.quote(f"{raw} in:name", safe="")
+    result = github_api_json(f"{GITHUB_API}/search/repositories?q={query}&per_page=100")
+    matches = [item for item in result.get("items", []) if str(item.get("name", "")).casefold() == raw.casefold()]
+    if not matches:
+        raise ValueError(f"No GitHub repository named '{raw}' was found")
+    if len(matches) > 1:
+        choices = ", ".join(item.get("full_name", "") for item in matches[:10])
+        raise ValueError(f"Repository name '{raw}' is ambiguous. Use its full URL or owner/repository. Matches: {choices}")
+    return str(matches[0]["full_name"])
+
+
+# --- What this repository already knows -------------------------------------
+
+def local_sources() -> dict[str, tuple[str, str]]:
+    """{source slug: (owner, repo)} of the GitHub patch repository of every sources/*.json."""
+    result: dict[str, tuple[str, str]] = {}
+    for path in sorted(Path("sources").glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, list):
+            continue
+        repos = [
+            (str(item["user"]), str(item["repo"]))
+            for item in data[1:]
+            if isinstance(item, dict) and item.get("user") and item.get("repo")
+            and (item.get("provider") or "github").lower() == "github"
+            and not downloader._is_tool_entry(item)
+        ]
+        if len({(o.lower(), r.lower()) for o, r in repos}) == 1:
+            result[path.stem.lower()] = repos[-1]
+    return result
+
+
+def local_apps() -> dict[str, str]:
+    """{app slug: package ID} of every apps/<provider>/*.json."""
+    result: dict[str, str] = {}
+    for provider in PROVIDERS:
+        for path in sorted((Path("apps") / provider).glob("*.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            package = str(data.get("package") or "").strip() if isinstance(data, dict) else ""
+            if package:
+                result.setdefault(path.stem.lower(), package)
+    return result
+
+
+def configured_pairs() -> set[tuple[str, str]]:
+    """(app, source) pairs listed in patch-config.json."""
     try:
-        metadata = json.loads(base64.b64decode(metadata_response["content"]).decode("utf-8"))
-    except (KeyError, ValueError, UnicodeDecodeError) as error:
-        raise ValueError("Repository patches-list.json is missing or is not valid JSON") from error
-    patches = metadata.get("patches") if isinstance(metadata, dict) else None
-    if not isinstance(patches, list):
-        raise ValueError("Repository patches-list.json does not contain a valid patches array")
-    needle = identifier.strip().casefold()
-    if not needle:
-        raise ValueError("Enter an application name or Android package ID")
-    matches = {}
-    for patch in patches:
+        data = json.loads(Path("patch-config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    rows = data.get("patch_list", []) if isinstance(data, dict) else data
+    return {
+        (str(row.get("app_name", "")).lower(), str(row.get("source", "")).lower())
+        for row in rows if isinstance(row, dict)
+    }
+
+
+def resolve_source_repo(value: str) -> tuple[str, str, str | None]:
+    """(owner, repo, known source slug or None) for the source_repo input.
+
+    A bare name is first looked up here: an existing source slug ("hxreborn")
+    or the repository name of exactly one known source; only then GitHub search."""
+    raw = (value or "").strip()
+    if "/" in raw or "://" in raw:
+        owner, repo = parse_github_repo(raw)
+        return owner, repo, None
+    if not raw:
+        raise ValueError("Enter the patch repository (URL, owner/repository or name)")
+    known = local_sources()
+    if raw.lower() in known:
+        owner, repo = known[raw.lower()]
+        print(f"Source repo '{raw}' is the existing source {raw.lower()}: https://github.com/{owner}/{repo}")
+        return owner, repo, raw.lower()
+    by_name = {(o.lower(), r.lower()): (o, r) for o, r in known.values()
+               if r.lower() == raw.removesuffix(".git").lower()}
+    if len(by_name) == 1:
+        owner, repo = next(iter(by_name.values()))
+        return owner, repo, None
+    if len(by_name) > 1:
+        choices = ", ".join(sorted(f"{o}/{r}" for o, r in by_name.values()))
+        raise ValueError(f"Repository name '{raw}' matches several known sources: {choices}. "
+                         "Use owner/repository or the source name.")
+    owner, repo = parse_github_repo(resolve_repo_name(raw))
+    return owner, repo, None
+
+
+def _sources_for(owner: str, repo: str) -> list[str]:
+    return sorted(slug for slug, (o, r) in local_sources().items()
+                  if o.lower() == owner.lower() and r.lower() == repo.lower())
+
+
+def _sources_mentioning(owner: str, repo: str) -> list[str]:
+    """Source slugs whose file lists this repository at all (also next to other patch repos)."""
+    found = []
+    for path in sorted(Path("sources").glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for item in data if isinstance(data, list) else []:
+            if (isinstance(item, dict) and str(item.get("user", "")).lower() == owner.lower()
+                    and str(item.get("repo", "")).lower() == repo.lower()):
+                found.append(path.stem.lower())
+                break
+    return found
+
+
+# --- The patch repository's own list ----------------------------------------
+
+def _release_json_assets(owner: str, repo: str) -> list[str]:
+    urls: list[str] = []
+    try:
+        releases = github_api_json(f"{GITHUB_API}/repos/{owner}/{repo}/releases?per_page=10")
+    except (GitHubNotFound, RuntimeError, ValueError):
+        return urls
+    for release in releases if isinstance(releases, list) else []:
+        for asset in release.get("assets") or []:
+            name = str(asset.get("name") or "").lower()
+            if name.endswith(".json") and ("patch" in name or "list" in name) and asset.get("browser_download_url"):
+                urls.append(asset["browser_download_url"])
+        if urls:
+            break
+    return urls
+
+
+def load_patch_list(owner: str, repo: str) -> dict | None:
+    """patches-list.json (or patches.json, or the same list attached to a recent
+    release) of a patch repository, or None when none can be read."""
+    for name in ("patches-list.json", "patches.json"):
+        url = f"{GITHUB_API}/repos/{owner}/{repo}/contents/{name}"
+        try:
+            data = json.loads(github_raw_text(url))
+        except GitHubNotFound:
+            continue
+        except (RuntimeError, ValueError, UnicodeDecodeError) as error:
+            print(f"Could not read {owner}/{repo}/{name}: {error}")
+            continue
+        if isinstance(data, dict) and isinstance(data.get("patches"), list):
+            return data
+        if isinstance(data, list):
+            return {"patches": data}
+    for url in _release_json_assets(owner, repo):
+        try:
+            # Release asset downloads redirect to another host: no token there.
+            data = json.loads(github_request(url, accept="application/octet-stream", auth=False).decode("utf-8"))
+        except (GitHubNotFound, RuntimeError, ValueError, UnicodeDecodeError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get("patches"), list):
+            return data
+        if isinstance(data, list):
+            return {"patches": data}
+    return None
+
+
+def _packages_in(metadata: dict, needle: str) -> dict[str, str]:
+    """{package ID: display name} of the apps in a patch list matching a name or package ID."""
+    matches: dict[str, str] = {}
+    for patch in metadata.get("patches") or []:
         if not isinstance(patch, dict):
             continue
-        compatible = patch.get("compatiblePackages", [])
+        compatible = patch.get("compatiblePackages") or []
+        if isinstance(compatible, dict):  # older format: {package: [versions]}
+            compatible = [{"packageName": key} for key in compatible]
         if not isinstance(compatible, list):
             continue
         for item in compatible:
             if not isinstance(item, dict):
                 continue
-            package = str(item.get("packageName") or "").strip()
-            name = str(item.get("name") or "").strip()
+            package = str(item.get("packageName") or item.get("name") or "").strip()
+            name = str(item.get("name") or "").strip() if item.get("packageName") else ""
             if package and (needle == package.casefold() or (name and needle == name.casefold())):
-                matches[package] = {"package_id": package, "display_name": name or package}
-    if not matches:
-        raise ValueError(f"'{identifier}' was not found in {owner}/{repo}/patches-list.json")
-    if len(matches) > 1:
-        choices = ", ".join(f"{v['display_name']} ({k})" for k, v in sorted(matches.items()))
-        raise ValueError(f"'{identifier}' matches multiple package IDs: {choices}. Enter the exact package ID.")
-    target = next(iter(matches.values()))
-    app_slug = re.sub(r"[^a-z0-9_-]+", "-", target["display_name"].casefold()).strip("-")
-    source_slug = re.sub(r"[^a-z0-9._-]+", "-", repo.casefold()).strip("-")
+                matches.setdefault(package, name or package)
+    return matches
+
+
+def _new_bundle_check(owner: str, repo: str) -> str:
+    """Tag of the newest release with an .mpp bundle; ValueError when there is none."""
+    candidates = []
+    try:
+        candidates.append(github_api_json(f"{GITHUB_API}/repos/{owner}/{repo}/releases/latest"))
+    except GitHubNotFound:
+        pass
+    try:
+        listed = github_api_json(f"{GITHUB_API}/repos/{owner}/{repo}/releases?per_page=10")
+        candidates += listed if isinstance(listed, list) else []
+    except GitHubNotFound:
+        pass
+    for release in candidates:
+        bundles = [str(a.get("name", "")) for a in release.get("assets") or []
+                   if str(a.get("name", "")).lower().endswith(".mpp")]
+        if bundles:
+            print(f"Release {release.get('tag_name', 'unknown')}: bundle(s) {', '.join(bundles)}")
+            return str(release.get("tag_name") or "")
+    raise ValueError(f"{owner}/{repo} has no release with an .mpp patch bundle")
+
+
+def _slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9_-]+", "-", value.casefold()).strip("-")
+
+
+def resolve_repository_target(identifier: str, source_repo: str) -> dict:
+    """App slug, source slug and package ID for an app name or package ID and a patch repository.
+
+    Apps and sources this repository already has keep their slugs (so a manual
+    build replaces the published release instead of creating a duplicate);
+    only unknown ones are looked up in the patch repository's list."""
+    needle = (identifier or "").strip().casefold()
+    if not needle:
+        raise ValueError("Enter an application name or Android package ID")
+    owner, repo, named_source = resolve_source_repo(source_repo)
+    repository_url = f"https://github.com/{owner}/{repo}"
+    sources = [named_source] if named_source else _sources_for(owner, repo)
+    apps = local_apps()
+    pairs = configured_pairs()
+
+    known_apps = {slug: pkg for slug, pkg in apps.items()
+                  if needle == slug or needle == pkg.casefold()}
+    package_id, display_name = "", ""
+    if known_apps and sources:
+        paired = sorted((a, s) for a in known_apps for s in sources if (a, s) in pairs)
+        if len(paired) == 1 or (not paired and len(known_apps) == 1 and len(sources) == 1):
+            app_slug, source_slug = paired[0] if paired else (next(iter(known_apps)), sources[0])
+            package_id = known_apps[app_slug]
+            print(f"Known app/source: {app_slug} ({package_id}) / {source_slug} — {repository_url}")
+            return {"package_id": package_id, "display_name": app_slug, "app": app_slug,
+                    "source": source_slug, "repository_url": repository_url, "known": True}
+        if len(paired) > 1:
+            raise ValueError("Ambiguous app/source: " + ", ".join(f"{a}/{s}" for a, s in paired))
+
+    metadata = load_patch_list(owner, repo)
+    if metadata is not None:
+        matches = _packages_in(metadata, needle)
+        if not matches:
+            # A known app slug ("youtube-music") that the list names differently.
+            for slug, pkg in known_apps.items():
+                if _packages_in(metadata, pkg.casefold()):
+                    matches.setdefault(pkg, slug)
+        if not matches:
+            raise ValueError(f"'{identifier}' was not found in {owner}/{repo}/patches-list.json")
+        if len(matches) > 1:
+            choices = ", ".join(f"{v} ({k})" for k, v in sorted(matches.items()))
+            raise ValueError(f"'{identifier}' matches multiple package IDs: {choices}. Enter the exact package ID.")
+        package_id, display_name = next(iter(matches.items()))
+    elif len({pkg for pkg in known_apps.values()}) == 1:
+        package_id = next(iter(known_apps.values()))
+        display_name = next(iter(known_apps))
+        print(f"{owner}/{repo} publishes no readable patch list; using the known package {package_id}. "
+              "Morphe checks compatibility next.")
+    elif PACKAGE_RE.fullmatch(identifier.strip()):
+        package_id = display_name = identifier.strip()
+        print(f"{owner}/{repo} publishes no readable patch list; using package {package_id} as entered. "
+              "Morphe checks compatibility next.")
+    else:
+        raise ValueError(f"{owner}/{repo} has no readable patches-list.json; "
+                         "enter the app's exact Android package ID instead of its name")
+
+    # An app this repository already has keeps its slug, whatever the patch list calls it.
+    same_package = sorted(slug for slug, pkg in apps.items() if pkg.casefold() == package_id.casefold())
+    preferred = [slug for slug in same_package if any((slug, s) in pairs for s in sources)]
+    if len(preferred) == 1:
+        app_slug = preferred[0]
+    elif len(same_package) == 1:
+        app_slug = same_package[0]
+    elif same_package:
+        derived = _slug(display_name)
+        if derived not in same_package:
+            raise ValueError(f"Package {package_id} has several app configs: {', '.join(same_package)}. "
+                             "Enter the app name to choose one.")
+        app_slug = derived
+    else:
+        app_slug = _slug(display_name)
+        if not APP_RE.fullmatch(app_slug):
+            app_slug = _slug(package_id.replace(".", "-"))
+
+    if sources:
+        paired_sources = [s for s in sources if (app_slug, s) in pairs]
+        if len(paired_sources) == 1 or len(sources) == 1:
+            source_slug = (paired_sources or sources)[0]
+        else:
+            raise ValueError(f"{owner}/{repo} is used by several sources: {', '.join(sources)}. "
+                             "Enter the source name as source_repo.")
+    else:
+        mentioned = _sources_mentioning(owner, repo)
+        if mentioned:
+            raise ValueError(f"{owner}/{repo} is already part of source(s) {', '.join(mentioned)}. "
+                             "Enter the source name as source_repo.")
+        _new_bundle_check(owner, repo)
+        existing = local_sources()
+        source_slug = _slug(repo)
+        if source_slug in existing or utils.find_config_file(Path("sources"), source_slug) is not None:
+            source_slug = _slug(f"{owner}-{repo}")
+            if source_slug in existing or utils.find_config_file(Path("sources"), source_slug) is not None:
+                raise ValueError(f"Source names {_slug(repo)!r} and {source_slug!r} are already taken")
     if not APP_RE.fullmatch(app_slug) or not APP_RE.fullmatch(source_slug):
         raise ValueError("Could not derive safe app/source slugs from repository metadata")
-    release = github_api_json(f"{api_root}/releases/latest")
-    bundles = [a.get("name", "") for a in release.get("assets", [])
-               if str(a.get("name", "")).lower().endswith(".mpp")]
-    if not bundles:
-        raise ValueError(f"The latest release of {owner}/{repo} has no .mpp patch bundle")
-    print(f"Verified patch repository: https://github.com/{owner}/{repo}")
-    print(f"Resolved app: {target['display_name']} ({target['package_id']})")
-    print(f"Latest release: {release.get('tag_name', 'unknown')}; bundle(s): {', '.join(bundles)}")
-    return {**target, "app": app_slug, "source": source_slug,
-            "repository_url": f"https://github.com/{owner}/{repo}"}
+    print(f"Verified patch repository: {repository_url}")
+    print(f"Resolved app: {display_name} ({package_id}) -> {app_slug}/{source_slug}")
+    return {"package_id": package_id, "display_name": display_name, "app": app_slug,
+            "source": source_slug, "repository_url": repository_url, "known": False}
 
 
 def find_app_config(app: str) -> tuple[str, Path, dict] | None:
@@ -302,8 +606,9 @@ def main() -> int:
 
     try:
         target = resolve_repository_target(args.app_identifier, args.source_repo)
+        repo_path = target["repository_url"].removeprefix("https://github.com/")
         prepared = prepare_target(
-            target["app"], target["source"], target["package_id"], args.source_repo, target["app"]
+            target["app"], target["source"], target["package_id"], repo_path, target["app"]
         )
         prepared["display_name"] = target["display_name"]
         prepared["repository_url"] = target["repository_url"]
