@@ -56,14 +56,6 @@
     "display_name": "Twitch"
   },
   {
-    "id": "com.truecaller",
-    "slug": "truecaller",
-    "app_name": "truecaller",
-    "source": "heval",
-    "channel": "prerelease",
-    "display_name": "Truecaller"
-  },
-  {
     "id": "com.instagram.barcelona",
     "slug": "threads-hush",
     "app_name": "threads",

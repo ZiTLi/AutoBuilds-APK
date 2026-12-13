@@ -49,13 +49,6 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)twitch-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])twitch-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "com.truecaller",
-    "url": "https://zitli.github.io/AutoBuilds-APK/feed/truecaller.html",
-    "author": "ZiTLi",
-    "name": "Truecaller",
-    "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)truecaller-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])truecaller-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
-  },
-  {
     "id": "com.instagram.barcelona",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/threads-hush.html",
     "author": "ZiTLi",
