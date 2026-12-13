@@ -6,17 +6,17 @@
   "channel": "prerelease",
   "package_id": "autobuilds.com.viber.voip",
   "app_version": "29.8.1.0",
-  "patch_version": "1.104.0-dev.9",
-  "version_name": "29.8.1.0 v1.104.0-dev.9",
-  "release_tag": "viber-v29.8.1.0-v1.104.0-dev.9",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/viber-v29.8.1.0-v1.104.0-dev.9",
+  "patch_version": "1.105.0-dev.1",
+  "version_name": "29.8.1.0 v1.105.0-dev.1",
+  "release_tag": "viber-v29.8.1.0-v1.105.0-dev.1",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/viber-v29.8.1.0-v1.105.0-dev.1",
   "tool_version": "morphe-desktop 2.7.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "viber-v29.8.1.0-v1.104.0-dev.9.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/viber-v29.8.1.0-v1.104.0-dev.9/viber-v29.8.1.0-v1.104.0-dev.9.apk"
+      "name": "viber-v29.8.1.0-v1.105.0-dev.1.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/viber-v29.8.1.0-v1.105.0-dev.1/viber-v29.8.1.0-v1.105.0-dev.1.apk"
     }
   ]
 }
