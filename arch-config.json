@@ -38,13 +38,6 @@
     ]
   },
   {
-    "app_name": "youtube",
-    "source": "rvx",
-    "arches": [
-      "universal"
-    ]
-  },
-  {
     "app_name": "youtube-music",
     "source": "rvx",
     "arches": [
@@ -68,6 +61,13 @@
   {
     "app_name": "viber",
     "source": "hxreborn",
+    "arches": [
+      "universal"
+    ]
+  },
+  {
+    "app_name": "youtube",
+    "source": "rvx",
     "arches": [
       "universal"
     ]
