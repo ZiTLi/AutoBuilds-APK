@@ -6,17 +6,17 @@
   "channel": "release",
   "package_id": "com.rarlab.rar",
   "app_version": "7.23.build134",
-  "patch_version": "1.23.1",
-  "version_name": "7.23.build134 v1.23.1",
-  "release_tag": "rar-v7.23.build134-v1.23.1",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/rar-v7.23.build134-v1.23.1",
+  "patch_version": "1.24.0-dev.1",
+  "version_name": "7.23.build134 v1.24.0-dev.1",
+  "release_tag": "rar-v7.23.build134-v1.24.0-dev.1",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/rar-v7.23.build134-v1.24.0-dev.1",
   "tool_version": "morphe-desktop 2.7.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "rar-v7.23.build134-v1.23.1.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/rar-v7.23.build134-v1.23.1/rar-v7.23.build134-v1.23.1.apk"
+      "name": "rar-v7.23.build134-v1.24.0-dev.1.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/rar-v7.23.build134-v1.24.0-dev.1/rar-v7.23.build134-v1.24.0-dev.1.apk"
     }
   ]
 }

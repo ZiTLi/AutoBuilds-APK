@@ -5,18 +5,18 @@
   "source": "bettercord-patches",
   "channel": "prerelease",
   "package_id": "com.discord",
-  "app_version": "355.10",
-  "patch_version": "0.0.12",
-  "version_name": "355.10 v0.0.12",
-  "release_tag": "discord-v355.10-v0.0.12",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/discord-v355.10-v0.0.12",
+  "app_version": "357.17",
+  "patch_version": "0.0.13",
+  "version_name": "357.17 v0.0.13",
+  "release_tag": "discord-v357.17-v0.0.13",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/discord-v357.17-v0.0.13",
   "tool_version": "morphe-desktop 2.7.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "discord-v355.10-v0.0.12.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/discord-v355.10-v0.0.12/discord-v355.10-v0.0.12.apk"
+      "name": "discord-v357.17-v0.0.13.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/discord-v357.17-v0.0.13/discord-v357.17-v0.0.13.apk"
     }
   ]
 }

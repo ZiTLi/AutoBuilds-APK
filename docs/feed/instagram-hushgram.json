@@ -5,18 +5,18 @@
   "source": "hushgram",
   "channel": "prerelease",
   "package_id": "com.instagram.android",
-  "app_version": "457.0.0.55.73",
-  "patch_version": "0.0.24",
-  "version_name": "457.0.0.55.73 v0.0.24",
-  "release_tag": "instagram-hushgram-v457.0.0.55.73-v0.0.24",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/instagram-hushgram-v457.0.0.55.73-v0.0.24",
+  "app_version": "459.0.0.47.68",
+  "patch_version": "0.0.26",
+  "version_name": "459.0.0.47.68 v0.0.26",
+  "release_tag": "instagram-hushgram-v459.0.0.47.68-v0.0.26",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/instagram-hushgram-v459.0.0.47.68-v0.0.26",
   "tool_version": "morphe-desktop 2.7.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "instagram-hushgram-v457.0.0.55.73-v0.0.24.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/instagram-hushgram-v457.0.0.55.73-v0.0.24/instagram-hushgram-v457.0.0.55.73-v0.0.24.apk"
+      "name": "instagram-hushgram-v459.0.0.47.68-v0.0.26.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/instagram-hushgram-v459.0.0.47.68-v0.0.26/instagram-hushgram-v459.0.0.47.68-v0.0.26.apk"
     }
   ]
 }
