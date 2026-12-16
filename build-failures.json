@@ -3,6 +3,29 @@
     "app": "plus-messenger",
     "source": "plusmessenger",
     "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.9",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Хэш подписи клона «7907B891941A» не найден ни в одном методе",
+    "at": "2026-12-16T13:49:36Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 176,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/49811048659",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.7.9"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
     "app_version": "13.4.4.0",
     "patch_version": "2.5.0",
     "kind": "download",

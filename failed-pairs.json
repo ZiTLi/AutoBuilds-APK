@@ -1,1 +1,12 @@
-{}
+{
+  "plus-messenger|plusmessenger|prerelease": [
+    {
+      "app_version": "13.4.6.0",
+      "patch_version": "2.7.9",
+      "tool": "morphe-desktop@2.7.0",
+      "reason": "patch failed: ERROR: Failed: 01 Signature Killer",
+      "builds": "beta_plus-armHockey-13.4.6.0-22858.apk,plus-armStandalone-13.4.6.0-22841.apk",
+      "failed_at": "2026-12-16T13:49:42Z"
+    }
+  ]
+}
