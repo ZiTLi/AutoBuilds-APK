@@ -6,17 +6,17 @@
   "channel": "prerelease",
   "package_id": "com.google.android.apps.maps.x0r",
   "app_version": "26.49.00.1032234246",
-  "patch_version": "1.153.0-dev.12",
-  "version_name": "26.49.00.1032234246 v1.153.0-dev.12",
-  "release_tag": "google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.12",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.12",
+  "patch_version": "1.153.0-dev.14",
+  "version_name": "26.49.00.1032234246 v1.153.0-dev.14",
+  "release_tag": "google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.14",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.14",
   "tool_version": "morphe-desktop 2.7.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.12.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.12/google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.12.apk"
+      "name": "google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.14.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.14/google-maps-kazexor-v26.49.00.1032234246-v1.153.0-dev.14.apk"
     }
   ]
 }
