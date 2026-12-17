@@ -3,6 +3,29 @@
     "app": "plus-messenger",
     "source": "plusmessenger",
     "channel": "prerelease",
+    "app_version": "13.4.6.1",
+    "patch_version": "2.8.0",
+    "kind": "patch",
+    "failed_patches": [
+      "11 Premium"
+    ],
+    "error": "Could not compile the instructions:",
+    "at": "2026-12-17T08:58:24Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 177,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50014702554",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.0"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
     "app_version": "13.4.6.0",
     "patch_version": "2.7.9",
     "kind": "patch",
