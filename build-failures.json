@@ -5,6 +5,50 @@
     "channel": "prerelease",
     "app_version": "13.4.6.1",
     "patch_version": "2.8.0",
+    "kind": "download",
+    "failed_patches": [],
+    "error": "no mirror had this app version",
+    "at": "2026-12-18T08:54:42Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 178,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50260061414",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.1"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.1",
+    "patch_version": "2.8.1",
+    "kind": "patch",
+    "failed_patches": [
+      "11 Premium"
+    ],
+    "error": "Could not compile the instructions:",
+    "at": "2026-12-18T08:52:53Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 178,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50260061414",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.1"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.1",
+    "patch_version": "2.8.0",
     "kind": "patch",
     "failed_patches": [
       "11 Premium"
