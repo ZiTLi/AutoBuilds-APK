@@ -6,17 +6,17 @@
   "channel": "prerelease",
   "package_id": "com.discord",
   "app_version": "357.17",
-  "patch_version": "0.0.14-beta.2",
-  "version_name": "357.17 v0.0.14-beta.2",
-  "release_tag": "discord-v357.17-v0.0.14-beta.2",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/discord-v357.17-v0.0.14-beta.2",
+  "patch_version": "0.0.14-beta.3",
+  "version_name": "357.17 v0.0.14-beta.3",
+  "release_tag": "discord-v357.17-v0.0.14-beta.3",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/discord-v357.17-v0.0.14-beta.3",
   "tool_version": "morphe-desktop 2.7.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "discord-v357.17-v0.0.14-beta.2.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/discord-v357.17-v0.0.14-beta.2/discord-v357.17-v0.0.14-beta.2.apk"
+      "name": "discord-v357.17-v0.0.14-beta.3.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/discord-v357.17-v0.0.14-beta.3/discord-v357.17-v0.0.14-beta.3.apk"
     }
   ]
 }
