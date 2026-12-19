@@ -5,6 +5,52 @@
     "channel": "prerelease",
     "app_version": "13.4.6.1",
     "patch_version": "2.8.0",
+    "kind": "patch",
+    "failed_patches": [
+      "11 Premium"
+    ],
+    "error": "Фингерпринт премиум-проверки to8.b3 не найден",
+    "at": "2026-12-19T08:43:45Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": true,
+    "run_number": 179,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50466125993",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.1"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.1",
+    "patch_version": "2.8.1",
+    "kind": "patch",
+    "failed_patches": [
+      "11 Premium"
+    ],
+    "error": "Фингерпринт премиум-проверки wo8.b3 не найден",
+    "at": "2026-12-19T08:43:07Z",
+    "cli": "morphe-desktop 2.7.0",
+    "remembered": false,
+    "run_number": 179,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50466125993",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.1"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.1",
+    "patch_version": "2.8.0",
     "kind": "download",
     "failed_patches": [],
     "error": "no mirror had this app version",
