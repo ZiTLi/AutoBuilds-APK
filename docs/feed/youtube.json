@@ -6,17 +6,17 @@
   "channel": "release",
   "package_id": "anddea.youtube",
   "app_version": "21.49.128",
-  "patch_version": "1.71.0",
-  "version_name": "21.49.128 v1.71.0",
-  "release_tag": "youtube-v21.49.128-v1.71.0",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/youtube-v21.49.128-v1.71.0",
-  "tool_version": "morphe-desktop 2.7.0",
+  "patch_version": "1.73.0",
+  "version_name": "21.49.128 v1.73.0",
+  "release_tag": "youtube-v21.49.128-v1.73.0",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/youtube-v21.49.128-v1.73.0",
+  "tool_version": "morphe-desktop 2.8.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "youtube-v21.49.128-v1.71.0.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/youtube-v21.49.128-v1.71.0/youtube-v21.49.128-v1.71.0.apk"
+      "name": "youtube-v21.49.128-v1.73.0.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/youtube-v21.49.128-v1.73.0/youtube-v21.49.128-v1.73.0.apk"
     }
   ]
 }
