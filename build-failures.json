@@ -1,5 +1,95 @@
 [
   {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.0",
+    "patch_version": "2.7.9",
+    "kind": "patch",
+    "failed_patches": [
+      "01 Signature Killer"
+    ],
+    "error": "Хэш подписи клона «7907B891941A» не найден ни в одном методе",
+    "at": "2026-12-21T09:47:49Z",
+    "cli": "morphe-desktop 2.8.0",
+    "remembered": false,
+    "run_number": 181,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50772368029",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.1"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.1",
+    "patch_version": "2.8.0",
+    "kind": "patch",
+    "failed_patches": [
+      "11 Premium"
+    ],
+    "error": "Фингерпринт премиум-проверки to8.b3 не найден",
+    "at": "2026-12-21T09:47:41Z",
+    "cli": "morphe-desktop 2.8.0",
+    "remembered": true,
+    "run_number": 181,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50772368029",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.1"
+    ]
+  },
+  {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.4.6.1",
+    "patch_version": "2.8.1",
+    "kind": "patch",
+    "failed_patches": [
+      "11 Premium"
+    ],
+    "error": "Фингерпринт премиум-проверки wo8.b3 не найден",
+    "at": "2026-12-21T09:47:03Z",
+    "cli": "morphe-desktop 2.8.0",
+    "remembered": false,
+    "run_number": 181,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50772368029",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.7.8 < 2.8.1"
+    ]
+  },
+  {
+    "app": "google-maps",
+    "source": "kazexor",
+    "channel": "prerelease",
+    "app_version": null,
+    "patch_version": null,
+    "kind": "other",
+    "failed_patches": [],
+    "error": "UnknownPatchCompatibilityError: Cannot determine patch-compatible versions for google-maps (package com.google.android.apps.maps): the patch bundle reports no supported versions for it, or the CLI could not be queried. Refusing to fall back to latest to avoid shipping a build with silently skipped p",
+    "at": "2026-12-21T09:46:43Z",
+    "cli": "morphe-desktop 2.8.0",
+    "remembered": false,
+    "run_number": 181,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/50772368029",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 1.159.0 < 1.160.0-dev.3"
+    ]
+  },
+  {
     "app": "google-maps",
     "source": "kazexor",
     "channel": "prerelease",
