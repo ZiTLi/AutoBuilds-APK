@@ -63,6 +63,22 @@
       "reason": "patch failed: ERROR: Failed: 01 Signature Killer",
       "builds": "beta_plus-armHockey-13.4.6.0-22858.apk,plus-armStandalone-13.4.6.0-22841.apk",
       "failed_at": "2026-12-21T09:47:53Z"
+    },
+    {
+      "app_version": "13.4.6.1",
+      "patch_version": "2.8.1",
+      "tool": "morphe-desktop@2.8.0",
+      "reason": "patch failed: ERROR: Failed: 11 Premium",
+      "builds": "beta_plus-armHockey-13.4.6.1-22888.apk,plus-armStandalone-13.4.6.1-22871.apk",
+      "failed_at": "2026-12-22T09:38:54Z"
+    },
+    {
+      "app_version": "13.4.6.1",
+      "patch_version": "2.8.0",
+      "tool": "morphe-desktop@2.8.0",
+      "reason": "patch failed: ERROR: Failed: 11 Premium",
+      "builds": "beta_plus-armHockey-13.4.6.1-22888.apk,plus-armStandalone-13.4.6.1-22871.apk",
+      "failed_at": "2026-12-22T09:40:18Z"
     }
   ]
 }
