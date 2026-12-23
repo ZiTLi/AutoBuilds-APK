@@ -6,17 +6,17 @@
   "channel": "prerelease",
   "package_id": "tv.twitch.android.app",
   "app_version": "32.5.0",
-  "patch_version": "1.25.3",
-  "version_name": "32.5.0 v1.25.3",
-  "release_tag": "twitch-v32.5.0-v1.25.3",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/twitch-v32.5.0-v1.25.3",
-  "tool_version": "morphe-desktop 2.7.0",
+  "patch_version": "1.30.0-dev.1",
+  "version_name": "32.5.0 v1.30.0-dev.1",
+  "release_tag": "twitch-v32.5.0-v1.30.0-dev.1",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/twitch-v32.5.0-v1.30.0-dev.1",
+  "tool_version": "morphe-desktop 2.8.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "twitch-v32.5.0-v1.25.3.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/twitch-v32.5.0-v1.25.3/twitch-v32.5.0-v1.25.3.apk"
+      "name": "twitch-v32.5.0-v1.30.0-dev.1.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/twitch-v32.5.0-v1.30.0-dev.1/twitch-v32.5.0-v1.30.0-dev.1.apk"
     }
   ]
 }
