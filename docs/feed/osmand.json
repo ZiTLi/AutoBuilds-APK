@@ -6,17 +6,17 @@
   "channel": "prerelease",
   "package_id": "net.osmand",
   "app_version": "5.4.11",
-  "patch_version": "4.0.0-dev.3",
-  "version_name": "5.4.11 v4.0.0-dev.3",
-  "release_tag": "osmand-v5.4.11-v4.0.0-dev.3",
-  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/osmand-v5.4.11-v4.0.0-dev.3",
+  "patch_version": "4.0.0-dev.6",
+  "version_name": "5.4.11 v4.0.0-dev.6",
+  "release_tag": "osmand-v5.4.11-v4.0.0-dev.6",
+  "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/osmand-v5.4.11-v4.0.0-dev.6",
   "tool_version": "morphe-desktop 2.8.0",
   "updater_version": "1.9.0",
   "apks": [
     {
       "arch": "universal",
-      "name": "osmand-v5.4.11-v4.0.0-dev.3.apk",
-      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/osmand-v5.4.11-v4.0.0-dev.3/osmand-v5.4.11-v4.0.0-dev.3.apk"
+      "name": "osmand-v5.4.11-v4.0.0-dev.6.apk",
+      "url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/download/osmand-v5.4.11-v4.0.0-dev.6/osmand-v5.4.11-v4.0.0-dev.6.apk"
     }
   ]
 }
