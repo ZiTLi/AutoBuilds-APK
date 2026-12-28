@@ -10,7 +10,7 @@
   "version_name": "359.24 v0.0.14",
   "release_tag": "discord-v359.24-v0.0.14",
   "release_url": "https://github.com/ZiTLi/AutoBuilds-APK/releases/tag/discord-v359.24-v0.0.14",
-  "tool_version": "morphe-desktop 2.8.0",
+  "tool_version": "morphe-desktop 2.9.0",
   "updater_version": "1.9.0",
   "apks": [
     {
