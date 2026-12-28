@@ -8,6 +8,27 @@
     "kind": "other",
     "failed_patches": [],
     "error": "UnknownPatchCompatibilityError: Cannot determine patch-compatible versions for google-maps (package com.google.android.apps.maps): the patch bundle reports no supported versions for it, or the CLI could not be queried. Refusing to fall back to latest to avoid shipping a build with silently skipped p",
+    "at": "2026-12-28T10:27:31Z",
+    "cli": "morphe-desktop 2.9.0",
+    "remembered": false,
+    "run_number": 188,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/52275148717",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 1.159.0 < 1.166.2"
+    ]
+  },
+  {
+    "app": "google-maps",
+    "source": "kazexor",
+    "channel": "prerelease",
+    "app_version": null,
+    "patch_version": null,
+    "kind": "other",
+    "failed_patches": [],
+    "error": "UnknownPatchCompatibilityError: Cannot determine patch-compatible versions for google-maps (package com.google.android.apps.maps): the patch bundle reports no supported versions for it, or the CLI could not be queried. Refusing to fall back to latest to avoid shipping a build with silently skipped p",
     "at": "2026-12-27T09:29:44Z",
     "cli": "morphe-desktop 2.8.0",
     "remembered": false,
