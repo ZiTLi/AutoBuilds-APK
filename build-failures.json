@@ -1,5 +1,28 @@
 [
   {
+    "app": "plus-messenger",
+    "source": "plusmessenger",
+    "channel": "prerelease",
+    "app_version": "13.5.0.0",
+    "patch_version": "2.9.1",
+    "kind": "patch",
+    "failed_patches": [
+      "12 No-forwards off"
+    ],
+    "error": "No-forwards off: не найдено ни одного noforwards-read на разрешённых полях",
+    "at": "2027-01-01T10:18:13Z",
+    "cli": "morphe-desktop 2.9.0",
+    "remembered": true,
+    "run_number": 192,
+    "run_url": "https://github.com/ZiTLi/AutoBuilds-APK/actions/runs/53124218538",
+    "trigger": "schedule",
+    "force": false,
+    "reasons": [
+      "patch-source-updated",
+      "patches-behind-release: 2.9.0 < 2.9.1"
+    ]
+  },
+  {
     "app": "google-maps",
     "source": "kazexor",
     "channel": "prerelease",
