@@ -87,6 +87,14 @@
       "reason": "patch failed: ERROR: Failed: 12 No-forwards off",
       "builds": "beta_plus-armHockey-13.5.0.0-22908.apk",
       "failed_at": "2027-01-01T10:18:13Z"
+    },
+    {
+      "app_version": "13.5.0.0",
+      "patch_version": "2.9.1",
+      "tool": "morphe-desktop@2.10.0",
+      "reason": "patch failed: ERROR: Failed: 12 No-forwards off",
+      "builds": "beta_plus-armHockey-13.5.0.0-22908.apk,beta_plus-armHockey-13.5.0.0-22918.apk",
+      "failed_at": "2027-01-02T09:41:57Z"
     }
   ]
 }
