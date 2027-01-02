@@ -14,7 +14,7 @@
     "additionalSettings": "{\"versionExtractionRegEx\":\"(?:^|/)google\\\\-photos-v(\\\\d[\\\\w.\\\\-]*?)-v(\\\\d[^/]*?)(?:-dev)?\\\\.apk$\",\"matchGroupToUse\":\"$1 v$2\",\"apkFilterRegEx\":\"(?:^|[/-])google\\\\-photos-v\\\\d[^/]*\\\\.apk$\",\"installerMode\":\"system\"}"
   },
   {
-    "id": "anddea.youtube",
+    "id": "com.google.android.youtube",
     "url": "https://zitli.github.io/AutoBuilds-APK/feed/youtube.html",
     "author": "ZiTLi",
     "name": "YouTube",

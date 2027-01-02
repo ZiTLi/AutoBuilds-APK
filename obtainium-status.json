@@ -16,7 +16,7 @@
     "display_name": "Google Photos"
   },
   {
-    "id": "anddea.youtube",
+    "id": "com.google.android.youtube",
     "slug": "youtube",
     "app_name": "youtube",
     "source": "rvx",
